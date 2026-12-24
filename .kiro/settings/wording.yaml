@@ -1144,3 +1144,31 @@ words:
   instead: 書く処理が満たす条件
   why: contract を訳した言い方で、誰と何を約束するのかが分からない
   allow: []
+- word: 実時間を待つ
+  instead: 実際に時間が過ぎるのを待つ
+  why: 英語の real time をそのまま訳したように読める
+  allow: []
+- word: 時間の待ち
+  instead: 時間が過ぎるのを待つ処理
+  why: 「待ち」をこの形で名詞にする言い方はふつうしない
+  allow: []
+- word: 道具の既定
+  instead: ツールの既定
+  why: tool をそのまま訳した言い方で、手に持って使う物を指すように読める
+  allow: []
+- word: 道具の設定
+  instead: ツールの設定
+  why: tool をそのまま訳した言い方で、手に持って使う物を指すように読める
+  allow: []
+- word: を正とし
+  instead: を基準とし
+  why: 「正」だけで基準になる原本を指すのは、ふつうの使い方と違う
+  allow: []
+- word: 今と同じに動く
+  instead: 今と同じように動く
+  why: 不自然な言い回しで、「同じに」はふつう「同じように」と書く
+  allow: []
+- word: 同じ下のフォルダ
+  instead: 同じ場所のサブフォルダ
+  why: ふつうは使わない言い方
+  allow: []

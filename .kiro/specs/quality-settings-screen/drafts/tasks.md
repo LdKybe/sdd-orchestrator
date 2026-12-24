@@ -1,7 +1,7 @@
 # タスクの下書き: quality-settings-screen
 
-> **Q-15 の回答待ち。A を仮に置いた下書き。承認されていない。**
-> このファイルには、Q-15 の答えで変わらない所だけを書く。A を仮に置いて足す所は `q15-a.md` にある。要件が承認されたら、2 つを合わせて `tasks.md` にする。
+> **承認されていない下書き。** 要件の承認のあと、これを材料に書類を書く。
+> `tasks.md` にするときは、設計で作った Lean のモデルを取り込むタスクと、操作ごとに実装とモデルの結果を比べるテストのタスクを足す。
 
 始める前に、先に `main` に入った仕事を取り込み、`porting.md` の表と今のコードが合っているかを確かめ直す。`_Boundary:_` のパスは、`plugins/kiro/` より下を書く。
 
@@ -38,7 +38,7 @@
   - 未知の項目のテスト 1: 最上位に未知のブロックがあるファイルに保存しても、そのブロックが 1 文字も変わらない
   - 未知の項目のテスト 2: 3 つのブロックのそれぞれに未知のキーがあるファイルに保存しても、そのキーと値が残る。`mutation: {task: none, extra: 1}` のような 1 行の書き方でも確かめる
   - 書き方が壊れたファイルに保存しようとしたら断るテストも、先に書く
-  - 3 つのブロックだけを書き直し、書く直前に読み直して、9 つの値のほかが元と同じことを確かめる。YAML の書き換えは、今ある YAML の処理の側に足す
+  - 値の文字だけを差し替え、字下げと空白も元のまま残す。値が空のキーと、同じ値での 2 回目の保存も確かめる。書く直前に読み直して、9 つの値のほかが元と同じことを確かめる。YAML の書き換えは、今ある YAML の処理の側に足す
   - 完了の条件: 保存のあと、応答と次の `GET` と品質検査の読む処理が、同じ 9 つの値を返す。上のテストが通る
   - _Boundary: backend/kiro_spec/quality/writer.py, backend/kiro_spec/yaml_engine.py, backend/kiro_spec/qa_yaml.py, backend/routes.py, backend/tests/test_kiro_quality_saving.py, backend/tests/test_kiro_quality_settings_api.py_
   - _Interfaces: routes.put_quality_settings, routes.get_quality_settings, quality.settings.read_
@@ -69,39 +69,50 @@
   - _Interfaces: QualitySettings_
   - _Requirements: 2.1, 2.6, 2.7_
 
-- [ ] 4. 全体の確認
-- [ ] 4.1 実際の画面で確かめる
+- [ ] 4. (P) 検証が使う設定を、プロジェクトのフォルダから読む
+  - テストを先に書く: 2 つのフォルダで設定が違う、プロジェクトのフォルダにファイルが無い、`.kiro/` が無い、作業用フォルダではない場所、下のフォルダのプロジェクト、緩めた変更の一覧、作業用フォルダのファイルだけが壊れている
+  - 設定を読む場所は、`check` の中の 1 か所にまとめる。先に `main` に入った quality-check-speed と verification-record が、同じ設定を判断に使うように直す
+  - `rules/project-settings.md` と `rules/quality-gate.md` の、読む場所の説明を直す
+  - 完了の条件: 上のテストが通る。画面で設定を変えたあとに、前の検査の結果が使い回されない
+  - _Boundary: backend/kiro_spec/quality/runner.py, backend/kiro_spec/quality/diff.py, backend/tests/, rules/project-settings.md, rules/quality-gate.md_
+  - _Interfaces: kiro-quality check_
+  - _Requirements: 2.2, 5.1, 5.2, 5.3, 5.4, 5.5_
+
+- [ ] 5. 全体の確認
+- [ ] 5.1 実際の画面で確かめる
   - `.host/` の web を動かし、390x844 の幅で欄を開く。横にはみ出さず、値を変えて保存できることを見る
   - 画面の言葉を読み、不自然な所を直す
   - sdd の `quality.yaml` の写しがあるプロジェクトで保存し、9 つの値のほかが変わらないことを見る
+  - 画面で保存し、コミットせずに、前からある作業用フォルダで `kiro-quality check` を走らせ、保存した基準が使われることを見る
   - 完了の条件: スクリーンショットと、保存の前後の差分が、実装の記録に残っている
   - _Boundary: frontend/components/quality-settings.tsx, frontend/components/quality-settings.test.tsx_
-  - _Requirements: 1.1, 2.1, 2.4, 4.1, 4.2_
+  - _Requirements: 1.1, 2.1, 2.2, 2.4, 4.1, 4.2_
 
-- [ ] 4.2 説明を直し、全部の検査を通す
-  - `README.md` に、欄と API の説明を足す。`rules/project-settings.md` を、設計の「Modified Files」のとおりに直す
+- [ ] 5.2 説明を直し、全部の検査を通す
+  - `README.md` に、欄と API の説明を足す
   - 変更をコミットしてから、`scripts/host test` の全部と `kiro-quality check --phase final --base <起点>` を走らせる。起点の決め方は `rules/quality-gate.md` の「Which commit is the base」、このリポジトリの kiro で検査するための環境変数は `CLAUDE.md` にある
-  - 落ちた物は、このスペックのコードかテストを直す。ミューテーションテストの準備で新しいテストが落ちるなら、`backend/setup.cfg` の一覧も直す。画面を直したら、4.1 の確認もやり直す
+  - 落ちた物は、このスペックのコードかテストを直す。ミューテーションテストの準備で新しいテストが落ちるなら、`backend/setup.cfg` の一覧も直す。画面を直したら、5.1 の確認もやり直す
   - `plugin.json` の版と `.kiro/steering/roadmap.md` は変えない
   - 完了の条件: 最後の変更のあとに走らせて、どちらのコマンドも終了コード 0
-  - _Boundary: README.md, rules/project-settings.md, backend/setup.cfg と、設計の File Structure Plan にあるファイル_
+  - _Boundary: README.md, backend/setup.cfg と、設計の File Structure Plan にあるファイル_
   - _Requirements: 1.1, 2.1_
 
 ## 要件とタスクの対応
 
 | 要件 | タスク |
 |---|---|
-| 1.1 | 1、3.1、4.1、4.2 |
+| 1.1 | 1、3.1、5.1、5.2 |
 | 1.2、1.4、1.5 | 2.1、3.1 |
 | 1.3 | 3.1 |
 | 1.6 | 2.1 |
-| 2.1 | 2.3、2.4、3.2、4.1、4.2 |
-| 2.2 | `q15-a.md` |
+| 2.1 | 2.3、2.4、3.2、5.1、5.2 |
+| 2.2 | 4、5.1 |
 | 2.3 | 2.3 |
-| 2.4 | 2.3、4.1 |
+| 2.4 | 2.3、5.1 |
 | 2.5 | 2.1、3.1 |
 | 2.6 | 2.4、3.2 |
 | 2.7 | 2.2、3.2 |
 | 3.1 | 2.1、3.1 |
-| 4.1 | 4.1 |
-| 4.2 | 3.1、4.1 |
+| 4.1 | 5.1 |
+| 4.2 | 3.1、5.1 |
+| 5.1〜5.5 | 4 |

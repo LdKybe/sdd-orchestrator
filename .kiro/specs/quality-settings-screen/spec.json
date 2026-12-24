@@ -1,21 +1,21 @@
 {
   "feature_name": "quality-settings-screen",
   "created_at": "2026-12-24T18:03:19Z",
-  "updated_at": "2026-12-24T18:03:19Z",
+  "updated_at": "2026-12-24T23:18:43Z",
   "language": "ja",
-  "phase": "initialized",
+  "phase": "requirements-generated",
   "requirement_sources": true,
   "baseline": true,
   "baseline_start": "88f310b6d268b7e98c6d5faa0d2dc955b1b816f5",
   "behavior_check": true,
   "wording_review": true,
-  "change_size": "standard",
-  "change_size_reason": "large のどちらの基準にも当たらない(設定のファイルの形は今ある物をそのまま使い、ほかの機能との取り決めを変えない)。変えるファイルは、API、画面、API と画面で使う型の定義、プラグインの宣言を合わせて、5 つを超える見込み。",
-  "lean_target": false,
-  "lean_target_reason": "足すのは設定の値を選ぶ画面と、その読み書きで、値を確かめる規則は品質検査のコマンドの物を使う。新しい規則を足さない。",
+  "change_size": "large",
+  "change_size_reason": "品質の設定をどこから読むかは、進行中の verification-record(検査の結果を使い回す仕組み)も前提にしている。それを変えるので、`large` の「機能をまたぐ」に当たる。設定のファイルの形は変えない。",
+  "lean_target": true,
+  "lean_target_reason": "保存は、選んだ値だけを替え、ほかを残す操作である。「ほかの項目が変わらない」「同じ値を 2 回保存しても結果が同じ」「使う設定が、作業用フォルダのファイルに左右されない」といった条件を式で書ける。",
   "approvals": {
     "requirements": {
-      "generated": false,
+      "generated": true,
       "approved": false
     },
     "design": {
