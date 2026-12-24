@@ -9,7 +9,7 @@
 | `plugin.json` | 宣言(足す物) |
 | `backend/` | サーバー。`kiro_spec/` は本体を読み込まない純粋なパッケージ |
 | `frontend/` | 画面 |
-| `bin/` | 検査と反映と品質の確かめと Lean の道具のコマンド(`qa-check`・`requirements-check`・`kiro-wording`・`kiro-baseline`・`kiro-behavior`・`kiro-quality`・`kiro-lean`)と、役ごとの道具の制限(`kiro-guard`)、このフォルダの場所(`kiro-root`)。プラグインをインストールすると、名前で呼べる |
+| `bin/` | 検査とその記録と反映と品質の確かめと Lean の道具のコマンド(`qa-check`・`requirements-check`・`kiro-wording`・`kiro-baseline`・`kiro-behavior`・`kiro-check`・`kiro-quality`・`kiro-lean`)と、役ごとの道具の制限(`kiro-guard`)、このフォルダの場所(`kiro-root`)。プラグインをインストールすると、名前で呼べる |
 | `lean-tools/` | `kiro-lean init` がプロジェクトの `lean/` に写す Lean の道具。道具の原本で、このリポジトリの `lean/` にも、ここから置く |
 | `.claude-plugin/`・`skills/`・`agents/`・`hooks/`・`rules/`・`templates/`・`libexec/` | Claude Code のプラグインとしての中身(下の「Claude Code のプラグイン」) |
 
@@ -120,6 +120,26 @@ kiro-quality check --phase task|final --base <コミット> [--head <コミッ�
 設定のファイルは、プロジェクトの `.kiro/settings/quality.yaml`(ひな形は `templates/settings/quality.yaml`)。上の 4 つの塊(`coverage`・`mutation`・`function_size`・`rules`)が範囲・基準・上限・決まりで、書かれていないキーは既定の値で動く(既定では、カバレッジとミューテーションテストは最終の検証でだけはかる。カバレッジは全体、ミューテーションテストは変えた関数だけ)。`targets` は、コードのまとまりごとの道具の起動の仕方で、既定は空(対象の無いプロジェクトは、道具が無い理由で不合格になる。はからない設定にする書き方は、決まりの文書にある)。キーと既定、基準のコミットの決め方、結果の読み方、除外コメントの理由の書き方、不合格のときの直し方は、決まりの文書 `rules/quality-gate.md` に書いてある。
 
 中身は `backend/kiro_spec/quality/`(入口 `cli.py`、進行 `runner.py`、判定 `gate.py`、設定 `settings.py`、道具とのつなぎ `adapters/`)。判定は Lean のモデル `lean/Models/QualityGate` と差分テスト(`backend/tests/test_kiro_quality_lean.py`)で確かめている。リポジトリの中で試すときは、`plugins/kiro/bin` を `PATH` に置き、`KIRO_QUALITY_BACKEND`(`plugins/kiro/backend` の絶対パス)と `KIRO_QUALITY_PYTHON`(`.host/app/backend/.venv/bin/python` の絶対パス)を付ける。
+
+## 検査の記録
+
+テスト、lint、品質の確かめなどの検査を走らせて、結果の記録を残すコマンド。同じ入力の検査がもう一度起動されたら、走らせずに、記録の出力と終了コードを返す。実装・レビュー・最終の検証のスキルは、検査をこのコマンドから走らせる。走らせ方と、証拠として認める物の決まりは `rules/check-records.md`。
+
+```sh
+kiro-check run --role <役> [--spec <スペック>] [--fresh] <検査の名前> [-- <足す引数> …]
+kiro-check run --role <役> [--spec <スペック>] [--fresh] -- <コマンド> …
+#   検査の出力と終了コードをそのまま返す。標準エラーの最後の行に、走らせたか、記録の結果かを出す。
+#   --fresh は、記録があっても走らせる。引数か設定の誤りなどで走らせられなければ、終了コード 2
+kiro-check list --spec <スペック>       # 検査ごとの、走らせた回数と時間、記録で省いた回数と時間
+kiro-check narrowed --base <コミット>   # そのコミットのあとに、入力の範囲を狭めるなど、記録を使う条件を緩めた設定の変更
+kiro-check prune [--days <日数>]        # 古い記録を消す(既定は 30 日より前)
+```
+
+- 入力に数えるのは、範囲の中のファイルの中身(コミットしていない変更も)、検査が読むコミットの中身、コマンドとフォルダと環境変数の指定、道具と環境の版。どれかが違えば走らせる。何が入力か分からないときも走らせ、理由を知らせの行に出す。
+- 検査の名前と入力の範囲は、プロジェクトの `.kiro/settings/checks.yaml` に書く(ひな形は `templates/settings/checks.yaml`)。ファイルが無くても使えるが、git が無視しない全部のファイルを入力に数えるので、書類を変えただけでも検査が走る。
+- 記録の置き場は、git の共有のフォルダの中の `kiro/records/`(ふつうは `.git/kiro/records/`)。どの作業フォルダ(worktree)からも同じ記録が見え、コミットには入らない。検査の出力をそのまま控えるので、持ち主だけが読める権限で置く。
+- 片付けは `kiro-check prune` で行う。ほかのコマンドは記録を消さない。消しても、次の起動で検査が走るだけである。
+- 中身は `backend/kiro_spec/checks/`(入口 `cli.py`、1 回の起動の流れ `runner.py`、記録を使う決まり `rules.py`、設定 `settings.py`、入力の中身 `inputs.py`、置き場 `store.py`、順番待ち `turns.py`、検査の起動 `process.py`、ほかのコマンドと共有する部品 `parts.py`)。決まりは Lean のモデル `lean/Models/VerificationRecord` と差分テスト(`backend/tests/test_kiro_checks_lean.py`)で比べる。開発では `KIRO_CHECK_BACKEND`・`KIRO_CHECK_PYTHON` で上書きできる(使い方は上の `kiro-quality` と同じ)。
 
 ## Lean の道具
 

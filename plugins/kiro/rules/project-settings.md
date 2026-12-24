@@ -24,5 +24,6 @@ When a skill states a decision that one of these settings decided, it adds where
 ## Not covered
 
 - `.kiro/settings/quality.yaml` is read as its own rule says. That rule compares it with earlier commits, so it is not read from the project folder this way.
+- `.kiro/settings/checks.yaml` is read by `kiro-check` from the top of the working tree where it runs the check, not from the project folder: the names and input ranges of the checks belong with the code they check (the plugin's `rules/check-records.md`).
 - `.kiro/settings/rules/qa-style.yaml` is read where the agent works. When the project has none, the plugin's `rules/qa-style.yaml` is used.
 - Rules, templates, and skills come with the plugin, not from the project.

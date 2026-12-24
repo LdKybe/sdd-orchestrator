@@ -117,7 +117,7 @@ A spec that is not a target gets no `## Lean Model` section, and its review does
 - The reviewer checks, besides its usual items: every operation of the model has a differential test; the generated inputs reach every kind of result; no condition or state definition has an unapproved change (see "Changing conditions"), leaving out the names under `_Conditions pending:_`.
 - Validation checks, besides its usual items: `lean/check` exits 0; the feature's differential tests pass; when the spec has a `design.md`, `lean/formulas check <design.md>` exits 0; every unproved condition has an alternative test, and it passes. If any of these fails, the spec does not pass, and the report names what failed.
 - For a `small` target, the reviewer and validation check the same items over the whole change, leaving out those about `design.md`.
-- The completion check (`kiro:verify-completion`) includes, for a target, the `lean/check` result and the differential-test result from a fresh run.
+- The completion check (`kiro:verify-completion`) includes, for a target, the `lean/check` result and the differential-test result for the current content, both returned by `kiro-check` (the plugin's `rules/check-records.md`).
 
 ### Reflection into the baseline design
 

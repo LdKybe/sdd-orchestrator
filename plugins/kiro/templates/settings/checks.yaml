@@ -1,0 +1,41 @@
+# Settings of the checks run by `kiro-check`. The rule is the plugin's rules/check-records.md (`kiro-root` prints the plugin's folder).
+# Copy this file to .kiro/settings/checks.yaml, write the checks of the project, and commit it.
+# Without the file, `kiro-check` still works: every file git does not ignore counts as the input of a check.
+# An unknown key, an empty list, or a key without a value is an error: `kiro-check run` then runs nothing and exits 2.
+version: 1
+
+# Ranges of input files. Paths and patterns (**, *, ?) are relative to the top of the project.
+# Put in every file that can change a result, also a lock file such as uv.lock. When in doubt, put it in:
+# the check then runs once more than needed, while a missing file would let an old result be used.
+# A pattern that matches no file keeps the check from leaving records.
+#
+# inputs:
+#   server:
+#     include: ['backend/**', 'uv.lock']
+#     exclude: ['**/*.md']          # optional
+#   screen:
+#     include: ['frontend/**', 'package-lock.json']
+
+# {root} in command, cwd, env, versions, and makes is the absolute path of the top of the project.
+#
+# checks:
+#   server-tests:                   # belongs to the full test suite
+#     command: [uv, run, pytest]    # no shell; write [bash, -c, '…'] when one is needed
+#     cwd: backend                  # default: the top of the project
+#     env: {MODE: test}             # environment variables to add
+#     inputs: [server]              # default: every file git does not ignore
+#     versions: [[uv, --version]]   # commands whose output counts as input; they run at the top
+#     verdicts: [0, 1]              # exit codes that are a verdict. Default: 0 and 1
+#     no_verdict: ['^ERROR: no space']   # an output line that says the check could not be done
+#   screen-build:
+#     command: [npm, run, build]
+#     cwd: frontend
+#     inputs: [screen]
+#     makes: [frontend/dist]        # what the check builds for later steps, from the top of the project
+#   quality:
+#     command: [kiro-quality, check]
+#     commits: ['--base', '--head=HEAD']   # options that take a commit, with its default after `=`
+#   e2e:
+#     command: [npm, run, e2e]
+#     cwd: frontend
+#     always: true                  # run every time, never use a record

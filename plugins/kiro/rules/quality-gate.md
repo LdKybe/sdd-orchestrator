@@ -14,6 +14,8 @@ Run it at the top of the project (the current directory is read as the project):
 kiro-quality check --phase task|final --base <commit> [--head <commit>]
 ```
 
+Start it through `kiro-check` (the plugin's `rules/check-records.md`): `kiro-check run --role <role> --spec <spec> <check> -- --phase … --base …` when `.kiro/settings/checks.yaml` names it, otherwise `kiro-check run --role <role> --spec <spec> -- kiro-quality check --phase … --base …`. The JSON, the summary, and the exit code are the same as when it is run directly, and the same change is not measured twice.
+
 - `--phase task` is the task verification, `--phase final` the final verification. The phase selects which scopes of the settings apply.
 - `--base` is the commit the change starts from. `--head` defaults to `HEAD`. Only committed changes between the two are read; uncommitted changes in the working tree are not.
 - Standard output is the result as JSON. Standard error is a short summary for a person.
