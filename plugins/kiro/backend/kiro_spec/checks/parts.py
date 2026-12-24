@@ -4,13 +4,15 @@
 結果を使わず、保存もしない。
 """
 
-from collections.abc import Mapping, Sequence
+import time
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from kiro_spec import files
 from kiro_spec.checks import inputs, settings
 from kiro_spec.checks.inputs import Git, system_git
 from kiro_spec.checks.rules import Unknown, digest
+from kiro_spec.checks.store import Store
 
 # JSON にできる値
 JsonValue = object
@@ -19,9 +21,10 @@ JsonValue = object
 class Parts:
     """1 つの作業フォルダの、入力の中身と記録。"""
 
-    def __init__(self, root: Path, git: Git) -> None:
+    def __init__(self, root: Path, git: Git, store: Store) -> None:
         self._root = root
         self._git = git
+        self._store = store
 
     def fingerprint(
         self, names: Sequence[str] | None, commits: Sequence[str] = ()
@@ -43,21 +46,30 @@ class Parts:
         return [written[name] for name in names]
 
     def key(self, values: Mapping[str, JsonValue]) -> str:
-        return "SKELETON"
+        """記録を探し出す鍵。`fingerprint` の結果、コマンド、道具の版などから作る。"""
+        return digest(values)
 
     def load(self, area: str, key: str) -> list[Mapping[str, JsonValue]]:
-        return [{"SKELETON": True}]
+        """その鍵の記録の中身。古い順。無いときと、置き場を読めないときは空。"""
+        return [stored.data for stored in self._store.find(area, key)]
 
     def save(self, area: str, key: str, data: Mapping[str, JsonValue]) -> Unknown | None:
-        return Unknown("SKELETON")
+        """1 件を保存する。書けなければ、理由を返す。area は、使う側の名前(英小文字とハイフン)。"""
+        try:
+            self._store.add(area, key, data)
+        except OSError as error:
+            return Unknown(f"記録を保存できません({type(error).__name__})")
+        return None
 
 
-def open_parts(root: Path, git: Git = system_git) -> Parts | Unknown:
+def open_parts(
+    root: Path, git: Git = system_git, now: Callable[[], int] = time.time_ns
+) -> Parts | Unknown:
     """作業フォルダ(git の最上位)の部品。最上位でないか、git のリポジトリでなければ Unknown。"""
     try:
         if inputs.top(git, root) != files.resolve(root):
             return Unknown(f"{root} は、git の作業フォルダの最上位ではありません")
-        inputs.shared_folder(git, root)
+        store = Store(inputs.shared_folder(git, root), now)
     except inputs.Unreadable as error:
         return Unknown(str(error))
-    return Parts(root, git)
+    return Parts(root, git, store)

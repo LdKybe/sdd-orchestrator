@@ -126,3 +126,22 @@ def test_a_folder_without_git_is_unknown(tmp_path, monkeypatch):
     assert open_parts(tmp_path / "plain") == reason
     monkeypatch.setenv("PATH", str(tmp_path))  # git が無い
     assert open_parts(tmp_path / "plain") == reason
+
+
+# --- 本物の置き場 ----------
+
+
+def test_records_are_shared_by_work_trees_and_outlive_them(repo, tmp_path):
+    other = tmp_path / "other"
+    repo.git("worktree", "add", "-q", str(other))
+    parts = opened(files.resolve(other))
+    key = parts.key({"n": 1})
+    assert parts.save("checks", key, {"n": 1}) is None
+    assert opened(repo.root).load("checks", key) == [{"n": 1}]
+    [record] = (repo.root / ".git/kiro/records/areas/checks" / key).iterdir()
+    assert record.stat().st_mode & 0o777 == 0o600
+
+    repo.git("worktree", "remove", "--force", str(other))
+    repo.git("gc", "-q")
+    assert opened(repo.root).load("checks", key) == [{"n": 1}]
+    assert repo.git("status", "--porcelain") == ""

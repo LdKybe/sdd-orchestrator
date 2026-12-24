@@ -4,6 +4,8 @@
 git は偽物(checks_project.FakeGit)で、ファイルはメモリの中にある。
 """
 
+import json
+
 import pytest
 from checks_project import SETTINGS, Project
 from kiro_spec import files
@@ -417,3 +419,159 @@ def test_without_the_yaml_package_the_reason_is_unknown(project, monkeypatch):
     monkeypatch.setattr(yaml_packages, "ensure", refuse)
     with without_ruamel():
         assert "YAML のパッケージ" in unknown(project)
+
+
+# --- 記録の置き場 ----------
+
+
+def stored(project: Project) -> list:
+    """置き場にあるファイル。"""
+    return [path for path in files.walk(project.common) if files.is_file(path)]
+
+
+def record_file(project: Project):
+    """1 つだけある記録のファイル。"""
+    paths = stored(project)
+    assert len(paths) == 1
+    return paths[0]
+
+
+def test_the_key_depends_on_every_value_but_not_on_their_order(project):
+    parts = opened(project)
+    key = parts.key({"command": ["a", "b"], "tools": None})
+    assert key == parts.key({"tools": None, "command": ["a", "b"]})
+    assert key != parts.key({"command": ["a b"], "tools": None})
+    assert key != parts.key({"command": ["a", "b"]})
+
+
+def test_saved_values_come_back_oldest_first(project):
+    parts = opened(project)
+    key, other = parts.key({"n": 1}), parts.key({"n": 2})
+    assert parts.load("measures", key) == []
+    for number in range(3):
+        assert parts.save("measures", key, {"n": number, "文": ["あ"]}) is None
+    assert parts.save("measures", other, {"n": 9}) is None
+    assert parts.load("measures", key) == [{"n": n, "文": ["あ"]} for n in range(3)]
+    assert opened(project).load("measures", other) == [{"n": 9}]
+
+
+def test_the_order_holds_when_the_clock_goes_back(project):
+    times = iter([500, 100, 100])
+    parts = open_parts(project.root, project.git, lambda: next(times))
+    assert isinstance(parts, Parts)
+    key = parts.key({})
+    for number in range(3):
+        parts.save("measures", key, {"n": number})
+    assert [data["n"] for data in parts.load("measures", key)] == [0, 1, 2]
+    names = [path.name.partition("-")[0] for path in stored(project)]
+    assert names == [f"{500 + n:020}" for n in range(3)]
+
+
+def test_areas_do_not_mix(project):
+    parts = opened(project)
+    key = parts.key({})
+    parts.save("measures", key, {"n": 1})
+    assert parts.load("checks", key) == []
+    parts.save("checks", key, {"n": 2})
+    assert parts.load("measures", key) == [{"n": 1}]
+
+
+@pytest.mark.parametrize("area", ["", "Checks", "a/b", "..", "a1"])
+def test_a_bad_area_is_a_mistake_of_the_caller(project, area):
+    parts = opened(project)
+    with pytest.raises(ValueError, match="area"):
+        parts.load(area, parts.key({}))
+    with pytest.raises(ValueError, match="area"):
+        parts.save(area, parts.key({}), {})
+
+
+@pytest.mark.parametrize("key", ["", "..", "a" * 63, "g" * 64])
+def test_a_bad_key_is_a_mistake_of_the_caller(project, key):
+    with pytest.raises(ValueError, match="key"):
+        opened(project).load("checks", key)
+
+
+def test_records_are_only_for_the_owner(project):
+    parts = opened(project)
+    parts.save("checks", parts.key({}), {"n": 1})
+    path = record_file(project)
+    folder = project.common / "kiro/records/areas/checks" / parts.key({})
+    assert path.parent == folder
+    assert files.stat(path).mode == 0o600
+
+
+def rewrite(project: Project, change) -> None:
+    path = record_file(project)
+    record = json.loads(files.read_text(path))
+    files.write_text_atomic(path, change(record))
+
+
+def edited(**keys):
+    return lambda record: json.dumps({**record, **keys})
+
+
+def without(name):
+    return lambda record: json.dumps({k: v for k, v in record.items() if k != name})
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda record: json.dumps(record)[:-1],
+        lambda record: "",
+        lambda record: "[]",
+        lambda record: "[" * 100_000,
+        edited(version=2),
+        edited(version=True),
+        edited(area="measures"),
+        edited(key="0" * 64),
+        edited(digest="0"),
+        edited(data={"n": 2}),
+        without("version"),
+        without("area"),
+        without("key"),
+        without("digest"),
+        without("data"),
+    ],
+)
+def test_broken_records_do_not_come_back(project, change):
+    parts = opened(project)
+    key = parts.key({})
+    parts.save("checks", key, {"n": 1})
+    rewrite(project, change)
+    assert parts.load("checks", key) == []
+    parts.save("checks", key, {"n": 3})
+    assert parts.load("checks", key) == [{"n": 3}]
+
+
+def test_data_that_is_not_a_mapping_does_not_come_back(project):
+    parts = opened(project)
+    key = parts.key({})
+    parts.save("checks", key, [1])
+    assert parts.load("checks", key) == []
+
+
+def test_an_unchanged_copy_still_comes_back(project):
+    parts = opened(project)
+    key = parts.key({})
+    parts.save("checks", key, {"n": 1})
+    rewrite(project, edited())
+    assert parts.load("checks", key) == [{"n": 1}]
+
+
+def test_other_files_in_the_folder_are_not_records(project):
+    parts = opened(project)
+    key = parts.key({})
+    parts.save("checks", key, {"n": 1})
+    path = record_file(project)
+    files.copy_file(path, path.with_name(f".{path.name}.0.tmp"))
+    files.make_dir(path.with_name("0.json"))
+    assert parts.load("checks", key) == [{"n": 1}]
+
+
+def test_a_place_that_cannot_be_written_gives_the_reason(project):
+    files.chmod(project.common, 0o500)
+    parts = opened(project)
+    key = parts.key({})
+    assert parts.save("checks", key, {}) == Unknown("記録を保存できません(PermissionError)")
+    assert parts.load("checks", key) == []
