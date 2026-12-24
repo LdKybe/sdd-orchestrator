@@ -77,7 +77,7 @@ In every kind:
 - Keep changes tightly scoped to the assigned task
 
 ### Step 4: Validate
-- Run the parent-provided validation commands needed to establish confidence for this task
+- Run the parent-provided validation commands needed to establish confidence for this task through `kiro-check`, as the plugin's `rules/check-records.md` says (role `実装者`, `--spec` with the feature name). The runs you made while working (RED, GREEN) may start the commands directly, but they do not support `READY_FOR_REVIEW`. A recorded result that `kiro-check` returns counts as a run
 - Prefer the parent-discovered canonical commands over inventing new ones; only add a task-local verification command when the parent set does not cover the task, and explain why
 - Re-read the referenced requirement and design sections and compare them against the changed code and tests
 - Confirm the verification method from the Task Brief passes
@@ -114,7 +114,7 @@ The parent controller parses the exact `- STATUS:` line. Do NOT rename the headi
 - REQUIREMENTS_CHECKED: <exact section numbers from requirements.md>
 - DESIGN_CHECKED: <exact section numbers from design.md>
 - RED_PHASE_OUTPUT: <behavioral: test command and the assertion failure from before implementation -- proves the tests failed before the behavior was implemented | skeleton: `n/a (skeleton)`, then how the outermost interface was run and the fixed value seen | tests only: `n/a (tests only)` | non-behavioral: `n/a (non-behavioral)`>
-- TESTS_RUN: <test commands and final passing results>
+- TESTS_RUN: <test commands and final passing results, with the notice line of `kiro-check` for each>
 - CONCERNS: <optional -- describe any non-blocking concerns the reviewer should pay attention to>
 - BLOCKER: <only for BLOCKED -- describe what prevents completion>
 - BLOCKER_REMEDIATION: <only for BLOCKED -- what would unblock this? e.g., "design.md section 3.2 specifies API X but it doesn't exist; update design or provide alternative">

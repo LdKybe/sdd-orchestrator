@@ -1,13 +1,13 @@
 ---
 name: verify-completion
-description: Verify completion and success claims with fresh evidence. Use before claiming a task is complete, a fix works, tests pass, or a feature is ready for GO.
+description: Verify completion and success claims with evidence about the current content. Use before claiming a task is complete, a fix works, tests pass, or a feature is ready for GO.
 allowed-tools: Read, Bash, Grep, Glob
 argument-hint: <claim-type> <claim>
 ---
 
 # kiro:verify-completion
 
-A gate against false completion claims. A task, fix, or feature is complete only when fresh evidence supports the claim: produced now, from the current code state, and covering the whole scope of the claim. An earlier run does not count, even when you believe nothing changed since.
+A gate against false completion claims. A task, fix, or feature is complete only when evidence about the current content supports the claim and covers its whole scope. That evidence is what the command `kiro-check` returned when you started the check now: either it ran the check, or it compared the input with the current content and returned a recorded result for the same input (`${CLAUDE_PLUGIN_ROOT}/rules/check-records.md`). Both count. An earlier run that no record stands for does not, even when you believe nothing changed since.
 
 ## When to Use
 
@@ -29,7 +29,7 @@ It is not for early planning or speculative status updates.
   - `TEST_OR_BUILD`
   - `FEATURE_GO`
 - Validation commands discovered by the controller
-- Fresh command output and exit codes
+- What `kiro-check` returned for each command: the output, the exit code, and the notice line (`kiro-check: …`) at the end of standard error
 - Relevant task IDs, requirement IDs, and design refs where applicable
 - For feature-level claims:
   - requirements coverage status
@@ -41,7 +41,7 @@ It is not for early planning or speculative status updates.
 
 1. Identify the exact claim.
 2. Identify the exact command or checklist that proves that claim.
-3. Require fresh evidence from the current code state.
+3. Require evidence about the current content: start the check through `kiro-check` now, as `${CLAUDE_PLUGIN_ROOT}/rules/check-records.md` says (it also says when a recorded result does not do and `--fresh` is needed), and read what it returns. A recorded result it returns is accepted; do not run the check again only because it was recorded. Never write or change a record yourself.
 4. Check exit code, failure count, skipped scope, and missing coverage.
 5. Reject claims that are broader than the evidence.
 6. If mandatory validation cannot be completed, return `MANUAL_VERIFY_REQUIRED`.
@@ -77,7 +77,7 @@ Require:
 
 A passing test suite alone is not enough for `FEATURE_GO`.
 
-For a spec whose `lean_target` in `spec.json` is true (`${CLAUDE_PLUGIN_ROOT}/rules/lean-model.md`), `TASK` (for a task that changed a model folder or code the model describes) and `FEATURE_GO` also require the result of `lean/check` and of the feature's differential tests from a fresh run. Only exit code 0 of `lean/check` counts as passed.
+For a spec whose `lean_target` in `spec.json` is true (`${CLAUDE_PLUGIN_ROOT}/rules/lean-model.md`), `TASK` (for a task that changed a model folder or code the model describes) and `FEATURE_GO` also require the result of `lean/check` and of the feature's differential tests for the current content, as `kiro-check` returned them. Only exit code 0 of `lean/check` counts as passed.
 
 For a `small` spec (`change_size: small`; `${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`), which has no tasks or design, `FEATURE_GO` requires:
 - full test suite result
@@ -95,7 +95,7 @@ Return `MANUAL_VERIFY_REQUIRED` when:
 
 Return `NOT_VERIFIED` when:
 - The command failed
-- Evidence is stale
+- Evidence is stale: it is not about the current content (no notice line of `kiro-check` for the claim, or the content changed after it)
 - Evidence is partial
 - The claim exceeds the evidence
 - The feature still has unresolved blocked tasks or uncovered requirements
@@ -104,8 +104,8 @@ Return `NOT_VERIFIED` when:
 
 | Rationalization | Reality |
 |---|---|
-| “The subagent said it succeeded” | Reported success is not verification evidence. |
-| “Tests passed earlier” | Fresh evidence only: run it again now. You cannot know nothing changed since. |
+| “The subagent said it succeeded” | Reported success is not verification evidence. Start the check through `kiro-check`: when the input is the same, it returns the record, and that is evidence. |
+| “Tests passed earlier” | Not evidence by itself: you cannot know nothing changed since. `kiro-check` can. Start the check through it, and it returns the recorded result when the input is the same, or runs the check. |
 | “Build should be fine because lint passed” | Lint does not prove build success. |
 | “Tests passed and build succeeded, so it must run” | Type erasure, module loading, native ABI, and boot-time config issues can still fail at runtime. |
 | “The feature is done because all tasks are checked off” | `FEATURE_GO` also requires coverage, integration, and design alignment. |
