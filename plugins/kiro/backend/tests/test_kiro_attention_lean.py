@@ -14,6 +14,7 @@ Lean のモデル SpecAttention の操作を、決まりの関数 kiro_spec.atte
 
 act の全体(受けるか断るかと、操作のあとの状態)は、画面と同じ ScreenService を通し、一時フォルダに
 書いたスペックで比べる。エージェントがする resolve だけは、依頼と要件のファイルを直に書き換える。
+counts(件数)も、フォルダに書いたスペックを ScreenService.counts で数えて比べる。
 作った入力が、モデルが返す結果の種類の全部に届いたことを数えて確かめる。乱数だけでは届かない回が
 あるので、種類ごとに 1 つ以上の決まった入力を `example` で必ず通し、残りを乱数で作る。
 Lean が無い・ビルドできない所では、飛ばさずに失敗する(tests.lean_oracle)。
@@ -21,6 +22,7 @@ Lean が無い・ビルドできない所では、飛ばさずに失敗する(te
 
 from __future__ import annotations
 
+from collections import Counter
 from itertools import count
 from pathlib import Path
 from typing import Any
@@ -236,6 +238,45 @@ def test_waits_match_model(lean: LeanOracle) -> None:
 
     run()
     assert kinds == {"archived", "approval True", "approval False", "answer True", "answer False"}
+
+
+def service_of(root: Path) -> tuple[Folder, ScreenService, str]:
+    """空の作業フォルダと、画面と同じ ScreenService と、プロジェクトの名前。"""
+    folder = Folder(root)
+    return folder, ScreenService(FolderHost(root), now), root.name
+
+
+def test_counts_through_the_screen_match_model(
+    lean: LeanOracle, tmp_path: Path, fake_file_sync: object
+) -> None:
+    # 場合ごとの、作った入力の数
+    kinds: Counter[str] = Counter()
+    folders = count()
+
+    @quick
+    @example([a_spec(approved=True)])
+    @example([a_spec()])
+    @example([a_spec(approved=True, unanswered=[1, 2])])
+    @example([a_spec(), a_spec(name="b", approved=True, unanswered=[1, 2]), a_spec(name="c")])
+    @example([a_spec(archived=True, unanswered=[1]), a_spec(name="b", unanswered=[1])])
+    @given(st.lists(model_specs, max_size=4, unique_by=lambda s: s["name"]))
+    def run(specs: list[dict[str, Any]]) -> None:
+        folder, service, project = service_of(tmp_path / str(next(folders)))
+        for spec in specs:
+            put_spec(folder, spec)
+        expected = lean.call("counts", specs=specs)
+        assert service.counts(project) == {
+            "specs": expected["approval"],
+            "qa": expected["answer"],
+        }, specs
+        kinds[f"approval {expected['approval'] > 0}, answer {expected['answer'] > 0}"] += 1
+        # アーカイブしていなければ、件数に入る物
+        if any(s["archived"] and s["unanswered"] for s in specs):
+            kinds["archived"] += 1
+
+    run()
+    cases = [f"approval {a}, answer {b}" for a in (True, False) for b in (True, False)]
+    assert all(kinds[case] > 0 for case in [*cases, "archived"]), kinds
 
 
 def test_accepts_matches_the_acts_the_model_takes(lean: LeanOracle) -> None:
