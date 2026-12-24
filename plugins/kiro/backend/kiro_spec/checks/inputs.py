@@ -267,11 +267,8 @@ class Made:
 
 
 def made(root: Path, paths: Sequence[str]) -> Made:
-    """読めない物があれば Unreadable。"""
-    try:
-        found = [_product(root / path) for path in paths]
-    except OSError as error:
-        raise _unreadable("検査が作る物", error) from error
+    """読めない物があれば、Unreadable か OSError。"""
+    found = [_product(root / path) for path in paths]
     return Made(digest(found), None not in found)
 
 

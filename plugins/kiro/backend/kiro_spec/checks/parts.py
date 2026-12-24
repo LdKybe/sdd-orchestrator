@@ -21,9 +21,10 @@ JsonValue = object
 class Parts:
     """1 つの作業フォルダの、入力の中身と記録。"""
 
-    def __init__(self, root: Path, git: Git, store: Store) -> None:
+    def __init__(self, root: Path, git: Git, store: Store, now: Callable[[], int]) -> None:
         self._root = root
         self._git = git
+        self._now = now
         self.store = store
 
     def fingerprint(
@@ -63,7 +64,7 @@ class Parts:
     def add(self, area: str, key: str, data: Mapping[str, JsonValue]) -> str | Unknown:
         """`save` と同じ。保存できたら、記録の番号を返す。"""
         try:
-            return self.store.add(area, key, data)
+            return self.store.add(area, key, data, self._now())
         except OSError as error:
             return Unknown(f"記録を保存できません({type(error).__name__})")
 
@@ -75,7 +76,7 @@ def open_parts(
     try:
         if inputs.top(git, root) != files.resolve(root):
             return Unknown(f"{root} は、git の作業フォルダの最上位ではありません")
-        store = Store(inputs.shared_folder(git, root), now)
+        store = Store(inputs.shared_folder(git, root))
     except inputs.Unreadable as error:
         return Unknown(str(error))
-    return Parts(root, git, store)
+    return Parts(root, git, store, now)

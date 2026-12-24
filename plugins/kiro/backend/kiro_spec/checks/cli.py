@@ -176,7 +176,7 @@ def _root(deps: Deps, here: Path) -> Path:
 
 def _records(deps: Deps, here: Path) -> Store:
     """作業フォルダの、記録の置き場。"""
-    return Store(inputs.shared_folder(deps.git, _root(deps, here)), deps.clock.now)
+    return Store(inputs.shared_folder(deps.git, _root(deps, here)))
 
 
 def _sum(launches: Sequence[Launch]) -> str:

@@ -153,11 +153,8 @@ def _narrowed_inputs(
         return []
     if before is None:
         return [f"入力の範囲を書いた: {'、'.join(after)}"]
-    found = []
-    for name in before:
-        if name not in after:
-            found.append(f"範囲「{name}」を外した")
-            continue
+    found = [f"範囲「{name}」を外した" for name in before if name not in after]
+    for name in [name for name in before if name in after]:
         range_ = f"範囲「{name}」の"
         found += _less(f"{range_}含める物を減らした", old[name].include, new[name].include)
         found += _less(f"{range_}除く物を増やした", new[name].exclude, old[name].exclude)

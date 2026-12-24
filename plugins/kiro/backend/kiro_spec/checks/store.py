@@ -10,7 +10,7 @@ import contextlib
 import json
 import re
 import secrets
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -70,14 +70,13 @@ _LAUNCH: Mapping[str, tuple[type, ...]] = {
 class Store:
     """1 つのリポジトリの置き場。"""
 
-    def __init__(self, shared: Path, now: Callable[[], int]) -> None:
+    def __init__(self, shared: Path) -> None:
         self._folder = shared / RECORDS
-        self._now = now
 
-    def add(self, area: str, key: str, data: object) -> str:
-        """1 件を保存し、番号を返す。書けなければ OSError。"""
+    def add(self, area: str, key: str, data: object, now: int) -> str:
+        """いまの時刻 now(ナノ秒)の 1 件を保存し、番号を返す。書けなければ OSError。"""
         folder = self._records(area, key)
-        saved = self._now()
+        saved = now
         numbers = _numbers(folder)
         if numbers:  # 時計が戻っても、前の記録より新しい名前にする
             saved = max(saved, saved_at(numbers[-1]) + 1)
@@ -126,7 +125,7 @@ class Store:
             for folder in _folders(area):
                 old = [number for number in _numbers(folder) if saved_at(number) < before]
                 for number in old:
-                    files.remove(folder / f"{number}{_SUFFIX}", missing_ok=True)
+                    _remove(folder / f"{number}{_SUFFIX}")
                 records += len(old)
                 with contextlib.suppress(OSError):  # まだ記録がある
                     files.remove_empty_dir(folder)
@@ -134,7 +133,7 @@ class Store:
         for path in _paths(self._folder / "usage"):
             launches = _launches(path)
             if launches and launches[-1].time < before:
-                files.remove(path, missing_ok=True)
+                _remove(path)
                 notes += 1
         return records, notes
 
@@ -152,6 +151,13 @@ class Store:
 def saved_at(number: str) -> int:
     """番号の、保存した時刻(ナノ秒)。"""
     return int(number[:20])
+
+
+def _remove(path: Path) -> None:
+    try:
+        files.remove(path)
+    except FileNotFoundError:  # 同じときに、ほかの起動が消した
+        pass
 
 
 def _paths(folder: Path) -> list[Path]:

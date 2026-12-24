@@ -4,6 +4,7 @@ import fcntl
 import os
 import select
 import signal
+import struct
 import subprocess
 import sys
 import termios
@@ -15,7 +16,7 @@ from typing import Protocol, TextIO
 
 # ラッパー bin/kiro-check が控えた、呼んだ側の値
 _PATH, _VIRTUAL_ENV = "KIRO_CHECK_PATH", "KIRO_CHECK_VIRTUAL_ENV"
-_INT = bytes(4)  # 数を 1 つ受け取る場所
+_INT = struct.Struct("i")  # OS が数を 1 つ返す形
 # 検査に渡さない物
 _OURS = {_PATH, _VIRTUAL_ENV, "PYTHONPATH"}
 # 検査に渡すシグナル
@@ -214,4 +215,4 @@ def _tell_the_end(process: subprocess.Popen[bytes], end: int) -> None:
 
 def _arrived(fd: int) -> int:
     """パイプに届いていて、まだ読んでいないバイト数。"""
-    return int.from_bytes(fcntl.ioctl(fd, termios.FIONREAD, _INT), sys.byteorder)
+    return _INT.unpack(fcntl.ioctl(fd, termios.FIONREAD, bytes(_INT.size)))[0]

@@ -368,7 +368,7 @@ def test_products_that_cannot_be_reached_never_lose_the_result(project):
             done = project.run("tests")
             assert (done.code, done.out.splitlines()[-1:]) == (0, [b"passed"])
             assert done.notice.startswith("kiro-check: 走らせた(")
-            assert "次は使わない: 検査が作る物が無い" in done.notice
+            assert "次は使わない: 検査が作る物が無いか、読めない" in done.notice
         (project.root / closed).chmod(0o700)
 
 
@@ -521,6 +521,18 @@ def test_a_check_outlives_the_killed_launcher(locked, tmp_path, no_input):
     assert log.read_text() == "ran\nran\n"
     assert done.notice.startswith("kiro-check: 走らせた(")
     assert locks(locked) == ["gate.lock"]
+
+
+def test_a_lock_left_by_the_same_check_is_not_waited_for(locked):
+    [held] = locked.run("--", "ls", str(lock_folder(locked))).out.decode().split()[1:]
+    [record] = locked.records()
+    assert held == f"run-{key_of(locked)}-{record['run']}.lock"
+    (lock_folder(locked) / held).write_bytes(b"")
+    assert locked.run("--", "ls", str(lock_folder(locked))).notice.startswith(
+        "kiro-check: 記録の結果("
+    )
+    assert locks(locked) == ["gate.lock"]
+    assert locked.clock.seconds == 0
 
 
 def test_a_lock_left_by_another_check_is_removed(locked):

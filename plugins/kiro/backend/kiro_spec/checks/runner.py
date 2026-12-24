@@ -320,7 +320,7 @@ class _Launch:
         if not judged:
             remarks.append("次は使わない: 合否の判定まで進んでいない")
         elif made == NO_PRODUCT:
-            remarks.append("次は使わない: 検査が作る物が無い")
+            remarks.append("次は使わない: 検査が作る物が無いか、読めない")
         return _Saved(number, len(remarks) == 1, remarks)
 
     def _reason_to_drop(self, seen: _Seen | Unknown, result: Finished | Stopped) -> str | None:
@@ -353,7 +353,7 @@ class _Launch:
             return None
         try:
             return inputs.made(self.root, [self._expand(path) for path in self.check.makes])
-        except inputs.Unreadable:
+        except (inputs.Unreadable, OSError):
             return _UNREAD
 
     def _note(self, launch: Mapping[str, object]) -> Sequence[str]:

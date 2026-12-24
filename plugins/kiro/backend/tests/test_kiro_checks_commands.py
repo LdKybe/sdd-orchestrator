@@ -114,6 +114,7 @@ def test_broken_lines_of_the_usage_are_skipped(project):
     ("argv", "reason"),
     [
         (["list"], "引数の誤り: the following arguments are required: --spec"),
+        (["list", "--spe", "a"], "引数の誤り: the following arguments are required: --spec"),
         (
             ["list", "--spec", "../a"],
             "引数の誤り: スペックの名前が、決まった形ではありません: ../a",
@@ -207,6 +208,22 @@ def test_prune_arguments(project):
         assert refused(project, "prune", f"--days={days}") == (
             "引数の誤り: argument --days: 0 以上の整数で書いてください"
         )
+    assert refused(project, "prune", "--day", "1") == (
+        "引数の誤り: unrecognized arguments: --day 1"
+    )
+
+
+def test_records_of_every_check_are_counted(project):
+    project.run("--spec", "a", "--", "tool", "1")
+    project.run("--spec", "b", "--", "tool", "2")
+    project.clock.seconds = DAY + 5  # b を始めた時刻の、ちょうど 1 日あと
+    assert lines(project, "prune", "--days", "1") == [
+        "1 日より前の、記録 0 件と、スペックの起動の控え 1 件を消しました"
+    ]
+    project.clock.advance(DAY)
+    assert lines(project, "prune", "--days", "1") == [
+        "1 日より前の、記録 2 件と、スペックの起動の控え 1 件を消しました"
+    ]
 
 
 def test_records_that_cannot_be_removed(project, monkeypatch):
@@ -331,9 +348,10 @@ def test_narrowed_from_a_folder_below_the_top(project):
 
 
 def test_narrowed_that_cannot_compare(project):
-    assert refused(project, "narrowed") == (
-        "引数の誤り: the following arguments are required: --base"
-    )
+    for argv in ([], ["--bas", "HEAD"]):
+        assert refused(project, "narrowed", *argv) == (
+            "引数の誤り: the following arguments are required: --base"
+        )
     assert refused(project, "narrowed", "--base", "ない") == "コミット「ない」がありません"
     project.settings("version: 2")
     project.git.commit("old")

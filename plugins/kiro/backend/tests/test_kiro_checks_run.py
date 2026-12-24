@@ -502,6 +502,11 @@ def test_the_command_is_found_as_the_shell_would(project, monkeypatch):
     project.run("tests")
     assert project.records()[1]["tools"][1] == hashlib.sha256(b"alone").hexdigest()
 
+    files.write_atomic(project.root / "scripts/host", b"script", mode=0o755)
+    project.check(command=["scripts/host"], inputs=None)
+    project.run("tests")
+    assert project.records()[2]["tools"][1] == hashlib.sha256(b"script").hexdigest()
+
 
 # --- 検査が読むコミット ----------
 
@@ -642,10 +647,20 @@ def test_the_hash_of_what_the_check_makes_is_recorded(project):
     assert made[0] == made[2] != made[1]
 
 
+def test_a_file_the_check_makes_counts_by_its_content(project):
+    project.check(makes=["out.txt"])
+    project.git.ignored = ("out.txt",)
+    project.write("out.txt", "1")
+    assert project.ran("tests")
+    assert not project.ran("tests")
+    project.write("out.txt", "2")
+    assert project.ran("tests")
+
+
 def test_a_successful_check_without_its_product_is_not_used(project):
     project.check(makes=["dist"])
     done = project.run("tests")
-    assert done.notice.endswith("、次は使わない: 検査が作る物が無い)")
+    assert done.notice.endswith("、次は使わない: 検査が作る物が無いか、読めない)")
 
 
 # --- 起動の控え ----------
@@ -888,7 +903,7 @@ def test_a_link_as_a_product_counts_by_its_target(build):
     for target in ("out", "dist"):  # 行き先が無い。輪になっている
         link(target)
         done = build.run("--fresh", "tests")
-        assert done.notice.endswith("、次は使わない: 検査が作る物が無い)")
+        assert done.notice.endswith("、次は使わない: 検査が作る物が無いか、読めない)")
 
 
 def test_a_failure_without_a_product_is_used_while_there_is_none(project):
