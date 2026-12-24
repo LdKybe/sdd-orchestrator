@@ -1,11 +1,26 @@
 """検査を子プロセスとして走らせる。"""
 
+import contextlib
+import fcntl
 import os
+import select
+import signal
+import struct
+import subprocess
 import sys
+import termios
+import threading
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, TextIO
+
+# ラッパー bin/kiro-check が控えた、呼んだ側の値
+_PATH, _VIRTUAL_ENV = "KIRO_CHECK_PATH", "KIRO_CHECK_VIRTUAL_ENV"
+# 検査に渡さない物
+_OURS = {_PATH, _VIRTUAL_ENV, "PYTHONPATH"}
+# 検査に渡すシグナル
+_PASSED = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 
 
 @dataclass(frozen=True)
@@ -44,17 +59,136 @@ class Spawn(Protocol):
 
 
 def caller_env() -> dict[str, str]:
-    """kiro-check を呼んだ側の環境変数。"""
-    return dict(os.environ)
+    """kiro-check を呼んだ側の環境変数。ラッパーと uv が変えた物を、もとに戻す。"""
+    env = {name: value for name, value in os.environ.items() if name not in _OURS}
+    if _PATH in os.environ:
+        env["PATH"] = os.environ[_PATH]
+        env.pop("VIRTUAL_ENV", None)
+    if _VIRTUAL_ENV in os.environ:
+        env["VIRTUAL_ENV"] = os.environ[_VIRTUAL_ENV]
+    return env
+
+
+# --- 出力 ----------
 
 
 def emit(stdout: bytes, stderr: bytes) -> None:
     """検査の出力を、そのまま自分の出力に流す。"""
-    for stream, data in ((sys.stdout, stdout), (sys.stderr, stderr)):
-        stream.buffer.write(data)
-        stream.buffer.flush()
+    _pass(sys.stdout, stdout)
+    _pass(sys.stderr, stderr)
 
 
 def say(text: str) -> None:
     """標準エラーに 1 行を出す。検査の出力と前後しないよう、すぐに流す。"""
-    print(f"kiro-check: {text}", file=sys.stderr, flush=True)
+    _pass(sys.stderr, f"kiro-check: {text}\n".encode(errors="backslashreplace"))
+
+
+def _pass(stream: TextIO, data: bytes) -> None:
+    """流す。読む側がいなくなっていたら、このあとの出力も捨てて、検査は続ける。"""
+    try:
+        stream.flush()
+        stream.buffer.write(data)
+        stream.buffer.flush()
+    except OSError:
+        nowhere = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(nowhere, stream.fileno())
+        os.close(nowhere)
+
+
+# --- 本物の検査 ----------
+
+
+class _Relay:
+    """受けたシグナルを、検査のプロセスグループの全部に渡す。無視しているシグナルは、そのまま。"""
+
+    def __init__(self) -> None:
+        self.received: int | None = None
+        self._group: int | None = None
+
+    def __enter__(self) -> "_Relay":
+        found = {number: signal.getsignal(number) for number in _PASSED}
+        self._before = {n: handler for n, handler in found.items() if handler != signal.SIG_IGN}
+        for number in self._before:
+            signal.signal(number, self._receive)
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        for number, handler in self._before.items():
+            signal.signal(number, handler)
+
+    def _receive(self, number: int, _: object) -> None:
+        self.received = number
+        self._send()
+
+    def _send(self) -> None:
+        if self.received is not None and self._group is not None:
+            with contextlib.suppress(ProcessLookupError):  # もう全部終わっている
+                os.killpg(self._group, self.received)
+
+    def to(self, group: int) -> None:
+        """渡す先を決める。起動している間に受けた物も、ここで渡す。"""
+        self._group = group
+        self._send()
+
+
+def system_spawn(
+    command: Sequence[str], cwd: Path, env: Mapping[str, str], keep: int | None
+) -> Finished | Stopped | Unstartable:
+    """本物の検査。"""
+    with _Relay() as relay:
+        try:
+            process = subprocess.Popen(
+                command,
+                cwd=cwd,
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                pass_fds=() if keep is None else (keep,),
+                process_group=0,
+            )
+        except (OSError, ValueError) as error:
+            return Unstartable(str(error))
+        relay.to(process.pid)
+        with process.stdout, process.stderr:
+            stdout, stderr = _follow(process)
+    stopped = relay.received or -process.returncode
+    if stopped > 0:
+        return Stopped(stopped, stderr)
+    return Finished(process.returncode, stdout, stderr)
+
+
+def _follow(process: subprocess.Popen[bytes]) -> tuple[bytes, bytes]:
+    """検査が終わるまで、出力を流しながら控える。
+
+    終わったあとは、もう届いている分だけを読む。裏に残ったプロセスが出力を開いたままでも、待たない。
+    """
+    kept = {process.stdout.fileno(): bytearray(), process.stderr.fileno(): bytearray()}
+    streams = dict(zip(kept, (sys.stdout, sys.stderr), strict=True))
+    ended, end = os.pipe()
+    waiter = threading.Thread(target=_tell_the_end, args=(process, end))
+    waiter.start()
+    running = True
+    while running:
+        ready, _, _ = select.select([ended, *streams], [], [])
+        running = ended not in ready
+        for fd in [fd for fd in streams if fd in ready or not running]:
+            data = os.read(fd, _arrived(fd))
+            kept[fd] += data
+            _pass(streams[fd], data)
+            if not data:  # 閉じられた
+                del streams[fd]
+    waiter.join()
+    os.close(ended)
+    stdout, stderr = kept.values()
+    return bytes(stdout), bytes(stderr)
+
+
+def _tell_the_end(process: subprocess.Popen[bytes], end: int) -> None:
+    """検査が終わったら、パイプを閉じて知らせる。"""
+    process.wait()
+    os.close(end)
+
+
+def _arrived(fd: int) -> int:
+    """パイプに届いていて、まだ読んでいないバイト数。"""
+    return struct.unpack("i", fcntl.ioctl(fd, termios.FIONREAD, b"\0" * 4))[0]

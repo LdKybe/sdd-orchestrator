@@ -22,5 +22,9 @@ while [[ -L $self ]]; do # /usr/local/bin などからのリンクを、実体�
   link=$(readlink "$self")
   if [[ $link == /* ]]; then self=$link; else self=${self%/*}/$link; fi
 done
+# uv で動くと、PATH と VIRTUAL_ENV が uv の物になる。呼んだ側の値を控えて、検査にはそれを渡す
+export KIRO_CHECK_PATH=$PATH
+unset KIRO_CHECK_VIRTUAL_ENV
+[[ -z ${VIRTUAL_ENV+set} ]] || export KIRO_CHECK_VIRTUAL_ENV=$VIRTUAL_ENV
 RUN_BACKEND=${KIRO_CHECK_BACKEND:-} RUN_PYTHON=${KIRO_CHECK_PYTHON:-} \
   exec "${self%/*}/../libexec/run-python" --clean-env kiro_spec.checks.cli "$@"

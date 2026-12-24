@@ -24,6 +24,7 @@ _QUIET = {
     "stdout": subprocess.PIPE,
     "stderr": subprocess.PIPE,
 }
+_MIXED = {**_QUIET, "stderr": subprocess.STDOUT}
 _FAILED = (127, b"")
 # コミットの一覧に出る、サブモジュールの種類
 _SUBMODULE = "160000"
@@ -61,6 +62,15 @@ def system_git(root: Path, args: Sequence[str]) -> tuple[int, bytes]:
     except OSError:
         return _FAILED
     if args[0] == "ls-files" and done.stderr:  # 開けないフォルダを飛ばしても、終了コードは 0
+        return _FAILED
+    return done.returncode, done.stdout
+
+
+def system_probe(command: Sequence[str], cwd: Path, env: Mapping[str, str]) -> tuple[int, bytes]:
+    """本物の版のコマンド。版を標準エラーに出す道具もあるので、両方を受け取る。"""
+    try:
+        done = subprocess.run(command, cwd=cwd, env=env, **_MIXED)
+    except (OSError, ValueError):
         return _FAILED
     return done.returncode, done.stdout
 

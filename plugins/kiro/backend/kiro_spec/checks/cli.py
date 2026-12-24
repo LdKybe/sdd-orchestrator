@@ -10,13 +10,14 @@ from collections.abc import Sequence
 from typing import NoReturn
 
 from kiro_spec import files
-from kiro_spec.checks import runner
+from kiro_spec.checks import process, runner
 from kiro_spec.checks.process import say
 from kiro_spec.checks.runner import CannotRun, Deps, Outcome, Request
 from kiro_spec.checks.settings import BadSettings
 from kiro_spec.qa_store import SPEC_NAME
 
 BAD = 2
+INTERRUPTED = 130
 _PROGRAM = {
     "prog": "kiro-check",
     "description": "検査を走らせて記録を残す。入力が同じ検査は、記録の結果を返す",
@@ -42,6 +43,8 @@ def main(argv: Sequence[str] | None = None, deps: Deps | None = None) -> int:
         return _refuse(f"引数の誤り: {error}")
     except (BadSettings, CannotRun) as error:
         return _refuse(str(error))
+    except KeyboardInterrupt:
+        return INTERRUPTED
 
 
 def _refuse(reason: str) -> int:
@@ -78,7 +81,7 @@ def _request(words: list[str]) -> Request:
 def _run(request: Request, deps: Deps) -> int:
     done = runner.run(request, deps, files.resolve(files.cwd()))
     if done.stderr and not done.stderr.endswith(b"\n"):  # 知らせを、行の始まりから出す
-        print(file=sys.stderr)
+        process.emit(b"", b"\n")
     how, role = (
         ("走らせた", done.role) if done.ran else ("記録の結果", f"記録を作った役 {done.role}")
     )

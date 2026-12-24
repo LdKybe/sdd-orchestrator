@@ -254,8 +254,8 @@ def test_the_lock_is_released_when_the_command_is_interrupted(project):
         raise KeyboardInterrupt
 
     project.spawn.during = interrupt
-    with pytest.raises(KeyboardInterrupt):
-        project.run()
+    done = project.run()
+    assert (done.code, done.out, done.err) == (130, b"", b"")
     assert project.turns.log[-1] == "end"
     assert project.records() == []
 
@@ -1078,3 +1078,42 @@ def test_a_wait_that_fails_runs_the_check(project):
     done = project.run("tests")
     assert "、順番を待たずに走らせた: ロックを使えません(PermissionError)" in done.notice
     assert len(project.records()) == 1
+
+
+# --- 呼んだ側の環境 ----------
+
+
+def envs(project: Project) -> list[dict[str, str]]:
+    """検査と、版のコマンドが受け取った環境変数。"""
+    project.check(versions=[["v"]])
+    project.run("--fresh", "tests")
+    return [project.spawn.calls[-1].env, project.probe.calls[-1][2]]
+
+
+def test_the_environment_of_the_caller_is_restored(project, monkeypatch):
+    """ラッパーが控えた値に戻す。uv が足した物は、検査に渡さない。"""
+    monkeypatch.setenv("KIRO_CHECK_PATH", str(project.bin))
+    monkeypatch.setenv("KIRO_CHECK_VIRTUAL_ENV", "/venv")
+    monkeypatch.setenv("PATH", "/uv/bin")
+    monkeypatch.setenv("VIRTUAL_ENV", "/uv")
+    monkeypatch.setenv("PYTHONPATH", "/plugin")
+    for env in envs(project):
+        assert (env["PATH"], env["VIRTUAL_ENV"]) == (str(project.bin), "/venv")
+        assert not {"PYTHONPATH", "KIRO_CHECK_PATH", "KIRO_CHECK_VIRTUAL_ENV"} & set(env)
+
+    monkeypatch.delenv("KIRO_CHECK_VIRTUAL_ENV")
+    for env in envs(project):
+        assert "VIRTUAL_ENV" not in env
+
+
+def test_without_the_wrapper_the_environment_is_kept(project, monkeypatch):
+    monkeypatch.setenv("VIRTUAL_ENV", "/venv")
+    for env in envs(project):
+        assert (env["PATH"], env["VIRTUAL_ENV"]) == (str(project.bin), "/venv")
+
+
+def test_the_settings_may_give_a_python_path(project, monkeypatch):
+    monkeypatch.setenv("PYTHONPATH", "/plugin")
+    project.check(env={"PYTHONPATH": "lib"})
+    project.run("tests")
+    assert project.spawn.calls[0].env["PYTHONPATH"] == "lib"

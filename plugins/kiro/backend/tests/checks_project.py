@@ -203,7 +203,7 @@ class FakeRun:
     turns: "FakeTurns"
     key: str
     number: str
-    lock: int | None = 77
+    lock: int | None
 
     def end(self) -> None:
         self.turns.ending()
@@ -227,6 +227,7 @@ class FakeTurns:
         self.waiting: list[Callable[[], None]] = []
         self.log: list[str] = []
         self.fails: OSError | None = None
+        self.lock: int | None = 77  # 検査に引き継がせるファイル記述子
         self.ending: Callable[[], None] = nothing
 
     @contextmanager
@@ -242,7 +243,7 @@ class FakeTurns:
 
     def begin(self, key: str) -> FakeRun:
         self.log.append("begin")
-        run = FakeRun(self, key, f"run-{len(self.begun) + 1}")
+        run = FakeRun(self, key, f"run-{len(self.begun) + 1}", self.lock)
         self.begun.append(run)
         self.runs[run.number] = key
         return run
