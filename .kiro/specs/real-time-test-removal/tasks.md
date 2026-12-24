@@ -34,6 +34,7 @@ kiro-plugin-repo-split のタスク 5.2 の結果は、待たなくてよい。�
   - 完了の条件: `mutation-targets.md` に、一覧と、作ったときのコミットと、走らせたコマンドが書いてある。一覧には、少なくとも `spawn_tool`・`behavior_tests.run`・`behavior_check.git`・`Runner.left`・`time_limit` が入っている
   - _Boundary: .kiro/specs/real-time-test-removal/mutation-targets.md_
   - _Requirements: 4.2_
+  - _Reviewed: d8285bf_
 - [x] 2.2 時間切れを起こす補助を作り、品質検査の道具の試験を書き直す
   - 決めたコマンドのときだけ、プロセスの終わりを待つ処理を時間切れにする補助を作る。最初の出力を合図として待つこと、渡された上限を記録すること、上限が無ければすぐに失敗すること、本体がプロセスを止めなかったときに、試験が待ち続けないようにする 60 秒の上限、試験の終わりの後始末は、設計の「時間切れは、`communicate` だけを替えて起こす」に従う
   - 終わらない道具の役をするスクリプトに、待ちに入る前に合図の 1 行を出させる。動きの説明のコメントも合わせる
@@ -44,6 +45,7 @@ kiro-plugin-repo-split のタスク 5.2 の結果は、待たなくてよい。�
   - _Boundary: plugins/kiro/backend/tests/expired_process.py, plugins/kiro/backend/tests/quality_boundary.py, plugins/kiro/backend/tests/test_kiro_boundary_quality_tools.py, .kiro/specs/real-time-test-removal/behavior.md_
   - _Interfaces: base.spawn_tool_
   - _Requirements: 1.3, 3.1, 3.2_
+  - _Reviewed: d8285bf_
 - [x] 2.3 既存の動きの検査の試験を書き直す
   - `test_command_that_takes_too_long` を消し、`test_command_that_times_out_is_stopped_with_its_children` を書く。`kiro-behavior tests` が呼び出す関数(`behavior_check.main`)を使って、子プロセスを起動し、自分も終わらずに待ち続けるコマンドを走らせる。そのうえで、2.2 の補助で時間切れを起こす。終了コードとエラーの文、渡した上限、シェルと子プロセスの両方が止まったことを確かめる
   - 両方が止まったことは、設計のとおり、名前付きパイプの読む側に EOF(書き込む側がすべて閉じた知らせ)が届くことで確かめる。合図の 1 行は、両方がパイプを開いたあとに出させ、EOF を待つ所には 60 秒の上限を付ける
@@ -56,6 +58,7 @@ kiro-plugin-repo-split のタスク 5.2 の結果は、待たなくてよい。�
   - _Interfaces: behavior_check.main, behavior_check.git_
   - _Depends: 2.2_
   - _Requirements: 1.2, 1.3, 3.1, 3.2_
+  - _Reviewed: d8285bf_
 
 - [ ] 3. (P) 画面の試験の待ち時間の上限を、1 か所で決める
   - 上限(20 秒)の定数と、それを付けて `vi.waitFor` を呼ぶ関数を作る。画面の試験の準備のファイルを作り、`findBy` と `waitFor` の上限を同じ定数にする
