@@ -9,17 +9,17 @@
 from pathlib import Path
 from typing import TypedDict
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from kiro_spec import attention, qa_store, specs
 
 from app import chats, files, project_dirs, runs, sessions
 
 from . import spec_holders
-from .routes import NO_STORE
+from .routes import NO_STORE, yaml_packages_or_503
 from .store_view import VIEW
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(yaml_packages_or_503)])
 
 
 class ConversationQa(TypedDict):

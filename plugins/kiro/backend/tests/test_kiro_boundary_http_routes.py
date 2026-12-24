@@ -9,6 +9,8 @@
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 from pathlib import Path
 from urllib.parse import quote
 
@@ -16,6 +18,7 @@ import pytest
 from fastapi.testclient import TestClient
 from kiro_spec import qa_yaml
 from test_kiro_api import QA_INTERVIEW, QA_PATH, QA_QUESTION_KEYS, SID, qa_question
+from yaml_environment import install, without_ruamel
 
 from app import sessions, write_watch
 from app.main import app
@@ -269,3 +272,52 @@ def test_screen_writes_refuse_other_bodies(workspace, method, path, body):
 def test_screen_writes_to_a_missing_spec_are_404(workspace, method, path, body, name):
     res = client.request(method, f"{BASE}/projects/alpha/specs/{name}/{path}", json=body)
     assert (res.status_code, res.json()) == (404, {"detail": "Not found"})
+
+
+class Uv:
+    """偽物の `subprocess.Popen`。`online` のときだけ、インストールできる。"""
+
+    online = False
+    pid = 0
+
+    def __init__(self, command, **options):
+        self.returncode = 0 if Uv.online else 1
+        if Uv.online and "--target" in command:
+            install(Path(command[command.index("--target") + 1]))
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return None
+
+    def communicate(self, timeout=None):
+        return "", "offline"
+
+
+def test_yaml_apis_are_503_until_the_packages_can_be_installed(workspace, tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
+    monkeypatch.setattr(subprocess, "Popen", Uv)
+    monkeypatch.setattr(Uv, "online", False)
+    chat = start_chat("alpha")
+    shutil.copytree(workspace / "alpha" / QA_PATH, Path(chat["worktree"]) / QA_PATH)
+    write_watch.wrote(chat["id"], ".kiro/specs/demo/requirements.md", "Write")
+    reading = [
+        f"{BASE}/sessions/{SID}/qa?path={quote(QA_PATH, safe='')}",
+        f"{BASE}/projects/alpha/specs/demo/qa",
+        f"{BASE}/sessions/{chat['id']}/summary",
+    ]
+
+    with without_ruamel():
+        for url in reading:
+            res = client.get(url)
+            assert res.status_code == 503, url
+            assert res.json()["detail"].endswith("をインストールできませんでした: offline")
+            assert res.headers["cache-control"] == "no-store"
+        # YAML を読まない画面は、そのまま使える
+        assert client.get(f"{BASE}/projects/alpha/specs/demo/documents/tasks.md").status_code == 200
+
+        # インストールできるようになると、再起動しないで使える
+        Uv.online = True
+        for url in reading:
+            assert client.get(url).status_code == 200, url

@@ -7,11 +7,12 @@
 """
 
 import re
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi import Path as PathParam
 from fastapi.responses import JSONResponse, Response
 from kiro_spec import (
@@ -22,6 +23,7 @@ from kiro_spec import (
     screen_routes,
     screens,
     specs,
+    yaml_packages,
 )
 from kiro_spec.screen_routes import (
     NO_STORE,
@@ -37,7 +39,16 @@ from app import clock, files, plugin_host, project_dirs, runs, sessions
 
 from . import notices, spec_holders, web_host
 
-router = APIRouter()
+
+def yaml_packages_or_503() -> Iterator[None]:
+    """YAML のパッケージを用意できないときに、503 と理由を返す。YAML を読まない口は変わらない。"""
+    try:
+        yield
+    except yaml_packages.PackagesUnavailable as exc:
+        raise HTTPException(503, str(exc), headers=NO_STORE) from exc
+
+
+router = APIRouter(dependencies=[Depends(yaml_packages_or_503)])
 
 # --- QA の記録(`.kiro/specs/<name>/qa/`)の読み書き ---
 # 読み書きは qa(サービス)と保存の窓口(qa_store.FileQaStore)に任せる。ここは `path` の形の

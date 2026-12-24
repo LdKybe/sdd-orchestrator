@@ -18,6 +18,7 @@ from kiro_spec.wording.hook import relative_to, run_hook
 from kiro_spec.wording.record import FileRecordStore, RecordError, RecordStore
 from kiro_spec.wording.settings import SettingsError, read_settings
 from kiro_spec.wording.words import find_words
+from kiro_spec.yaml_packages import PackagesUnavailable
 
 CANNOT_READ = 2
 
@@ -95,9 +96,9 @@ def main(
     store = FileRecordStore() if store is None else store
     if options.command == "hook":
         return _hook(sys.stdin if stdin is None else stdin, environ, store)
-    if options.command == "lint":
-        return _lint(project, options.files)
     try:
+        if options.command == "lint":
+            return _lint(project, options.files)
         if options.command == "reviewed":
             return _reviewed(project, options.file, options.findings, options.by_self, store)
         if options.command == "settle":
@@ -105,6 +106,9 @@ def main(
         return _status(project, options.name, store)
     except (Unreadable, RecordError, SettingsError) as error:
         print(error, file=sys.stderr)
+        return CANNOT_READ
+    except PackagesUnavailable as error:
+        print(f"検査できませんでした。{error}", file=sys.stderr)
         return CANNOT_READ
 
 
@@ -118,7 +122,7 @@ def _hook(stdin: TextIO, environ: Mapping[str, str] | None, store: RecordStore) 
     """
     try:
         result = run_hook(stdin.read(), os.environ if environ is None else environ, store)
-    except (Unreadable, RecordError, SettingsError) as error:
+    except (Unreadable, RecordError, SettingsError, PackagesUnavailable) as error:
         return _not_checked(str(error))
     except Exception as error:  # 予期しない誤りも、黙って抜けない
         return _not_checked(UNEXPECTED.format(kind=type(error).__name__, error=error))

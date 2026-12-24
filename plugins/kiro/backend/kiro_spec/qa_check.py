@@ -35,6 +35,7 @@ from kiro_spec.qa_store import (
     Listing,
     NotFound,
 )
+from kiro_spec.yaml_packages import PackagesUnavailable
 
 # フックが扱うファイル(プロジェクトからの相対パス)。design.md の qa_check の形。
 # 質問のファイルの名前の細かい決まり(2 桁以上など)は FileQaStore が誤りとして伝えるので、
@@ -66,6 +67,14 @@ _READ_LIMIT = qa_model.MAX_RECORD_BYTES
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
+    try:
+        return _run(args)
+    except PackagesUnavailable as error:  # YAML を読めないので、合否を決められない
+        print(f"検査できませんでした。{error}", file=sys.stderr)
+        return 2
+
+
+def _run(args: list[str]) -> int:
     if args[:1] == ["hook"]:
         return hook()
     if args[:1] == ["lint"]:
@@ -208,6 +217,8 @@ def hook() -> int:
     """
     try:
         result = run_hook(sys.stdin.read(), os.environ)
+    except PackagesUnavailable:  # 検査が抜けたことを、入口(main)が伝える
+        raise
     except Exception:
         return 0
     if result.stdout:

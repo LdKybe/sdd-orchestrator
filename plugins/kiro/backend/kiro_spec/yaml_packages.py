@@ -1,20 +1,49 @@
 """YAML を読み書きするパッケージ(ruamel.yaml と、C で書かれた読み取り ruamel.yaml.clib)を用意する。
 
 qa_yaml が、初めて YAML を読み書きするときに `ensure` を呼ぶ。サーバーのコードを読み込むときには
-呼ばない。kiro がインストールする物の置き場 `tools_dir` は、lean_install も使う。
+呼ばない。kiro がインストールする物の置き場 `tools_dir` と、プロセスの起動 `run_to_end` は、
+lean_install も使う。
 """
 
+import hashlib
 import importlib
 import os
+import signal
 import subprocess
-from collections.abc import Callable
+import sys
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
+from kiro_spec import files
+
+# 決まった秒数までコマンドを走らせ、出力を文字列で返す: run(command, timeout=秒, env=環境変数)
 Run = Callable[..., subprocess.CompletedProcess[str]]
+
+NAMES = "ruamel.yaml と ruamel.yaml.clib"
+# インストールするパッケージの版と、配布物のハッシュ
+REQUIREMENTS = Path(__file__).with_name("yaml-requirements.txt")
+INSTALL_SECONDS = 15
+# 失敗の理由に載せる、コマンドの出力の長さ(終わりの方を残す)
+MAX_REASON_CHARS = 500
+# インストールした場所(引数)だけを加えた Python で走らせる。C で書かれた読み取りが無いと、
+# ruamel.yaml は黙って遅い Python の読み取りで動くので、両方を読み込む
+CHECK = """\
+import sys
+sys.path.insert(0, sys.argv[1])
+import ruamel.yaml
+from _ruamel_yaml import CParser
+"""
 
 
 class PackagesUnavailable(Exception):
     """パッケージを用意できない理由。用意できなかった物の名前を含む、利用者に見せる日本語の文。"""
+
+    def __init__(self, reason: str):
+        super().__init__(f"YAML のパッケージ({NAMES})をインストールできませんでした: {reason}")
+
+
+class CommandFailed(Exception):
+    """インストールのコマンドが失敗した理由。"""
 
 
 def tools_dir() -> Path:
@@ -23,9 +52,93 @@ def tools_dir() -> Path:
     return (Path(config) if config else Path.home() / ".claude") / "kiro" / "tools"
 
 
-def ensure(*, run: Run = subprocess.run) -> None:
-    """ruamel.yaml を読み込めるようにする。用意できなければ PackagesUnavailable。"""
+def run_to_end(
+    command: Sequence[str], *, timeout: float, env: Mapping[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
+    """コマンドを走らせる。時間を過ぎたら、コマンドが起動した子のプロセスも一緒に止める。"""
+    with subprocess.Popen(
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+        start_new_session=True,
+    ) as process:
+        try:
+            stdout, stderr = process.communicate(timeout=timeout)
+        except BaseException:
+            os.killpg(process.pid, signal.SIGKILL)
+            raise
+        return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+
+
+def succeed(
+    run: Run, command: Sequence[str], *, timeout: float, env: Mapping[str, str] | None = None
+) -> str:
+    """コマンドを走らせ、標準出力を返す。失敗したら CommandFailed。"""
+    try:
+        done = run(command, timeout=timeout, env=env)
+    except subprocess.TimeoutExpired as error:
+        raise CommandFailed(f"{command[0]} が {timeout} 秒以内に終わりませんでした") from error
+    if done.returncode != 0:
+        raise CommandFailed(" ".join(done.stderr.split())[-MAX_REASON_CHARS:])
+    return done.stdout
+
+
+def ensure(*, run: Run = run_to_end) -> None:
+    """ruamel.yaml を読み込めるようにする。用意できなければ PackagesUnavailable。
+
+    失敗したことは覚えない。次に使うときに、もう一度インストールする。
+    """
+    if _loads():
+        return
+    digest = hashlib.sha256(files.read_bytes(REQUIREMENTS)).hexdigest()[:12]
+    parent = tools_dir() / "python"
+    folder = parent / f"{sys.version_info.major}.{sys.version_info.minor}-{digest}"
+    try:
+        files.make_dir(parent)
+        # ほかのスレッドやプロセスがインストールしている間は待ち、そのあとで、もう一度探す
+        with files.lock(parent):
+            if not _loads_from(folder):
+                _install(folder, run)
+                if not _loads_from(folder):
+                    raise PackagesUnavailable("インストールした物を読み込めません")
+    except (OSError, CommandFailed) as error:
+        raise PackagesUnavailable(str(error)) from error
+
+
+def _loads() -> bool:
     try:
         importlib.import_module("ruamel.yaml")
     except ImportError:
-        raise PackagesUnavailable("SKELETON") from None
+        return False
+    return True
+
+
+def _loads_from(folder: Path) -> bool:
+    """folder を読み込む場所の先頭に加えて、読み込めるか。読み込めなければ、場所を元に戻す。"""
+    sys.path.insert(0, str(folder))
+    importlib.invalidate_caches()
+    if _loads():
+        return True
+    sys.path.remove(str(folder))
+    return False
+
+
+def _install(folder: Path, run: Run) -> None:
+    """一時フォルダに入れ、読み込めることを確かめてから、folder に名前を変える。"""
+    print(f"YAML のパッケージ({NAMES})を {folder} にインストールします", file=sys.stderr)
+    stage = folder.with_name(f".{folder.name}.part")
+    # 読み込めない物と、途中で止まったプロセスの残り
+    files.remove_tree(folder)
+    files.remove_tree(stage)
+    options = ["--quiet", "--no-deps", "--only-binary", ":all:", "--require-hashes"]
+    places = ["--python", sys.executable, "--target", str(stage)]
+    command = ["uv", "pip", "install", *options, *places, "--requirements", str(REQUIREMENTS)]
+    try:
+        succeed(run, command, timeout=INSTALL_SECONDS)
+        succeed(run, [sys.executable, "-I", "-c", CHECK, str(stage)], timeout=INSTALL_SECONDS)
+        files.rename(stage, folder)
+    finally:
+        files.remove_tree(stage)
+    print(f"YAML のパッケージ({NAMES})をインストールしました", file=sys.stderr)

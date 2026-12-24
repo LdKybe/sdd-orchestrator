@@ -14,6 +14,7 @@ from typing import NoReturn
 
 from kiro_spec import files
 from kiro_spec.quality import diff, model, result, runner
+from kiro_spec.yaml_packages import PackagesUnavailable
 
 PASSED, FAILED, NOT_RUN = 0, 1, 2
 # 結果の JSON の書き方(日本語をそのまま、字下げは 2)
@@ -53,6 +54,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _show(result.stopped(request, f"引数の誤り: {error}"))
     except diff.GitError as error:
         return _show(result.stopped(request, str(error)))
+    except PackagesUnavailable as error:
+        return _show(result.stopped(request, f"検査できませんでした。{error}"))
     except Exception as error:
         # コマンド自身の不具合。合格にしない
         return _show(result.stopped(request, f"思わぬ誤り({type(error).__name__}: {error})"))
