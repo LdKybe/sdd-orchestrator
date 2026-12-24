@@ -206,6 +206,7 @@ class FakeRun:
     lock: int | None = 77
 
     def end(self) -> None:
+        self.turns.ending()
         self.turns.log.append("end")
         del self.turns.runs[self.number]
 
@@ -215,6 +216,7 @@ class FakeTurns:
 
     `waiting` には、待っている間に起きることを、待つ回ごとに並べる。待ったあとは、待った検査が
     走っている物から消える。`log` に、起きた順を残す。`fails` は、ロックを作れない理由。
+    `ending` は、ロックを放す直前に呼ぶ。
     """
 
     place = "/turns"
@@ -225,6 +227,7 @@ class FakeTurns:
         self.waiting: list[Callable[[], None]] = []
         self.log: list[str] = []
         self.fails: OSError | None = None
+        self.ending: Callable[[], None] = nothing
 
     @contextmanager
     def deciding(self) -> Iterator["FakeTurns"]:
@@ -274,7 +277,7 @@ class Done:
     @property
     def notice(self) -> str:
         """知らせの行(標準エラーの最後の 1 行)。"""
-        return self.err.decode().splitlines()[-1]
+        return self.err.split(b"\n")[-2].decode()
 
 
 class Project:
@@ -315,6 +318,37 @@ class Project:
         """checks.yaml を書く。文字列なら、そのまま書く。"""
         text = data if isinstance(data, str) else json.dumps({"version": 1, **data})
         self.write(SETTINGS, text)
+
+    def check(self, **keys: Any) -> None:
+        """検査 `tests` を設定に書く。範囲は src。None のキーは書かない。"""
+        written = {"command": ["tool"], "inputs": ["code"], **keys}
+        self.settings(
+            {
+                "inputs": {"code": {"include": ["src/**"]}},
+                "checks": {"tests": {k: v for k, v in written.items() if v is not None}},
+            }
+        )
+
+    def key(self) -> str:
+        """最後に走らせた検査の鍵。"""
+        assert self.turns.begun, "鍵の分かる検査が走っていない"
+        return self.turns.begun[-1].key
+
+    def records(self) -> list[dict[str, Any]]:
+        """残っている記録の中身。古い順。"""
+        folder = self.common / "kiro/records/areas/checks"
+        paths = sorted(
+            (path for path in files.walk(folder) if path.suffix == ".json"),
+            key=lambda path: path.name,
+        )
+        return [json.loads(files.read_bytes(path))["data"] for path in paths]
+
+    def usage(self, spec: str) -> list[dict[str, Any]]:
+        """起動の控え。"""
+        path = self.common / f"kiro/records/usage/{spec}.jsonl"
+        if not files.exists(path):
+            return []
+        return [json.loads(line) for line in files.read_text(path).splitlines()]
 
     def main(self, *argv: str) -> Done:
         """コマンドを 1 回走らせる。"""

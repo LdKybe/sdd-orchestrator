@@ -5,7 +5,6 @@
 
 import argparse
 import re
-import shlex
 import sys
 from collections.abc import Sequence
 from typing import NoReturn
@@ -84,8 +83,8 @@ def _run(request: Request, deps: Deps) -> int:
     done = runner.run(request, deps, files.resolve(files.cwd()))
     if done.stderr and not done.stderr.endswith(b"\n"):  # 知らせを、行の始まりから出す
         print(file=sys.stderr)
-    title = request.name or " ".join(shlex.join(done.command).split())
-    _say(f"走らせた({title}、{request.role}、{_facts(done)})")
+    said = [done.title, request.role, _facts(done), *done.remarks]
+    _say(f"走らせた({'、'.join(said)})")
     return done.code
 
 

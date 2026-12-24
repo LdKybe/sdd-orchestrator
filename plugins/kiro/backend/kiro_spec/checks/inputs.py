@@ -1,13 +1,18 @@
 """検査の入力: 作業フォルダとコミットの中身、版のコマンドの出力。"""
 
 import hashlib
+import json
 import os
+import platform
+import shlex
 import subprocess
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
 from kiro_spec import files
+from kiro_spec.checks.rules import digest
 from kiro_spec.checks.settings import Range, hits
 
 # ファイル 1 つ: パス、種類、中身のハッシュ
@@ -22,6 +27,7 @@ _QUIET = {
 _FAILED = (127, b"")
 # コミットの一覧に出る、サブモジュールの種類
 _SUBMODULE = "160000"
+_PLUGIN = Path(__file__).resolve().parents[3] / "plugin.json"
 # 範囲を書いていない検査の入力
 EVERYTHING = Range("全部のファイル", ("**",))
 
@@ -163,3 +169,80 @@ def _committed(git: Git, root: Path, ranges: Sequence[Range], revision: str) -> 
         elif _counted(ranges, path):
             found.append((path, mode, sha))
     return found
+
+
+def head(git: Git, root: Path) -> dict[str, object]:
+    """記録に書く、いまのコミットと、コミットしていない変更があるか。"""
+    try:
+        sha = resolve(git, root, "HEAD")
+    except Unreadable:  # まだコミットが無い
+        sha = None
+    _, changes = git(root, ["--no-optional-locks", "status", "--porcelain"])
+    return {"sha": sha, "uncommitted": changes != b""}
+
+
+# --- 道具と環境の版 ----------
+
+
+def tools(
+    launch: tuple[str, Path, Mapping[str, str]],
+    versions: Sequence[Sequence[str]],
+    probe: Probe,
+    root: Path,
+    caller: Mapping[str, str],
+) -> list[object]:
+    """道具と環境の版。launch は、起動するコマンドの名前・フォルダ・環境変数。"""
+    return [
+        f"{platform.system()} {platform.machine()}",
+        hashlib.sha256(_executable(*launch)).hexdigest(),
+        json.loads(files.read_bytes(_PLUGIN))["version"],
+        [_version(command, probe, root, caller) for command in versions],
+    ]
+
+
+def _executable(name: str, folder: Path, env: Mapping[str, str]) -> bytes:
+    """起動するコマンドの実体の中身。"""
+    places = [folder] if "/" in name else [folder / place for place in os.get_exec_path(env)]
+    for place in places:
+        path = place / name
+        if files.is_file(path) and files.stat(path).mode & 0o111:
+            try:
+                return files.read_bytes(path)
+            except OSError as error:
+                raise Unreadable(f"{path} を読めません({type(error).__name__})") from error
+    raise Unreadable(f"{name} が見つかりません")
+
+
+def _version(command: Sequence[str], probe: Probe, root: Path, env: Mapping[str, str]) -> str:
+    code, output = probe(command, root, env)
+    if code != 0:
+        name = shlex.join(command)
+        raise Unreadable(f"版のコマンド `{name}` が、終了コード {code} で終わりました")
+    return output.decode(errors="surrogateescape")
+
+
+# --- 検査が作る物 ----------
+
+
+@dataclass(frozen=True)
+class Made:
+    """検査が作る物の、いまの中身。`whole` は、全部あるか。"""
+
+    digest: str
+    whole: bool
+
+
+def made(root: Path, paths: Sequence[str]) -> Made:
+    found = [_product(root / path) for path in paths]
+    return Made(digest(found), None not in found)
+
+
+def _product(path: Path) -> list[Entry] | None:
+    """作った物 1 つの中身。フォルダなら、中の全部。無ければ None。"""
+    kind = files.kind(path)
+    if kind == "missing":
+        return None
+    if kind != "dir":
+        return [_entry(path.parent, path.name)]
+    names = [str(one.relative_to(path)) for one in files.walk(path) if files.kind(one) != "dir"]
+    return [_entry(path, name) for name in names]

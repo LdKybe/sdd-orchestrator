@@ -1,10 +1,12 @@
 """記録の置き場。git の共有のフォルダの下に、記録 1 件を 1 ファイルで置く。
 
-    areas/<area>/<鍵>/<番号>.json
+    areas/<area>/<鍵>/<番号>.json      記録
+    usage/<スペック>.jsonl             起動の控え。1 行が 1 回
 
 番号は、保存した時刻(ナノ秒)と乱数。名前の順が、古い順になる。
 """
 
+import contextlib
 import json
 import re
 import secrets
@@ -67,6 +69,14 @@ class Store:
             if data is not None:
                 found.append(Stored(number, data))
         return found
+
+    def note(self, spec: str, launch: Mapping[str, Any]) -> None:
+        """スペックの起動の控えに 1 行を足す。書けなければ OSError。"""
+        path = self._folder / "usage" / f"{spec}.jsonl"
+        with contextlib.suppress(FileExistsError):
+            files.write_atomic(path, b"", mode=OWNER_ONLY, new=True)
+        line = json.dumps({"version": VERSION, **launch}, ensure_ascii=False)
+        files.append(path, f"{line}\n".encode())
 
     def _records(self, area: str, key: str) -> Path:
         if not _AREA.fullmatch(area):

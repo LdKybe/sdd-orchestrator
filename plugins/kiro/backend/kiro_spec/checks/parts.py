@@ -24,7 +24,7 @@ class Parts:
     def __init__(self, root: Path, git: Git, store: Store) -> None:
         self._root = root
         self._git = git
-        self._store = store
+        self.store = store
 
     def fingerprint(
         self, names: Sequence[str] | None, commits: Sequence[str] = ()
@@ -51,15 +51,19 @@ class Parts:
 
     def load(self, area: str, key: str) -> list[Mapping[str, JsonValue]]:
         """その鍵の記録の中身。古い順。無いときと、置き場を読めないときは空。"""
-        return [stored.data for stored in self._store.find(area, key)]
+        return [stored.data for stored in self.store.find(area, key)]
 
     def save(self, area: str, key: str, data: Mapping[str, JsonValue]) -> Unknown | None:
         """1 件を保存する。書けなければ、理由を返す。area は、使う側の名前(英小文字とハイフン)。"""
+        number = self.add(area, key, data)
+        return number if isinstance(number, Unknown) else None
+
+    def add(self, area: str, key: str, data: Mapping[str, JsonValue]) -> str | Unknown:
+        """`save` と同じ。保存できたら、記録の番号を返す。"""
         try:
-            self._store.add(area, key, data)
+            return self.store.add(area, key, data)
         except OSError as error:
             return Unknown(f"記録を保存できません({type(error).__name__})")
-        return None
 
 
 def open_parts(

@@ -1,17 +1,24 @@
 """1 回の起動の流れ。"""
 
-from collections.abc import Sequence
+import shlex
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
 from kiro_spec import files
-from kiro_spec.checks import inputs, process, settings
+from kiro_spec.checks import inputs, process, rules, settings
 from kiro_spec.checks.inputs import Git, Probe
-from kiro_spec.checks.process import Spawn, Stopped, Unstartable
-from kiro_spec.checks.rules import timestamp
+from kiro_spec.checks.parts import open_parts
+from kiro_spec.checks.process import Finished, Spawn, Stopped, Unstartable
+from kiro_spec.checks.rules import Unknown, timestamp
 from kiro_spec.checks.settings import BadSettings, Check
-from kiro_spec.checks.turns import Clock, Turns
+from kiro_spec.checks.turns import Clock, Run, Turns
+
+# 記録の置き場の、kiro-check の名前
+AREA = "checks"
+# 検査が作る物が無いか、読めなかった記録の `made`。いまの作業フォルダの、どの値とも違う
+NO_PRODUCT = "無い"
 
 
 class CannotRun(Exception):
@@ -46,37 +53,36 @@ class Request:
 
 @dataclass(frozen=True)
 class Outcome:
-    """起動 1 回の結果。"""
+    """起動 1 回の結果。`remarks` は、知らせの行の終わりに並べる文。"""
 
-    command: Sequence[str]
+    title: str
     started_at: str
     seconds: float
     code: int
     stderr: bytes
+    remarks: Sequence[str]
 
 
 @dataclass(frozen=True)
-class _Plan:
-    """走らせる検査。`argv` と `folder` は、`{root}` を置き換えたあとの物。"""
+class _Seen:
+    """起動した検査の、いまの様子。鍵と、鍵に入れた物。"""
 
-    check: Check
-    command: Sequence[str]
-    argv: Sequence[str]
-    folder: Path
+    key: str
+    inputs: str
+    tools: Sequence[object]
+
+
+@dataclass(frozen=True)
+class _Saved:
+    """走らせた結果を残したか。"""
+
+    number: str | None
+    usable: bool
+    remarks: Sequence[str]
 
 
 def run(request: Request, deps: Deps, here: Path) -> Outcome:
-    root = _root(deps.git, here)
-    plan = _plan(request, root, here)
-    started = deps.clock.now()
-    begun = deps.clock.elapsed()
-    env = {**process.caller_env(), **_expanded_env(plan.check, root)}
-    result = deps.spawn(plan.argv, plan.folder, env, None)
-    if isinstance(result, Unstartable):
-        raise CannotRun(f"検査を起動できません: {result.detail}")
-    code = 128 + result.signal if isinstance(result, Stopped) else result.code
-    seconds = deps.clock.elapsed() - begun
-    return Outcome(plan.command, timestamp(started), seconds, code, result.stderr)
+    return _Launch(request, deps, here).run()
 
 
 def _root(git: Git, here: Path) -> Path:
@@ -87,24 +93,194 @@ def _root(git: Git, here: Path) -> Path:
         return here
 
 
-def _plan(request: Request, root: Path, here: Path) -> _Plan:
-    written = settings.read(root).checks  # 名前の無い検査でも、設定の誤りは見過ごさない
-    if request.name is None:
-        return _Plan(Check(request.words), request.words, request.words, here)
-    if request.name not in written:
-        raise BadSettings(f"検査「{request.name}」がありません")
-    check = written[request.name]
-    argv = [*(_expand(word, root) for word in check.command), *request.words]
-    folder = files.resolve(root / _expand(check.cwd, root))
-    if not folder.is_relative_to(root):
-        at = f"checks.{request.name}.cwd"
-        raise BadSettings(f"{at} が、作業フォルダの外にあります: {check.cwd}")
-    return _Plan(check, [*check.command, *request.words], argv, folder)
+class _Launch:
+    """1 回の起動。"""
 
+    def __init__(self, request: Request, deps: Deps, here: Path) -> None:
+        self.request = request
+        self.deps = deps
+        self.root = _root(deps.git, here)
+        self.check, self.folder = self._check(here)
+        self.command = [*self.check.command, *request.words]
+        self.title = request.name or " ".join(shlex.join(self.command).split())
+        self.caller = process.caller_env()
+        self.env = {
+            **self.caller,
+            **{name: self._expand(value) for name, value in self.check.env.items()},
+        }
+        self.argv = [*(self._expand(word) for word in self.check.command), *request.words]
+        self.parts = open_parts(self.root, deps.git, deps.clock.now)
 
-def _expand(text: str, root: Path) -> str:
-    return text.replace("{root}", str(root))
+    def _check(self, here: Path) -> tuple[Check, Path]:
+        """走らせる検査と、フォルダ。"""
+        written = settings.read(self.root).checks  # 名前の無い検査でも、誤りは見過ごさない
+        name = self.request.name
+        if name is None:
+            return Check(()), here
+        if name not in written:
+            raise BadSettings(f"検査「{name}」がありません")
+        check = written[name]
+        folder = files.resolve(self.root / self._expand(check.cwd))
+        if not folder.is_relative_to(self.root):
+            at = f"checks.{name}.cwd"
+            raise BadSettings(f"{at} が、作業フォルダの外にあります: {check.cwd}")
+        return check, folder
 
+    def _expand(self, text: str) -> str:
+        return text.replace("{root}", str(self.root))
 
-def _expanded_env(check: Check, root: Path) -> dict[str, str]:
-    return {name: _expand(value, root) for name, value in check.env.items()}
+    def run(self) -> Outcome:
+        seen = self._look()
+        turn, remarks = self._begin(seen)
+        try:
+            return self._launch(seen, turn, remarks)
+        finally:
+            if turn is not None:
+                turn.end()
+
+    def _begin(self, seen: _Seen | Unknown) -> tuple[Run | None, Sequence[str]]:
+        """実行中を示すロックを取る。取れなければ、順番を待たずに走らせる理由を返す。"""
+        if isinstance(seen, Unknown):
+            return None, []
+        try:
+            with self.deps.turns.deciding() as gate:
+                return gate.begin(seen.key), []
+        except OSError as error:
+            reason = f"ロックを作れません({type(error).__name__})"
+            return None, [f"順番を待たずに走らせた: {reason}"]
+
+    # --- 走らせる ----------
+
+    def _launch(self, seen: _Seen | Unknown, turn: Run | None, remarks: Sequence[str]) -> Outcome:
+        commit = inputs.head(self.deps.git, self.root)
+        started = self.deps.clock.now()
+        begun = self.deps.clock.elapsed()
+        lock = None if turn is None else turn.lock
+        result = self.deps.spawn(self.argv, self.folder, self.env, lock)
+        seconds = self.deps.clock.elapsed() - begun
+        if isinstance(result, Unstartable):
+            raise CannotRun(f"検査を起動できません: {result.detail}")
+        facts = {
+            "role": self.request.role,
+            "started_at": timestamp(started),
+            "seconds": round(seconds, 3),
+            "code": 128 + result.signal if isinstance(result, Stopped) else result.code,
+        }
+        about = {**facts, "commit": commit, "run": None if turn is None else turn.number}
+        saved = self._save(seen, result, about)
+        launch = {
+            **facts,
+            "time": started,
+            "check": self.title,
+            "ran": True,
+            "by": self.request.role,
+            "record": saved.number,
+            "key": None if isinstance(seen, Unknown) else seen.key,
+            "usable": saved.usable,
+        }
+        said = [*saved.remarks, *remarks, *self._note(launch)]
+        return Outcome(self.title, facts["started_at"], seconds, facts["code"], result.stderr, said)
+
+    def _save(
+        self, seen: _Seen | Unknown, result: Finished | Stopped, about: Mapping[str, object]
+    ) -> _Saved:
+        """走り終わった検査の記録を残す。"""
+        reason = self._reason_to_drop(seen, result)
+        if reason is not None:
+            return _Saved(None, False, [f"記録なし: {reason}"])
+        output = result.stdout + b"\n" + result.stderr
+        judged = rules.judged(result.code, output, self.check.verdicts, self._no_verdict())
+        made = self._made(result.code)
+        data = {
+            **about,
+            "check": self.request.name,
+            "command": self.command,
+            "cwd": self._cwd(),
+            "inputs": seen.inputs,
+            "tools": seen.tools,
+            "spec": self.request.spec,
+            "judged": judged,
+            "made": made,
+            "stdout": rules.packed(result.stdout),
+            "stderr": rules.packed(result.stderr),
+        }
+        number = self.parts.add(AREA, seen.key, data)
+        if isinstance(number, Unknown):
+            return _Saved(None, False, [f"記録なし: {number.detail}"])
+        remarks = [f"記録 {number}"]
+        if not judged:
+            remarks.append("次は使わない: 合否の判定まで進んでいない")
+        elif made == NO_PRODUCT:
+            remarks.append("次は使わない: 検査が作る物が無い")
+        return _Saved(number, len(remarks) == 1, remarks)
+
+    def _reason_to_drop(self, seen: _Seen | Unknown, result: Finished | Stopped) -> str | None:
+        if isinstance(result, Stopped):
+            return "途中で止まった"
+        if isinstance(seen, Unknown):
+            return seen.detail
+        after = self._look()
+        if isinstance(after, Unknown):
+            return after.detail
+        return None if after.key == seen.key else "走っている間に入力が変わった"
+
+    def _no_verdict(self) -> Sequence[str]:
+        if self.check.no_verdict is not None:
+            return self.check.no_verdict
+        return rules.QUALITY_NO_VERDICT if rules.is_quality(self.command) else ()
+
+    def _made(self, code: int) -> str | None:
+        """記録に付ける、検査が作った物のハッシュ。設定に書いていなければ None。"""
+        if not self.check.makes:
+            return None
+        try:
+            found = inputs.made(self.root, [self._expand(path) for path in self.check.makes])
+        except inputs.Unreadable:
+            return NO_PRODUCT
+        return NO_PRODUCT if code == 0 and not found.whole else found.digest
+
+    def _note(self, launch: Mapping[str, object]) -> Sequence[str]:
+        """スペックの起動の控えに書く。"""
+        if self.request.spec is None or isinstance(self.parts, Unknown):
+            return []
+        try:
+            self.parts.store.note(self.request.spec, launch)
+        except OSError as error:
+            return [f"起動の控えを書けません({type(error).__name__})"]
+        return []
+
+    # --- 鍵 ----------
+
+    def _look(self) -> _Seen | Unknown:
+        """いまの中身から、鍵を作る。"""
+        if isinstance(self.parts, Unknown):
+            return self.parts
+        commits = rules.read_commits(self.command, self.check.commits)
+        if isinstance(commits, Unknown):
+            return commits
+        counted = self.parts.fingerprint(self.check.inputs, commits.revisions)
+        if isinstance(counted, Unknown):
+            return counted
+        launch = (self.argv[0], self.folder, self.env)
+        try:
+            versions = [[self._expand(word) for word in line] for line in self.check.versions]
+            tools = inputs.tools(launch, versions, self.deps.probe, self.root, self.caller)
+        except inputs.Unreadable as error:
+            return Unknown(str(error))
+        key = self.parts.key(
+            {
+                "command": commits.words,
+                # 設定の {root} と、引数にそのまま書かれた {root} を分ける
+                "literal": [word for word in self.request.words if "{root}" in word],
+                "cwd": self._cwd(),
+                "env": self.check.env,
+                "verdicts": self.check.verdicts,
+                "no_verdict": self.check.no_verdict,
+                "inputs": counted,
+                "tools": tools,
+            }
+        )
+        return _Seen(key, counted, tools)
+
+    def _cwd(self) -> str:
+        return str(self.folder.relative_to(self.root))
