@@ -4,22 +4,22 @@
       "by": "reviewer",
       "findings": 2,
       "reviewed": "sha256:806be2af5372b52f9931359b6e4cd2a4cda9b6fc23de6f0c4f8c2426477da359",
-      "round": 2,
-      "settled": "sha256:a541177cb3162876d8d0db28eb8cd53686691d243dc67808c6f2749ab1c2da35"
+      "round": 0,
+      "settled": "sha256:7416c23ebf2cdf90a7f537bf2b0ab8bc793da3a694633a08ca982a6ada021f37"
     },
     "requirements.md": {
       "by": "reviewer",
       "findings": 2,
       "reviewed": "sha256:7de8f025a584c676a915ce679a481df495ec2b2c466131c117655513c9dd5626",
-      "round": 2,
-      "settled": null
+      "round": 0,
+      "settled": "sha256:fc316a2d2b632197aea8bfc8db1c473552bf402415878aeb9b0bcfcebf09eb9f"
     },
     "research.md": {
       "by": "reviewer",
       "findings": 1,
       "reviewed": "sha256:912c86ce3fab309751569ce25faed6a5e8ab69d4b1d7ad0ffb48797b80d12b51",
-      "round": 2,
-      "settled": "sha256:064061867efd68b563a6e0a683d2f90023c01749f2c2b603f4c45c0b137ab434"
+      "round": 0,
+      "settled": "sha256:0571f633c5b8e8f8e9e9aca79311c52e490af3d298508dfebc1ac866a0629988"
     }
   },
   "version": 1
