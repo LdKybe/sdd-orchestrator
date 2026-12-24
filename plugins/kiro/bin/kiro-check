@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# 検査を走らせて記録を残し、入力が同じ検査は記録の結果を返すコマンド。kiro のプラグインの純粋な
+# パッケージ kiro_spec の checks.cli を、libexec/run-python が見つけた Python で動かす。
+# プラグインをインストールすると、bin/ の物を名前で呼べる。
+#
+#   kiro-check run --role <役> [--spec <スペック>] [--fresh] <検査の名前> [-- <足す引数> …]
+#   kiro-check run --role <役> [--spec <スペック>] [--fresh] -- <コマンド> …
+#       検査の出力と終了コードをそのまま返し、標準エラーの終わりに、知らせを 1 行足す。
+#   kiro-check list --spec <スペック>          スペックごとの、回数と時間
+#   kiro-check narrowed --base <コミット>      入力の範囲を狭めた設定の変更
+#   kiro-check prune [--days <日数>]           古い記録を消す
+#
+# カレントディレクトリは変えない (カレントディレクトリのあるプロジェクトを読む)。
+#
+# KIRO_CHECK_BACKEND / KIRO_CHECK_PYTHON は、開発やテストでリポジトリを指すための上書き。
+# 例: KIRO_CHECK_BACKEND=plugins/kiro/backend の絶対パス、
+# KIRO_CHECK_PYTHON=.host/app/backend/.venv/bin/python の絶対パス。
+# 指定が無ければ、自分の実体の場所から見つける(libexec/run-python)。
+self=${BASH_SOURCE[0]}
+[[ $self == */* ]] || self=./$self
+while [[ -L $self ]]; do # /usr/local/bin などからのリンクを、実体までたどる
+  link=$(readlink "$self")
+  if [[ $link == /* ]]; then self=$link; else self=${self%/*}/$link; fi
+done
+RUN_BACKEND=${KIRO_CHECK_BACKEND:-} RUN_PYTHON=${KIRO_CHECK_PYTHON:-} \
+  exec "${self%/*}/../libexec/run-python" --clean-env kiro_spec.checks.cli "$@"

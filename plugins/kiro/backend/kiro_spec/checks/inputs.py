@@ -17,3 +17,8 @@ class Probe(Protocol):
     def __call__(
         self, command: Sequence[str], cwd: Path, env: Mapping[str, str]
     ) -> tuple[int, bytes]: ...
+
+
+def system_git(root: Path, args: Sequence[str]) -> tuple[int, bytes]:
+    """本物の git。"""
+    return 97, b"SKELETON"
