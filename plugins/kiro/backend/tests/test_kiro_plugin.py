@@ -41,6 +41,19 @@ def test_router_is_included_under_plugin_prefix(monkeypatch):
     assert "/api/plugins/kiro/sessions/{session_id}/summary" in paths
 
 
+def test_giving_counts_changes_nothing_else_the_app_takes_in(monkeypatch):
+    """件数を渡す関数を公開しても、本体が取り込む項目・画面・API は、公開する前と同じ数のまま。"""
+    monkeypatch.delenv("PLUGINS_DIR", raising=False)
+    reg = plugin_host.load(PLUGINS)
+    assert "kiro" not in reg["rejected"]
+    [kiro] = _kiro(reg)
+    api = FastAPI()
+    api.include_router(kiro["router"])
+    calls = [(path, method) for path, on in api.openapi()["paths"].items() for method in on]
+    assert [entry.id for entry in kiro["manifest"].sidebar] == ["documents", "specs", "qa"]
+    assert (len(kiro["manifest"].pages), len(calls)) == (9, 22)
+
+
 def test_backend_folder_is_put_on_import_path(monkeypatch):
     """サーバーのコードは自分のフォルダを読み込みの道に足す(純粋なパッケージを同じ名前で読むため)。"""
     monkeypatch.delenv("PLUGINS_DIR", raising=False)
