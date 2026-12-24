@@ -2,15 +2,17 @@
 
 ふだんの試験は、つなぎ目を偽の道具(quality_project.Fake)に替える。ここでは、道具の台本を子プロセスで
 起動して、引数・環境・出力・終了コード、時間切れで止めること、起動できないことを確かめ、偽物が返す
-結果と同じ形であることを並べて確かめる。時間切れは、短い本物の時間切れで確かめる。
+結果と同じ形であることを並べて確かめる。時間切れは、試験の側から起こす(expired_process)。
 本物の ruff と oxlint の出力の読み取りも、入口から確かめる。
 """
 
+import signal
 import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
+from expired_process import expired
 from kiro_places import WEB
 from kiro_spec.quality.adapters import base
 from kiro_spec.quality.adapters.base import Launch, Unreadable
@@ -83,10 +85,13 @@ def test_probe_with_version_ends_with_its_exit_code(tmp_path):
     assert script.calls == []
 
 
-def test_hung_tool_is_stopped_at_the_timeout(tmp_path):
-    # 短い本物の時間切れ。終わらない台本を、時間切れで止める
-    real, faked, script = both(tmp_path, ["run"], hangs=True, launch={"timeout_seconds": 0.5})
-    assert real == faked == timed_out([*script.command, "run"], 0.5)
+def test_tool_that_times_out_is_stopped(tmp_path):
+    with expired([sys.executable, str(tmp_path / "tool.py")]) as seen:
+        real, faked, script = both(tmp_path, ["run"], hangs=True)
+        assert [process.returncode for process in seen.processes] == [-signal.SIGKILL]
+    assert script.calls == [["run"]]
+    assert seen.limits == [60]
+    assert real == faked == timed_out([*script.command, "run"], 60)
     assert isinstance(real, Unreadable)
 
 

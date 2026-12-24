@@ -34,7 +34,7 @@ kiro-plugin-repo-split のタスク 5.2 の結果は、待たなくてよい。�
   - 完了の条件: `mutation-targets.md` に、一覧と、作ったときのコミットと、走らせたコマンドが書いてある。一覧には、少なくとも `spawn_tool`・`behavior_tests.run`・`behavior_check.git`・`Runner.left`・`time_limit` が入っている
   - _Boundary: .kiro/specs/real-time-test-removal/mutation-targets.md_
   - _Requirements: 4.2_
-- [ ] 2.2 時間切れを起こす補助を作り、品質検査の道具の試験を書き直す
+- [x] 2.2 時間切れを起こす補助を作り、品質検査の道具の試験を書き直す
   - 決めたコマンドのときだけ、プロセスの終わりを待つ処理を時間切れにする補助を作る。最初の出力を合図として待つこと、渡された上限を記録すること、上限が無ければすぐに失敗すること、本体がプロセスを止めなかったときに、試験が待ち続けないようにする 60 秒の上限、試験の終わりの後始末は、設計の「時間切れは、`communicate` だけを替えて起こす」に従う
   - 終わらない道具の役をするスクリプトに、待ちに入る前に合図の 1 行を出させる。動きの説明のコメントも合わせる
   - `test_hung_tool_is_stopped_at_the_timeout` を消し、`test_tool_that_times_out_is_stopped` を書く。偽の道具が時間切れのときに返すのと同じ結果が返ること、渡した上限が設定の秒数であること、道具のプロセスが強制終了されていることを確かめる。マーカー `boundary` を付ける

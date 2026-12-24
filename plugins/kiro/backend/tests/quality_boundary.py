@@ -20,7 +20,8 @@ from quality_project import Project
 pytestmark = pytest.mark.boundary
 
 # 道具の台本。引数は、動きを書いた JSON のファイルと、コマンドが続けた引数。偽物(`Fake`)と同じ動き。
-# `--version` が付いていれば(入っているかの確かめ)、何もせず `version` の終了コードで終わる
+# `--version` が付いていれば(入っているかの確かめ)、何もせず `version` の終了コードで終わる。
+# `hangs` なら、動き始めた合図の 1 行を標準出力に出してから、止められるまで待つ
 TOOL_SCRIPT = r"""
 import json, os, pathlib, sys, threading
 
@@ -33,6 +34,7 @@ with open(spec["log"], "a", encoding="utf-8") as log:
 if any(os.environ.get(key) != value for key, value in spec.get("env", {}).items()):
     sys.exit(97)
 if spec.get("hangs"):
+    print("waiting", flush=True)
     threading.Event().wait()
 for path, text in spec.get("write", {}).items():
     target = pathlib.Path(path)
