@@ -79,6 +79,7 @@ kiro-plugin-repo-split のタスク 5.2 の結果は、待たなくてよい。�
   - _Interfaces: base.spawn_tool, behavior_tests.run, behavior_check.git, behavior_check.main_
   - _Depends: 1, 2.3, 3_
   - _Requirements: 3.4, 4.1, 4.2, 4.3_
+  - _Reviewed: a38df2e_
 
 ## Implementation Notes
 
