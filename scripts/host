@@ -146,10 +146,14 @@ class Host:
         )
 
     def lean(self) -> bool:
-        return False  # 2.6 で作る
+        checks = [
+            self._place_lean_tools() and self._ok([str(self.root / "lean/check")], self.root),
+            self._unittest("lean/tests"),
+        ]
+        return all(checks)
 
     def trials(self) -> bool:
-        return False  # 2.6 で作る
+        return self._unittest(".kiro/trials/tests")
 
     def lint(self) -> bool:
         return False  # 2.7 で作る

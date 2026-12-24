@@ -16,7 +16,7 @@ TRIALS = Path(__file__).resolve().parent.parent
 COLLECT = TRIALS / "collect"
 SESSION = "11111111-2222-3333-4444-555555555555"
 UNKNOWN_REF = "0123456789abcdef0123456789abcdef01234567"
-SKILL = "app/plugins/kiro/skills/impl/SKILL.md"
+SKILL = "plugins/kiro/skills/impl/SKILL.md"
 IDENTITY = ("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false")
 
 

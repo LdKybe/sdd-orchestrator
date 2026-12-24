@@ -5,7 +5,7 @@
                             [--allow-template <ひな形> ...] [--allow-change <パス> ...] [--allow-tools <スキル> ...]
                             [--allow-description <スキル> ...]
 
-kiro のプラグイン(app/plugins/kiro)の、作業フォルダの中身(未コミットの変更も含む)を、直す前の版と、保つ決まりの一覧に照らして確かめる。
+kiro のプラグイン(plugins/kiro)の、作業フォルダの中身(未コミットの変更も含む)を、直す前の版と、保つ決まりの一覧に照らして確かめる。
 読むだけで、何も書かない。全部通れば終了コード 0、1 つでも落ちれば 1、引数や入力の誤りは 2。
 
 スキルごとの確かめ(見るのは SKILL.md と rules/*.md だけ。UPSTREAM.md は見ない):
@@ -31,7 +31,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PLUGIN = "app/plugins/kiro"
+PLUGIN = "plugins/kiro"
 SKILLS = PLUGIN + "/skills"
 TEMPLATES = PLUGIN + "/templates"
 # 実装のスキルと、外の物の写し
@@ -205,7 +205,7 @@ def main() -> int:
     parser.add_argument("--only", nargs="+", default=[])
     parser.add_argument("--allow-template", nargs="+", default=[], help="意図して変えたひな形(specs/design.md の形)")
     parser.add_argument(
-        "--allow-change", nargs="+", default=[], help="差分が無いことを求める物のうち、意図して変えた物(app/plugins/kiro/skills/impl の形)"
+        "--allow-change", nargs="+", default=[], help="差分が無いことを求める物のうち、意図して変えた物(plugins/kiro/skills/impl の形)"
     )
     parser.add_argument("--allow-tools", nargs="+", default=[], help="冒頭の欄の allowed-tools の行の違いを許すスキル")
     parser.add_argument(

@@ -298,6 +298,38 @@ class FrontendTest(RunTest):
         self.assertEqual(self.ran(), [(f"npx vitest run {config}", ".host/app/frontend")])
 
 
+class LeanTest(RunTest):
+    def test_the_tools_are_put_again_before_the_check_and_their_tests(self):
+        self.assertEqual(self.host("test", "lean")[0], 0)
+        self.assertEqual(
+            self.ran(),
+            [
+                (f"{self.root}/plugins/kiro/bin/kiro-lean init", "."),
+                (f"{self.root}/lean/check", "."),
+                (f"{UNITTEST} lean/tests", "."),
+            ],
+        )
+
+    def test_the_tests_of_the_tools_run_even_when_the_check_fails(self):
+        self.run.fail["lean/check"] = (2, "")
+        self.assertEqual(self.host("test", "lean")[0], 1)
+        self.assertEqual(self.ran()[-1], (f"{UNITTEST} lean/tests", "."))
+
+
+class TrialsTest(RunTest):
+    def test_the_tests_of_the_trial_tools_run(self):
+        self.assertEqual(self.host("test", "trials")[0], 0)
+        self.assertEqual(self.ran(), [(f"{UNITTEST} .kiro/trials/tests", ".")])
+
+
+class PartsTest(RunTest):
+    def test_only_the_chosen_parts_run_and_a_failure_does_not_stop_the_rest(self):
+        self.run.fail["lean/check"] = (1, "")
+        code, out, _ = self.host("test", "lean", "trials")
+        self.assertEqual(code, 1)
+        self.assertEqual(out.splitlines(), ["lean: 失敗", "trials: 成功"])
+
+
 class ScriptsTest(RunTest):
     def test_the_tests_of_this_tool_run(self):
         self.assertEqual(self.host("test", "scripts")[0], 0)

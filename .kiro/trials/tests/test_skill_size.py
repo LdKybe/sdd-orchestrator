@@ -20,14 +20,14 @@ class SkillSize_boundary_Test(unittest.TestCase):
         self.repo = Path(self._tmp.name)
         self.addCleanup(self._tmp.cleanup)
         self.git("init", "-q", "-b", "main")
-        self.write("app/plugins/kiro/skills/a/SKILL.md", "---\nname: a\n---\nabcd\n")  # 4 行、21 字
-        self.write("app/plugins/kiro/skills/a/rules/r.md", "12345678\n")  # 1 行、9 字
-        self.write("app/plugins/kiro/skills/a/UPSTREAM.md", "記録は数えない\n")
-        self.write("app/plugins/kiro/skills/impl/SKILL.md", "x\n" * 50)
-        self.write("app/plugins/kiro/skills/grilling/SKILL.md", "y\n" * 50)
-        self.write("app/plugins/kiro/templates/specs/design.md", "# D\n")  # 1 行、4 字
-        self.write("app/plugins/kiro/templates/specs/qa/question.yaml", "q: 1\n" * 9)
-        self.write("app/plugins/kiro/rules/qa-record.md", "z\n" * 9)
+        self.write("plugins/kiro/skills/a/SKILL.md", "---\nname: a\n---\nabcd\n")  # 4 行、21 字
+        self.write("plugins/kiro/skills/a/rules/r.md", "12345678\n")  # 1 行、9 字
+        self.write("plugins/kiro/skills/a/UPSTREAM.md", "記録は数えない\n")
+        self.write("plugins/kiro/skills/impl/SKILL.md", "x\n" * 50)
+        self.write("plugins/kiro/skills/grilling/SKILL.md", "y\n" * 50)
+        self.write("plugins/kiro/templates/specs/design.md", "# D\n")  # 1 行、4 字
+        self.write("plugins/kiro/templates/specs/qa/question.yaml", "q: 1\n" * 9)
+        self.write("plugins/kiro/rules/qa-record.md", "z\n" * 9)
         tool = self.repo / ".kiro/trials/skill-size"
         tool.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(TOOL, tool)
@@ -48,7 +48,7 @@ class SkillSize_boundary_Test(unittest.TestCase):
 
     def test_counts_the_given_ref_only(self) -> None:
         # 未コミットの変更は数えない
-        self.write("app/plugins/kiro/skills/a/SKILL.md", "long\n" * 100)
+        self.write("plugins/kiro/skills/a/SKILL.md", "long\n" * 100)
         result = self.size("--ref", "HEAD", "--json")
         self.assertEqual(result.returncode, 0, result.stderr)
         data = json.loads(result.stdout)
@@ -61,7 +61,7 @@ class SkillSize_boundary_Test(unittest.TestCase):
 
     def test_older_ref_is_counted_as_it_was(self) -> None:
         first = self.git("rev-parse", "HEAD").strip()
-        self.write("app/plugins/kiro/skills/a/SKILL.md", "short\n")
+        self.write("plugins/kiro/skills/a/SKILL.md", "short\n")
         self.git("add", "-A")
         self.git(*IDENTITY, "commit", "-q", "-m", "second")
         old = json.loads(self.size("--ref", first, "--json").stdout)

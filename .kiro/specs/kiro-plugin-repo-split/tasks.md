@@ -117,7 +117,7 @@
   - _Boundary: scripts/host, scripts/vitest.config.ts, plugins/kiro/frontend/e2e_
   - _Interfaces: host.main_
   - _Requirements: 1.1, 1.2, 4.1_
-- [ ] 2.6 Lean の検査と、スキルを試す道具のテストを走らせられるようにする
+- [x] 2.6 Lean の検査と、スキルを試す道具のテストを走らせられるようにする
   - Lean の部分は、道具を毎回置き直してから、モデルの検査と道具のテストを走らせる。道具のテストは、原本を対象にする
   - スキルを試す道具の中の kiro の場所を直し、記録するコミットを sdd の物にする
   - `scripts/host test lean trials` が通る。`skill-size` が数えた kiro のスキルの数が、0 個ではなく、実際の数と一致する

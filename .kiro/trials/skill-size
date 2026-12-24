@@ -4,9 +4,9 @@
   .kiro/trials/skill-size --ref <git の版> [--json]
 
 数えるのは、その版の中身だけ(作業フォルダの未コミットの変更は読まない)。
-- スキル: app/plugins/kiro/skills/*/ の SKILL.md(本文)と rules/*.md(規則)。実装のスキル(impl)と、
+- スキル: plugins/kiro/skills/*/ の SKILL.md(本文)と rules/*.md(規則)。実装のスキル(impl)と、
   外の物の写し(grilling)は数えない。
-- ひな形: app/plugins/kiro/templates/ の下。QA のひな形(specs/qa/)は数えない。
+- ひな形: plugins/kiro/templates/ の下。QA のひな形(specs/qa/)は数えない。
 
 行は `wc -l` と同じく改行の数。トークンは目安で、文字数 ÷ 4 の切り上げ
 (手元にトークンを数える道具が無い。本文は英語なので、この割り算を目安にする)。
@@ -20,8 +20,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SKILLS = "app/plugins/kiro/skills"
-TEMPLATES = "app/plugins/kiro/templates"
+SKILLS = "plugins/kiro/skills"
+TEMPLATES = "plugins/kiro/templates"
 EXCLUDED_SKILLS = ("impl", "grilling")
 EXCLUDED_TEMPLATES = TEMPLATES + "/specs/qa/"
 

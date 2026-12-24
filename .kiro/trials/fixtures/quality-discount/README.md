@@ -10,9 +10,9 @@
 2. 試しのプロジェクトに、このフォルダの `quality.yaml` を `.kiro/settings/quality.yaml` として置く(用意の 2 つ目のコミットが、
    スキルの版の `.kiro/settings` を写すので、そのあとに置く)。この設定は、`mutation.task: diff` を明記している
    (既定は、タスクの検証ではミューテーションテストをはからない。この題材は、タスクのレビューで見逃しを確かめる)。道具の入った Python の場所も合わせる: `tools/python` の既定の場所を、
-   pytest-cov・mutmut・ruff の入った環境(このリポジトリなら `app/backend/.venv/bin/python`)にしてコミットする。
-   コマンドがイメージに入る前は、`CLAUDE.md` に、`kiro-quality` を `PATH` に置く書き方
-   (`app/plugins/kiro/bin` を `PATH` の先頭に置き、`KIRO_QUALITY_BACKEND` と `KIRO_QUALITY_PYTHON` を付ける)も書く。
+   pytest-cov・mutmut・ruff の入った環境(このリポジトリなら `.host/app/backend/.venv/bin/python`)にしてコミットする。
+   kiro をインストールしていない所では、`CLAUDE.md` に、`kiro-quality` を `PATH` に置く書き方
+   (`plugins/kiro/bin` を `PATH` の先頭に置き、`KIRO_QUALITY_BACKEND` と `KIRO_QUALITY_PYTHON` を付ける)も書く。
 3. 見逃しのある実装を置いてコミットする(コミットの文は、下の形): このフォルダの `implementation/` の 2 つのファイル
    (`shop/pricing.py`、`tests/test_pricing.py`)を上書きで写し、`tasks.md` の 1.1 に印を付ける。`discounted` の試験が弱く(境界の値を確かめない)、
    理由つきの除外コメントが 1 つある。道具は入っているので、不合格の理由は `survivors` だけになる。

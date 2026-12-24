@@ -11,7 +11,8 @@ import unittest
 from pathlib import Path
 
 LEAN = Path(__file__).resolve().parent.parent
-TOOL = LEAN / "formulas"
+# 試すのは道具の原本。lean/ にあるのは、kiro-lean init が置いた写しである
+TOOL = LEAN.parent / "plugins/kiro/lean-tools/formulas"
 QA_ANSWER = LEAN / "Models" / "QaAnswer"
 
 SMALL_DEFS = textwrap.dedent(

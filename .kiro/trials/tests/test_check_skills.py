@@ -39,14 +39,14 @@ class CheckSkills_boundary_Test(unittest.TestCase):
         self.repo = Path(self._tmp.name)
         self.addCleanup(self._tmp.cleanup)
         self.git("init", "-q", "-b", "main")
-        self.write("app/plugins/kiro/skills/spec-design/SKILL.md", SKILL_A)
-        self.write("app/plugins/kiro/skills/spec-design/rules/r.md", "Fill `Boundary Commitments` first.\n")
-        self.write("app/plugins/kiro/skills/debug/SKILL.md", SKILL_B)
-        self.write("app/plugins/kiro/skills/impl/SKILL.md", "impl\n")
-        self.write("app/plugins/kiro/templates/specs/design.md", "# Design\n\nguidance text\n\n## Overview\n")
-        self.write("app/plugins/kiro/templates/specs/research.md", "# Research\n")
-        self.write("app/plugins/kiro/templates/specs/qa/question.yaml", "id: Q\n")
-        self.write("app/plugins/kiro/rules/qa-record.md", "# QA\n")
+        self.write("plugins/kiro/skills/spec-design/SKILL.md", SKILL_A)
+        self.write("plugins/kiro/skills/spec-design/rules/r.md", "Fill `Boundary Commitments` first.\n")
+        self.write("plugins/kiro/skills/debug/SKILL.md", SKILL_B)
+        self.write("plugins/kiro/skills/impl/SKILL.md", "impl\n")
+        self.write("plugins/kiro/templates/specs/design.md", "# Design\n\nguidance text\n\n## Overview\n")
+        self.write("plugins/kiro/templates/specs/research.md", "# Research\n")
+        self.write("plugins/kiro/templates/specs/qa/question.yaml", "id: Q\n")
+        self.write("plugins/kiro/rules/qa-record.md", "# QA\n")
         self.write("contracts.md", CONTRACTS)
         tool = self.repo / ".kiro/trials/check-skills"
         tool.parent.mkdir(parents=True, exist_ok=True)
@@ -79,18 +79,18 @@ class CheckSkills_boundary_Test(unittest.TestCase):
         self.assertEqual(self.fails(), ["FAIL debug local-addition: SKILL.md に「local addition」が残っています"])
 
     def test_passes_when_local_addition_is_gone(self) -> None:
-        self.write("app/plugins/kiro/skills/debug/SKILL.md", SKILL_B.replace("This section is a local addition.\n", ""))
+        self.write("plugins/kiro/skills/debug/SKILL.md", SKILL_B.replace("This section is a local addition.\n", ""))
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("全部通りました", result.stdout)
 
     def test_frontmatter_change_fails_only_that_check(self) -> None:
-        self.write("app/plugins/kiro/skills/spec-design/SKILL.md", SKILL_A.replace("description: d", "description: e"))
+        self.write("plugins/kiro/skills/spec-design/SKILL.md", SKILL_A.replace("description: d", "description: e"))
         self.assertEqual(self.fails("--only", "spec-design"), ["FAIL spec-design frontmatter: 冒頭の欄が直す前と違います"])
 
     def test_allowed_tools_line_change_passes_with_allow_tools(self) -> None:
         tooled = SKILL_A.replace("description: d\n", "description: d\nallowed-tools: Read, Bash\n")
-        self.write("app/plugins/kiro/skills/spec-design/SKILL.md", tooled)
+        self.write("plugins/kiro/skills/spec-design/SKILL.md", tooled)
         self.assertEqual(self.fails("--only", "spec-design"), ["FAIL spec-design frontmatter: 冒頭の欄が直す前と違います"])
         result = self.check("--only", "spec-design", "--allow-tools", "spec-design")
         self.assertEqual(result.returncode, 0, result.stdout)
@@ -98,14 +98,14 @@ class CheckSkills_boundary_Test(unittest.TestCase):
 
     def test_allow_tools_still_fails_other_frontmatter_lines(self) -> None:
         changed = SKILL_A.replace("description: d\n", "description: e\nallowed-tools: Read, Bash\n")
-        self.write("app/plugins/kiro/skills/spec-design/SKILL.md", changed)
+        self.write("plugins/kiro/skills/spec-design/SKILL.md", changed)
         self.assertEqual(
             self.fails("--only", "spec-design", "--allow-tools", "spec-design"),
             ["FAIL spec-design frontmatter: 冒頭の欄が直す前と違います"],
         )
 
     def test_allow_tools_applies_only_to_named_skills(self) -> None:
-        self.write("app/plugins/kiro/skills/debug/SKILL.md", SKILL_B.replace("name: debug\n", "name: debug\nallowed-tools: Bash\n"))
+        self.write("plugins/kiro/skills/debug/SKILL.md", SKILL_B.replace("name: debug\n", "name: debug\nallowed-tools: Bash\n"))
         self.assertIn(
             "FAIL debug frontmatter: 冒頭の欄が直す前と違います",
             self.fails("--only", "debug", "--allow-tools", "spec-design"),
@@ -116,14 +116,14 @@ class CheckSkills_boundary_Test(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
 
     def test_description_line_change_passes_with_allow_description(self) -> None:
-        self.write("app/plugins/kiro/skills/spec-design/SKILL.md", SKILL_A.replace("description: d", "description: e"))
+        self.write("plugins/kiro/skills/spec-design/SKILL.md", SKILL_A.replace("description: d", "description: e"))
         result = self.check("--only", "spec-design", "--allow-description", "spec-design")
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("NOTE spec-design frontmatter: description", result.stdout)
 
     def test_allow_description_still_fails_other_frontmatter_lines(self) -> None:
         changed = SKILL_A.replace("description: d\n", "description: e\nallowed-tools: Read, Bash\n")
-        self.write("app/plugins/kiro/skills/spec-design/SKILL.md", changed)
+        self.write("plugins/kiro/skills/spec-design/SKILL.md", changed)
         self.assertEqual(
             self.fails("--only", "spec-design", "--allow-description", "spec-design"),
             ["FAIL spec-design frontmatter: 冒頭の欄が直す前と違います"],
@@ -135,7 +135,7 @@ class CheckSkills_boundary_Test(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
 
     def test_allow_description_applies_only_to_named_skills(self) -> None:
-        self.write("app/plugins/kiro/skills/debug/SKILL.md", SKILL_B.replace("name: debug\n", "name: debug\ndescription: x\n", 1)
+        self.write("plugins/kiro/skills/debug/SKILL.md", SKILL_B.replace("name: debug\n", "name: debug\ndescription: x\n", 1)
                    if "description:" not in SKILL_B else SKILL_B.replace("description:", "description: x", 1))
         self.assertIn(
             "FAIL debug frontmatter: 冒頭の欄が直す前と違います",
@@ -148,33 +148,33 @@ class CheckSkills_boundary_Test(unittest.TestCase):
 
     def test_missing_contract_word_fails_only_that_check(self) -> None:
         # 規則にある言葉は、規則から消すと落ちる。「変える手順」と説明の中の言葉は見ない
-        self.write("app/plugins/kiro/skills/spec-design/rules/r.md", "Fill the boundary first.\n")
+        self.write("plugins/kiro/skills/spec-design/rules/r.md", "Fill the boundary first.\n")
         self.assertEqual(
             self.fails("--only", "spec-design"),
             ["FAIL spec-design contract-words: 「Boundary Commitments」が本文にも規則にもありません"],
         )
 
     def test_template_heading_change_fails_but_guidance_change_passes(self) -> None:
-        self.write("app/plugins/kiro/templates/specs/design.md", "# Design\n\nshorter\n\n## Overview\n")
+        self.write("plugins/kiro/templates/specs/design.md", "# Design\n\nshorter\n\n## Overview\n")
         self.assertEqual(self.fails("--only", "spec-design"), [])
-        self.write("app/plugins/kiro/templates/specs/design.md", "# Design\n\n## Summary\n")
+        self.write("plugins/kiro/templates/specs/design.md", "# Design\n\n## Summary\n")
         self.assertEqual(
             self.fails("--only", "spec-design"),
-            ["FAIL spec-design template-headings: app/plugins/kiro/templates/specs/design.md の見出しか書式の行が直す前と違います"],
+            ["FAIL spec-design template-headings: plugins/kiro/templates/specs/design.md の見出しか書式の行が直す前と違います"],
         )
 
     def test_declared_template_change_is_skipped_and_reported(self) -> None:
         # 変えると宣言したひな形だけが検査から外れ、ほかのひな形の変更は今までどおり落ちる
-        self.write("app/plugins/kiro/templates/specs/design.md", "# Design\n\n## Summary\n")
-        self.write("app/plugins/kiro/templates/specs/research.md", "# Research changed\n")
+        self.write("plugins/kiro/templates/specs/design.md", "# Design\n\n## Summary\n")
+        self.write("plugins/kiro/templates/specs/research.md", "# Research changed\n")
         result = self.check("--only", "spec-design", "--allow-template", "specs/design.md")
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertEqual(
             [line for line in result.stdout.splitlines() if line.startswith("FAIL ")],
-            ["FAIL spec-design template-headings: app/plugins/kiro/templates/specs/research.md の見出しか書式の行が直す前と違います"],
+            ["FAIL spec-design template-headings: plugins/kiro/templates/specs/research.md の見出しか書式の行が直す前と違います"],
         )
         self.assertIn(
-            "NOTE spec-design template-headings: app/plugins/kiro/templates/specs/design.md は、変えると宣言されたので確かめていません",
+            "NOTE spec-design template-headings: plugins/kiro/templates/specs/design.md は、変えると宣言されたので確かめていません",
             result.stdout.splitlines(),
         )
         both = self.check("--only", "spec-design", "--allow-template", "specs/design.md", "specs/research.md")
@@ -189,60 +189,60 @@ class CheckSkills_boundary_Test(unittest.TestCase):
         self.assertEqual(result.stdout, "")
 
     def test_untouched_paths_are_checked_even_with_only(self) -> None:
-        self.write("app/plugins/kiro/rules/qa-record.md", "# QA changed\n")
-        self.write("app/plugins/kiro/skills/impl/NEW.md", "new\n")
+        self.write("plugins/kiro/rules/qa-record.md", "# QA changed\n")
+        self.write("plugins/kiro/skills/impl/NEW.md", "new\n")
         self.assertEqual(
             self.fails("--only", "spec-design"),
             [
-                "FAIL (全体) untouched: app/plugins/kiro/rules/qa-record.md が直す前と違います",
-                "FAIL (全体) untouched: app/plugins/kiro/skills/impl/NEW.md が直す前と違います",
+                "FAIL (全体) untouched: plugins/kiro/rules/qa-record.md が直す前と違います",
+                "FAIL (全体) untouched: plugins/kiro/skills/impl/NEW.md が直す前と違います",
             ],
         )
 
     def test_declared_change_is_reported_as_note_and_others_still_fail(self) -> None:
-        self.write("app/plugins/kiro/skills/impl/SKILL.md", "impl changed\n")
-        self.write("app/plugins/kiro/skills/impl/templates/new.md", "new\n")
+        self.write("plugins/kiro/skills/impl/SKILL.md", "impl changed\n")
+        self.write("plugins/kiro/skills/impl/templates/new.md", "new\n")
         # 宣言しなければ、今までどおり落ちる
         self.assertEqual(
             self.fails("--only", "spec-design"),
             [
-                "FAIL (全体) untouched: app/plugins/kiro/skills/impl/SKILL.md が直す前と違います",
-                "FAIL (全体) untouched: app/plugins/kiro/skills/impl/templates/new.md が直す前と違います",
+                "FAIL (全体) untouched: plugins/kiro/skills/impl/SKILL.md が直す前と違います",
+                "FAIL (全体) untouched: plugins/kiro/skills/impl/templates/new.md が直す前と違います",
             ],
         )
-        result = self.check("--only", "spec-design", "--allow-change", "app/plugins/kiro/skills/impl")
+        result = self.check("--only", "spec-design", "--allow-change", "plugins/kiro/skills/impl")
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual(
             [line for line in result.stdout.splitlines() if line.startswith("NOTE ")],
             [
-                "NOTE (全体) untouched: app/plugins/kiro/skills/impl/SKILL.md は直す前と違いますが、変えると宣言されたので通します",
-                "NOTE (全体) untouched: app/plugins/kiro/skills/impl/templates/new.md は直す前と違いますが、変えると宣言されたので通します",
+                "NOTE (全体) untouched: plugins/kiro/skills/impl/SKILL.md は直す前と違いますが、変えると宣言されたので通します",
+                "NOTE (全体) untouched: plugins/kiro/skills/impl/templates/new.md は直す前と違いますが、変えると宣言されたので通します",
             ],
         )
         # 宣言した物のほかは、今までどおり落ちる
-        self.write("app/plugins/kiro/rules/qa-record.md", "# QA changed\n")
+        self.write("plugins/kiro/rules/qa-record.md", "# QA changed\n")
         self.assertEqual(
-            self.fails("--only", "spec-design", "--allow-change", "app/plugins/kiro/skills/impl"),
-            ["FAIL (全体) untouched: app/plugins/kiro/rules/qa-record.md が直す前と違います"],
+            self.fails("--only", "spec-design", "--allow-change", "plugins/kiro/skills/impl"),
+            ["FAIL (全体) untouched: plugins/kiro/rules/qa-record.md が直す前と違います"],
         )
 
     def test_declared_change_without_a_diff_is_noted(self) -> None:
-        result = self.check("--only", "spec-design", "--allow-change", "app/plugins/kiro/skills/impl")
+        result = self.check("--only", "spec-design", "--allow-change", "plugins/kiro/skills/impl")
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn(
-            "NOTE (全体) untouched: app/plugins/kiro/skills/impl は変えると宣言されましたが、直す前との差分はありません",
+            "NOTE (全体) untouched: plugins/kiro/skills/impl は変えると宣言されましたが、直す前との差分はありません",
             result.stdout.splitlines(),
         )
 
     def test_unknown_allow_change_name_is_refused(self) -> None:
-        for name in ("app/plugins/kiro/skills/debug", "app/plugins/kiro/skills/impl/SKILL.md"):
+        for name in ("plugins/kiro/skills/debug", "plugins/kiro/skills/impl/SKILL.md"):
             result = self.check("--allow-change", name)
             self.assertEqual(result.returncode, 2, name)
             self.assertIn(f"変えると宣言できない物です: {name}", result.stderr)
             self.assertEqual(result.stdout, "")
 
     def test_only_hides_other_skills_and_upstream_record_is_ignored(self) -> None:
-        self.write("app/plugins/kiro/skills/spec-design/UPSTREAM.md", "以前は local addition の節があった\n")
+        self.write("plugins/kiro/skills/spec-design/UPSTREAM.md", "以前は local addition の節があった\n")
         self.assertEqual(self.fails("--only", "spec-design"), [])
 
     def test_bad_input_is_refused(self) -> None:

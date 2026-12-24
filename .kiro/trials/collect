@@ -29,7 +29,7 @@ result.json を、このリポジトリの会話が画面で読んで控えに�
   起動すると tool_use が別々の行に出るので、全部の行の tool_use を、その id ごとに 1 回数える。transcripts は
   サブエージェントの記録のファイルの数で、items にそれぞれの種類・モデル・トークンを並べる。
 - スキルの版: 用意の会話が 2 つ目のコミットの題に書いた「版 <SHA>」と、そのコミットの SHA と、
-  このリポジトリの、その版の app/plugins/kiro/skills/impl/SKILL.md の blob。
+  このリポジトリの、その版の plugins/kiro/skills/impl/SKILL.md の blob。
 
 読むだけで、時刻や順番の揺れる物は書かないので、同じ入力なら何度走らせても同じバイトを書く。
 取れない項目は null にし、理由を unavailable に書く。
@@ -61,7 +61,7 @@ CLI_TOKEN_KEYS = (
 TEST_COMMAND = ["uv", "run", "--no-project", "python", "-m", "unittest"]
 TEST_TIMEOUT_SEC = 600
 HERE = Path(__file__).resolve().parent
-SKILL = "app/plugins/kiro/skills/impl/SKILL.md"
+SKILL = "plugins/kiro/skills/impl/SKILL.md"
 SKILLS_COMMIT = re.compile(r"版 ([0-9a-f]{40})")
 TASK = re.compile(r"^\s*- \[([ xX])\]", re.MULTILINE)
 # 実装の記録の項目の行と、その下の注記の頭

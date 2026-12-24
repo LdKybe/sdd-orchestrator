@@ -13,7 +13,8 @@ import textwrap
 import unittest
 from pathlib import Path
 
-TOOL = Path(__file__).resolve().parent.parent / "check"
+# 試すのは道具の原本。lean/ にあるのは、kiro-lean init が置いた写しである
+TOOL = Path(__file__).resolve().parents[2] / "plugins/kiro/lean-tools/check"
 VERSION = "leanprover/lean4:v4.36.0"
 VERSION_DIR = "leanprover--lean4---v4.36.0"
 
