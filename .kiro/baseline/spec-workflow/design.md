@@ -1,5 +1,7 @@
 # スペックの進め方(作り方・分け方・QA の記録)
 
+> `plugins/kiro/` と `lean/` はこのリポジトリの場所である。`CLAUDE.md` の「Multi-spec」などの行と、`.kiro/settings/quality.yaml` の 3 つの対象(バックエンド、`kiro_spec`、フロントエンド)の説明は、web(agent-web-developer)のリポジトリにあるファイルの中身を指す。
+
 ## 概要
 
 頼みごとからスペックを作り、聞き取りで複数に分かれたときにスペックごとに別の会話で進め、どの段階でも利用者の判断を尋ねる質問を QA の記録に書く、という kiro のスキルの流れを受け持つ。利用者は、どのスペックについても、判断の質問に QA の画面などで答え、その経緯をスペックのフォルダの QA の記録で追える。
@@ -8,7 +10,7 @@
 
 作り方と試験の書き方も受け持つ。設計が試験の対象にするインタフェースを一覧にし、タスクの序盤の骨組みのタスク(トレーサーバレット)がそれを固定値を返す形で端から端までつなぐ。以降のタスクは、一覧のインタフェースだけを呼ぶ試験を書き、固定値(または今の振る舞い)との食い違いで落ちることを確かめてから中身を作る。レビューと最終の検証は、足した試験が一覧のインタフェースだけを通っているかを確かめる。small では、同じことを実装の最初に行い、一覧を実装の記録に書く。
 
-試験の決まりも受け持つ。決まりの本文 `app/plugins/kiro/rules/test-rules.md` は、実時間を待たないこと(sleep を使わず、完了の知らせを待ち、時間は偽の時計で確かめる。固まったプロセスを止める試験だけは短い本物の時間切れを使う)、試験の入口を機能のいちばん外の関数だけにすること(画面の部品・フック・計算の関数と、共通のモジュールの例外も決める)、偽物にしてよいのは設計の `### Test Boundaries` に載せた外のつなぎ目(ほかのプロセスの起動、ファイルの書き出し、ネットワークと HTTP の口、時計)だけで(試験のブラウザに無い働きの補いは例外)、つなぎ目ごとに少数の本物の試験にマーク `boundary` を付けること、不審な試験(いつも飛ばされる、時間を比べる、ソースの文面を読む、スキルや規則の文面を固定する)を書かないことを、言語を問わずに書く。実装はこれに従い、レビュー(5.6)と最終の検証(G.7)は、足した・直した試験をこれで読む。
+試験の決まりも受け持つ。決まりの本文 `plugins/kiro/rules/test-rules.md` は、実時間を待たないこと(sleep を使わず、完了の知らせを待ち、時間は偽の時計で確かめる。固まったプロセスを止める試験だけは短い本物の時間切れを使う)、試験の入口を機能のいちばん外の関数だけにすること(画面の部品・フック・計算の関数と、共通のモジュールの例外も決める)、偽物にしてよいのは設計の `### Test Boundaries` に載せた外のつなぎ目(ほかのプロセスの起動、ファイルの書き出し、ネットワークと HTTP の口、時計)だけで(試験のブラウザに無い働きの補いは例外)、つなぎ目ごとに少数の本物の試験にマーク `boundary` を付けること、不審な試験(いつも飛ばされる、時間を比べる、ソースの文面を読む、スキルや規則の文面を固定する)を書かないことを、言語を問わずに書く。実装はこれに従い、レビュー(5.6)と最終の検証(G.7)は、足した・直した試験をこれで読む。
 
 プロジェクトで Lean を使うかの設定(`.kiro/settings/lean.yaml`)の扱いも受け持つ。スキルは対象を決めるときに設定を読み、使わない設定では、スペックを対象にせず、尋ねない(利用者が対象にすると言ったスペックと、設定を変える前に対象と記録したスペックは、対象のままにする)。使う設定(既定)で道具の無いプロジェクトでは、対象のスペックが `kiro-lean init` で道具を入れる。設定の画面が書く設定(`lean.yaml`・`impl-flow.yaml`)は、ワークツリーで動いていてもプロジェクトのフォルダから読み、読んだ場所と値を知らせる。
 
@@ -25,21 +27,21 @@
 - 複数のスペックに分かれたときの進め方: `/kiro:discovery` の次の手の案内、設計者の定義が分け方を返すことと統括のスキルの割り振り方、`/kiro:spec-batch` の使いどころ、`CLAUDE.md` の「Multi-spec」の行
 - 分割の印 `.kiro/specs/<聞き取りの名前>/split.json` を書くことと、分けた先への QA の転記(`/kiro:discovery` の Split marker と QA transfer)
 - 試験の対象にするインタフェースの一覧(設計の `### Test Interfaces`、small は実装の記録の `## Test Interfaces`)の形と書き方・点検の決まり、タスクの並びの中の骨組みのタスクと注記 `_Interfaces:_`、実装の RED の確かめ方(コミットの `Red:` の値 `n/a (skeleton)`・`n/a (tests only)` を含む)、レビューの `Test interfaces:` と検証の `- TEST_INTERFACES:` の行
-- 試験の決まり `app/plugins/kiro/rules/test-rules.md`、外のつなぎ目の表(設計の `### Test Boundaries`、small は実装の記録の `## Test Boundaries`)の形と書き方、マーク `boundary`、レビューの確かめ 5.6 と `Test rules:` の行、検証の G.7 と `- TEST_RULES:` の行、steering のひな形 `templates/steering-custom/testing.md` の試験の節
-- スペックの作業の判断の質問の決まり: 共通の QA の規則 `app/plugins/kiro/rules/qa-record.md` の適用範囲・記録先の決め方・関門・カードの扱い・サブエージェントの扱い、各スキルの、判断の質問を記録先に書く決まり、エージェントへの指示の QA の項目
-- プロジェクトで Lean を使うかの設定の扱い(`lean-model.md` の「Whether the project uses Lean」と「Installing the tools」、それを読む discovery・設計・small の実装・spec-quick の手順)、道具を入れるコマンド `kiro-lean init` とその原本の置き場 `app/plugins/kiro/lean-tools/`
+- 試験の決まり `plugins/kiro/rules/test-rules.md`、外のつなぎ目の表(設計の `### Test Boundaries`、small は実装の記録の `## Test Boundaries`)の形と書き方、マーク `boundary`、レビューの確かめ 5.6 と `Test rules:` の行、検証の G.7 と `- TEST_RULES:` の行、steering のひな形 `templates/steering-custom/testing.md` の試験の節
+- スペックの作業の判断の質問の決まり: 共通の QA の規則 `plugins/kiro/rules/qa-record.md` の適用範囲・記録先の決め方・関門・カードの扱い・サブエージェントの扱い、各スキルの、判断の質問を記録先に書く決まり、エージェントへの指示の QA の項目
+- プロジェクトで Lean を使うかの設定の扱い(`lean-model.md` の「Whether the project uses Lean」と「Installing the tools」、それを読む discovery・設計・small の実装・spec-quick の手順)、道具を入れるコマンド `kiro-lean init` とその原本の置き場 `plugins/kiro/lean-tools/`
 - 答えの受け取り方: `qa-record.md` の Answers while agents do the work(スペック管理者と設計者が QA の記録から受け取り、ほかの役は決まった結論を読む)
-- 設定の画面が書く設定の読み場所の決まり(`app/plugins/kiro/rules/project-settings.md`)と、それを指すスキルの文
-- 品質の確かめ: コマンド `kiro-quality`(引数、終了コード、結果の JSON の形)、設定のファイル `.kiro/settings/quality.yaml` の形・既定の値・検査(読むだけ)、合否の判定の規則(`kiro_spec/quality/gate.py` と Lean のモデル `lean/Models/QualityGate/`)、道具とのつなぎ(coverage.py の JSON、lcov、mutmut、StrykerJS、ruff、oxlint)、除外コメントの見分け方と理由の書き方、スキルの中の品質の確かめの手順と報告の行、決まりの文書 `app/plugins/kiro/rules/quality-gate.md`。範囲が「差分」のミューテーションテストの範囲の規則と数え方(`kiro_spec/quality/scope.py` と Lean のモデル `lean/Models/MutationScope/`)、差分から行を消した所を読むこと(`diff.Repo.cuts`)、関数の単位の表(`functions.py`)
-- 日本語の点検: コマンド `kiro-wording`(`lint`・`reviewed`・`settle`・`status`・`hook`)、Hook `app/plugins/kiro/hooks/wording-check` とその登録、言葉の一覧と設定 `.kiro/settings/wording.yaml` の形、読み直しの記録 `.kiro/specs/<名前>/wording-review.json` の形、読み直し役の決まり `app/plugins/kiro/rules/wording-review.md`、書類を書く各スキルが読み直しを受ける手順、`spec.json` のキー `wording_review`
-- 既存の動きを残すこと: 決まり `app/plugins/kiro/rules/behavior.md` と、それを指すスキルとエージェントの定義の文、消すと決めた項目の一覧(`requirements.md` の `## Behavior Removals`)、無くなった物の行き先の記録 `.kiro/specs/<名前>/behavior.md` の形、コマンド `kiro-behavior`(`requirements`・`tests`・`final`・`hook`)と Hook `app/plugins/kiro/hooks/behavior-check`、判定の規則(`kiro_spec/behavior.py` と Lean のモデル `lean/Models/BehaviorKeep/`)、テストの起動の設定 `.kiro/settings/behavior.yaml` と前の版のテストの結果 `.kiro/specs/<名前>/behavior-tests.json` の形、`spec.json` のキー `behavior_check`
+- 設定の画面が書く設定の読み場所の決まり(`plugins/kiro/rules/project-settings.md`)と、それを指すスキルの文
+- 品質の確かめ: コマンド `kiro-quality`(引数、終了コード、結果の JSON の形)、設定のファイル `.kiro/settings/quality.yaml` の形・既定の値・検査(読むだけ)、合否の判定の規則(`kiro_spec/quality/gate.py` と Lean のモデル `lean/Models/QualityGate/`)、道具とのつなぎ(coverage.py の JSON、lcov、mutmut、StrykerJS、ruff、oxlint)、除外コメントの見分け方と理由の書き方、スキルの中の品質の確かめの手順と報告の行、決まりの文書 `plugins/kiro/rules/quality-gate.md`。範囲が「差分」のミューテーションテストの範囲の規則と数え方(`kiro_spec/quality/scope.py` と Lean のモデル `lean/Models/MutationScope/`)、差分から行を消した所を読むこと(`diff.Repo.cuts`)、関数の単位の表(`functions.py`)
+- 日本語の点検: コマンド `kiro-wording`(`lint`・`reviewed`・`settle`・`status`・`hook`)、Hook `plugins/kiro/hooks/wording-check` とその登録、言葉の一覧と設定 `.kiro/settings/wording.yaml` の形、読み直しの記録 `.kiro/specs/<名前>/wording-review.json` の形、読み直し役の決まり `plugins/kiro/rules/wording-review.md`、書類を書く各スキルが読み直しを受ける手順、`spec.json` のキー `wording_review`
+- 既存の動きを残すこと: 決まり `plugins/kiro/rules/behavior.md` と、それを指すスキルとエージェントの定義の文、消すと決めた項目の一覧(`requirements.md` の `## Behavior Removals`)、無くなった物の行き先の記録 `.kiro/specs/<名前>/behavior.md` の形、コマンド `kiro-behavior`(`requirements`・`tests`・`final`・`hook`)と Hook `plugins/kiro/hooks/behavior-check`、判定の規則(`kiro_spec/behavior.py` と Lean のモデル `lean/Models/BehaviorKeep/`)、テストの起動の設定 `.kiro/settings/behavior.yaml` と前の版のテストの結果 `.kiro/specs/<名前>/behavior-tests.json` の形、`spec.json` のキー `behavior_check`
 
 ### 受け持たない物
 - スペックを進めている会話の記録の形と、決め方(`spec-viewer`)。この機能のスキルの手順はそれを記録せず、スペックのフォルダに書いた会話をアプリが記録する
 - 分割の印を読んで一覧から外すこと、「会話に戻る」と QA の送り先(`spec-viewer`)
 - QA の記録の YAML の形、ひな形、自動の検査、QA のボタン、QA に答える画面、スペックの画面
 - discovery の面談の進め方そのもの(grilling との関係、面談の終わり、質問の書き方)。`discovery-qa.md` と `qa-record.md` の書き方の節は、この機能では今の物を前提に使う
-- 正の書類の置き場と反映の手順(`app/plugins/kiro/rules/baseline.md`)
+- 正の書類の置き場と反映の手順(`plugins/kiro/rules/baseline.md`)
 - 変更の規模と Lean の対象の基準そのもの(`change-size.md`、`lean-model.md` の「Which specs are targets」)
 - 設定の画面の欄と、設定のファイルの読み書きの部品(`project-settings`)
 - 前からある試験の書き直し
@@ -54,34 +56,34 @@
 
 | 置き場 | 受け持つこと |
 |---|---|
-| `app/plugins/kiro/skills/discovery/SKILL.md` | 道筋(Path B〜E。既存のスペックに書き足す道は無い)、Step 7 の Split marker と QA transfer、Step 8 の次の手(スペックごとに別の会話で `/kiro:spec-init` から始める) |
-| `app/plugins/kiro/skills/discovery/rules/discovery-qa.md` | 面談だけの決まり。先に `qa-record.md` を読む |
-| `app/plugins/kiro/rules/qa-record.md` | 段階に依らない QA の決まり(When this applies、Core rules、Where to write、The gate、カード、書き方と受け取り方、だれが書くか(Who writes the questions)、エージェントが進めているときの答え(Answers while agents do the work)) |
-| `app/plugins/kiro/skills/` の、判断の質問をする手順を持つスキルの「Rules that always hold」の節(`impl` は `## Questions to the user` の節) | その段階で判断の質問を記録先に書く入口と、その段階の区切りの確認 |
-| `app/plugins/kiro/skills/spec-batch/SKILL.md` | 会話の指示が名指ししたときだけ使う、という使いどころの一文 |
-| `app/plugins/kiro/skills/orchestration/SKILL.md` | 分け方が返ったときの割り振り(スペックごとにスペック管理者を 1 つ、頼る先が済んでから順に) |
-| `app/plugins/kiro/agents/designer.md`・`spec-manager.md` | 設計者が分け方を返すこと、設計書を自分で書くこと、スペック管理者が分け方を統括者に上げること、答えを QA の記録から受け取ること |
-| `app/plugins/kiro/prompt.md` | エージェントへの指示の QA の項目(スペックの判断の質問は QA の記録に書き、質問のカードで出さない。会話欄で尋ねるのは要件の承認だけ) |
-| `app/plugins/kiro/templates/specs/design.md`、`app/plugins/kiro/skills/spec-design/`(`SKILL.md`、`rules/design-principles.md`、`rules/design-review-gate.md`) | `### Test Interfaces` の表(欄: Interface・Contract・Status・Fixed value・Calls・Requirements)、インタフェースと固定値の選び方、その点検 |
-| `app/plugins/kiro/skills/spec-tasks/`(`SKILL.md`、`rules/tasks-generation.md`)、`app/plugins/kiro/templates/specs/tasks.md` | 並び Foundation → Skeleton → Core → Integration → Validation、骨組みのタスクの決まり、`_Interfaces:_`、試験だけのタスクにしてよい場合 |
-| `app/plugins/kiro/skills/impl/`(`SKILL.md` の Skeleton and RED、`templates/implementer-prompt.md`、`templates/reviewer-prompt.md`)、`app/plugins/kiro/templates/specs/implementation.md` | タスクの種類(骨組み・振る舞い・試験だけ・振る舞いなし)ごとの手順、RED の決まり、small の `## Test Interfaces` |
-| `app/plugins/kiro/skills/review/SKILL.md`、`app/plugins/kiro/skills/validate-impl/SKILL.md` | 確かめ 5.5 と `Test interfaces:` の行、G.6 Tests Through Interfaces と `- TEST_INTERFACES:` の行 |
-| `app/plugins/kiro/rules/test-rules.md`、設計のひな形の `### Test Boundaries`、実装の記録のひな形の `## Test Boundaries`、`kiro:review` の 5.6、`kiro:validate-impl` の G.7、`templates/steering-custom/testing.md` | 試験の決まりの本文(待ちと時間、入口、つなぎ目と偽物、マーク、書かない試験、点検と検証の読み方)。各スキルはこのファイルを指し、決まりを書き直さない(向きは スキル → ルール) |
+| `plugins/kiro/skills/discovery/SKILL.md` | 道筋(Path B〜E。既存のスペックに書き足す道は無い)、Step 7 の Split marker と QA transfer、Step 8 の次の手(スペックごとに別の会話で `/kiro:spec-init` から始める) |
+| `plugins/kiro/skills/discovery/rules/discovery-qa.md` | 面談だけの決まり。先に `qa-record.md` を読む |
+| `plugins/kiro/rules/qa-record.md` | 段階に依らない QA の決まり(When this applies、Core rules、Where to write、The gate、カード、書き方と受け取り方、だれが書くか(Who writes the questions)、エージェントが進めているときの答え(Answers while agents do the work)) |
+| `plugins/kiro/skills/` の、判断の質問をする手順を持つスキルの「Rules that always hold」の節(`impl` は `## Questions to the user` の節) | その段階で判断の質問を記録先に書く入口と、その段階の区切りの確認 |
+| `plugins/kiro/skills/spec-batch/SKILL.md` | 会話の指示が名指ししたときだけ使う、という使いどころの一文 |
+| `plugins/kiro/skills/orchestration/SKILL.md` | 分け方が返ったときの割り振り(スペックごとにスペック管理者を 1 つ、頼る先が済んでから順に) |
+| `plugins/kiro/agents/designer.md`・`spec-manager.md` | 設計者が分け方を返すこと、設計書を自分で書くこと、スペック管理者が分け方を統括者に上げること、答えを QA の記録から受け取ること |
+| `plugins/kiro/prompt.md` | エージェントへの指示の QA の項目(スペックの判断の質問は QA の記録に書き、質問のカードで出さない。会話欄で尋ねるのは要件の承認だけ) |
+| `plugins/kiro/templates/specs/design.md`、`plugins/kiro/skills/spec-design/`(`SKILL.md`、`rules/design-principles.md`、`rules/design-review-gate.md`) | `### Test Interfaces` の表(欄: Interface・Contract・Status・Fixed value・Calls・Requirements)、インタフェースと固定値の選び方、その点検 |
+| `plugins/kiro/skills/spec-tasks/`(`SKILL.md`、`rules/tasks-generation.md`)、`plugins/kiro/templates/specs/tasks.md` | 並び Foundation → Skeleton → Core → Integration → Validation、骨組みのタスクの決まり、`_Interfaces:_`、試験だけのタスクにしてよい場合 |
+| `plugins/kiro/skills/impl/`(`SKILL.md` の Skeleton and RED、`templates/implementer-prompt.md`、`templates/reviewer-prompt.md`)、`plugins/kiro/templates/specs/implementation.md` | タスクの種類(骨組み・振る舞い・試験だけ・振る舞いなし)ごとの手順、RED の決まり、small の `## Test Interfaces` |
+| `plugins/kiro/skills/review/SKILL.md`、`plugins/kiro/skills/validate-impl/SKILL.md` | 確かめ 5.5 と `Test interfaces:` の行、G.6 Tests Through Interfaces と `- TEST_INTERFACES:` の行 |
+| `plugins/kiro/rules/test-rules.md`、設計のひな形の `### Test Boundaries`、実装の記録のひな形の `## Test Boundaries`、`kiro:review` の 5.6、`kiro:validate-impl` の G.7、`templates/steering-custom/testing.md` | 試験の決まりの本文(待ちと時間、入口、つなぎ目と偽物、マーク、書かない試験、点検と検証の読み方)。各スキルはこのファイルを指し、決まりを書き直さない(向きは スキル → ルール) |
 | `CLAUDE.md` | Minimal Workflow の「Multi-spec」と `/kiro:spec-batch` の行、実装の説明と small の説明の骨組みとインタフェースへの試験の文 |
 | `.kiro/specs/<聞き取りの名前>/split.json` | 分割の印。`{"split_into": ["<名前>", ...], "date": "YYYY-MM-DD"}` |
-| `app/plugins/kiro/rules/lean-model.md` の「Whether the project uses Lean」、`kiro:discovery`・`kiro:spec-design`・`kiro:impl`・`kiro:spec-quick` の該当の文 | Lean を使うかの設定の読み方、使わない設定では尋ねないこと、道具が無いときの `kiro-lean init` |
-| `app/plugins/kiro/rules/project-settings.md` | 画面が書く `lean.yaml`・`impl-flow.yaml` を、`git rev-parse --path-format=absolute --git-common-dir` の親(`.kiro/` が無ければ上にたどった最上位)から読む |
-| `app/plugins/kiro/bin/kiro-lean`、`backend/kiro_spec/lean_tools.py`、`lean-tools/`、`scripts/sync-installed` | 道具を無いファイルだけプロジェクトの `lean/` に写すコマンドと、その原本の写し(原本はこのリポジトリの `lean/`。`sync-installed` が 6 つを写す。`lakefile.toml` と `.gitignore` は、`lean-tools/` に手で置いた物) |
-| `app/plugins/kiro/bin/kiro-quality`、`backend/kiro_spec/quality/`(`cli`・`result`・`runner`・`settings`・`diff`・`exclusions`・`gate`・`model`・`scope`・`functions`・`adapters/`) | 品質の確かめのコマンド。向きは `cli` → `result` → `runner` → `adapters`・`functions`・`diff`・`exclusions`・`settings` → `scope`・`gate`・`model`。`gate` は `model` だけに頼る純粋な関数。`scope` は範囲が「差分」のミューテーションテストの範囲の規則(`select`)と数え方(`tally`)で、道具もファイルも読まない純粋な関数(Lean のモデル `MutationScope` の写し)。`functions` は Python(`ast`)と TypeScript(oxlint の関数の範囲)の関数の単位の表を作る。`kiro_spec.quality` は本体の `app` と `kiro_spec` のほかのモジュール(`files` と `qa_yaml` を除く)を読み込まない |
-| `app/plugins/kiro/rules/quality-gate.md`、`app/plugins/kiro/templates/settings/quality.yaml`、`kiro:review` の確かめ 6.5、`kiro:validate-impl` の D.7、`kiro:impl` のレビュー役への基準のコミットの渡し方 | 品質の確かめの使い方の決まり、設定のひな形、スキルの手順と報告の行(`Quality gate:`、`- QUALITY_EXCLUSIONS:`、`- QUALITY_LOOSENED:`) |
+| `plugins/kiro/rules/lean-model.md` の「Whether the project uses Lean」、`kiro:discovery`・`kiro:spec-design`・`kiro:impl`・`kiro:spec-quick` の該当の文 | Lean を使うかの設定の読み方、使わない設定では尋ねないこと、道具が無いときの `kiro-lean init` |
+| `plugins/kiro/rules/project-settings.md` | 画面が書く `lean.yaml`・`impl-flow.yaml` を、`git rev-parse --path-format=absolute --git-common-dir` の親(`.kiro/` が無ければ上にたどった最上位)から読む |
+| `plugins/kiro/bin/kiro-lean`、`backend/kiro_spec/lean_tools.py`、`lean-tools/` | 道具を無いファイルだけプロジェクトの `lean/` に写すコマンドと、その原本(8 つのファイルを `lean-tools/` に置く) |
+| `plugins/kiro/bin/kiro-quality`、`backend/kiro_spec/quality/`(`cli`・`result`・`runner`・`settings`・`diff`・`exclusions`・`gate`・`model`・`scope`・`functions`・`adapters/`) | 品質の確かめのコマンド。向きは `cli` → `result` → `runner` → `adapters`・`functions`・`diff`・`exclusions`・`settings` → `scope`・`gate`・`model`。`gate` は `model` だけに頼る純粋な関数。`scope` は範囲が「差分」のミューテーションテストの範囲の規則(`select`)と数え方(`tally`)で、道具もファイルも読まない純粋な関数(Lean のモデル `MutationScope` の写し)。`functions` は Python(`ast`)と TypeScript(oxlint の関数の範囲)の関数の単位の表を作る。`kiro_spec.quality` は本体の `app` と `kiro_spec` のほかのモジュール(`files` と `qa_yaml` を除く)を読み込まない |
+| `plugins/kiro/rules/quality-gate.md`、`plugins/kiro/templates/settings/quality.yaml`、`kiro:review` の確かめ 6.5、`kiro:validate-impl` の D.7、`kiro:impl` のレビュー役への基準のコミットの渡し方 | 品質の確かめの使い方の決まり、設定のひな形、スキルの手順と報告の行(`Quality gate:`、`- QUALITY_EXCLUSIONS:`、`- QUALITY_LOOSENED:`) |
 | `.kiro/settings/quality.yaml`(このプロジェクト) | このプロジェクトの範囲・基準と、`targets`(バックエンド、プラグインの `kiro_spec`、フロントエンド)の道具の起動の仕方。カバレッジは最終の検証だけではかる(`coverage.task: none`・`final: all`) |
-| `app/plugins/kiro/bin/kiro-wording`、`backend/kiro_spec/wording/`(`cli`・`settings`・`words`・`documents`・`record`・`hook`) | 日本語の点検のコマンド。`cli` が入口で、記録の読み書きは `record` の保存先(`RecordStore`)だけを通す。`kiro_spec` のほかのモジュールは `files` と `qa_yaml` だけを読み込む |
-| `app/plugins/kiro/hooks/wording-check` | スペックのフォルダの直下の Markdown・質問のファイル・`spec.json` への書き込みだけを通し、判定は `kiro-wording hook` に渡す |
-| `app/plugins/kiro/rules/wording-review.md`、`qa-review.md`、`qa-record.md`、書類を書く各スキル | 読み直し役に渡す物・見る観点・返し方・回数・一覧の育て方・知らせる直前の確かめは `wording-review.md` だけに書き、スキルと質問の決まりはそこを指す |
+| `plugins/kiro/bin/kiro-wording`、`backend/kiro_spec/wording/`(`cli`・`settings`・`words`・`documents`・`record`・`hook`) | 日本語の点検のコマンド。`cli` が入口で、記録の読み書きは `record` の保存先(`RecordStore`)だけを通す。`kiro_spec` のほかのモジュールは `files` と `qa_yaml` だけを読み込む |
+| `plugins/kiro/hooks/wording-check` | スペックのフォルダの直下の Markdown・質問のファイル・`spec.json` への書き込みだけを通し、判定は `kiro-wording hook` に渡す |
+| `plugins/kiro/rules/wording-review.md`、`qa-review.md`、`qa-record.md`、書類を書く各スキル | 読み直し役に渡す物・見る観点・返し方・回数・一覧の育て方・知らせる直前の確かめは `wording-review.md` だけに書き、スキルと質問の決まりはそこを指す |
 | `.kiro/settings/wording.yaml`(ひな形は `templates/settings/wording.yaml`) | プロジェクトの言葉の一覧(`words`)、読み直しの回数の上限(`review.max_reviews`)、対象の書類(`review.documents`) |
-| `app/plugins/kiro/bin/kiro-behavior`、`backend/kiro_spec/` の `behavior.py`・`behavior_doc.py`・`behavior_diff.py`・`behavior_tests.py`・`behavior_check.py` | 既存の動きの検査のコマンド。`behavior` は判定だけの純粋な関数(Lean のモデル `BehaviorKeep` の写し)で、ほかの `kiro_spec` のファイルを読み込まない。`behavior_doc` は書類とテストの名前、`behavior_diff` は git の差分、`behavior_tests` は前の版のテストの起動と記録、`behavior_check` は入口。向きは `files`・`baseline_doc` → `requirements_check`・`baseline`・`qa_yaml` → `behavior_doc`・`behavior_diff`・`behavior_tests` → `behavior_check`(左が読み込まれる側) |
-| `app/plugins/kiro/hooks/behavior-check` | `spec.json` への書き込みと、`git commit`・`kiro-baseline` を含む Bash のコマンドの前に動き、`kiro-behavior` に渡す。対象のスペックかどうかは `kiro-behavior` が決める |
-| `app/plugins/kiro/rules/behavior.md` | 消す根拠、理由として認めない推論、書類の形、検査の読み方、別の AI への頼み方、途中で検査する条件。各スキルはここを指し、その段階で走らせるコマンドだけを書く |
+| `plugins/kiro/bin/kiro-behavior`、`backend/kiro_spec/` の `behavior.py`・`behavior_doc.py`・`behavior_diff.py`・`behavior_tests.py`・`behavior_check.py` | 既存の動きの検査のコマンド。`behavior` は判定だけの純粋な関数(Lean のモデル `BehaviorKeep` の写し)で、ほかの `kiro_spec` のファイルを読み込まない。`behavior_doc` は書類とテストの名前、`behavior_diff` は git の差分、`behavior_tests` は前の版のテストの起動と記録、`behavior_check` は入口。向きは `files`・`baseline_doc` → `requirements_check`・`baseline`・`qa_yaml` → `behavior_doc`・`behavior_diff`・`behavior_tests` → `behavior_check`(左が読み込まれる側) |
+| `plugins/kiro/hooks/behavior-check` | `spec.json` への書き込みと、`git commit`・`kiro-baseline` を含む Bash のコマンドの前に動き、`kiro-behavior` に渡す。対象のスペックかどうかは `kiro-behavior` が決める |
+| `plugins/kiro/rules/behavior.md` | 消す根拠、理由として認めない推論、書類の形、検査の読み方、別の AI への頼み方、途中で検査する条件。各スキルはここを指し、その段階で走らせるコマンドだけを書く |
 | `.kiro/settings/behavior.yaml`(ひな形は `templates/settings/behavior.yaml`) | 前の版のテストの起動の仕方(`tests`)と、走らせないテストとその理由(`exclude`) |
 
 依存の向きは、指示とスキル → 共通の QA の規則 → QA のひな形の一方向。共通の規則がスキルや役の名前を挙げるのは、適用範囲を示す所、聞き取りだけの決まり(`discovery-qa.md`)を指す所、だれが何をするか(質問を書く、答えを受け取る、承認を記録するなど)を言う所。
@@ -125,7 +127,7 @@ _From: baseline-source-sync_
 
 ### 段階に依らない QA の決まりを、共通の規則 1 つにまとめる
 _From: baseline-source-sync_
-- **決めたこと**: `app/plugins/kiro/rules/qa-record.md` に、段階に依らない決まり(適用範囲、書いてから知らせる、記録先、関門、カード、サブエージェントの扱い、書き方・受け取り方・取り下げ・再開)を英語で置く。`discovery-qa.md` は、先に共通の規則を読むよう書き、面談だけの決まりを持つ。共通の規則は適用範囲を「スペックの作業」として書き、スキルや役の名前は、適用範囲を示す所、聞き取りだけの決まりを指す所、だれが何をするかを言う所で挙げる。
+- **決めたこと**: `plugins/kiro/rules/qa-record.md` に、段階に依らない決まり(適用範囲、書いてから知らせる、記録先、関門、カード、サブエージェントの扱い、書き方・受け取り方・取り下げ・再開)を英語で置く。`discovery-qa.md` は、先に共通の規則を読むよう書き、面談だけの決まりを持つ。共通の規則は適用範囲を「スペックの作業」として書き、スキルや役の名前は、適用範囲を示す所、聞き取りだけの決まりを指す所、だれが何をするかを言う所で挙げる。
 - **理由**: 規則を直すときに 1 か所を直せば全段階に効く。
 
 ### 記録先はスペック自身のフォルダの qa/
@@ -215,8 +217,8 @@ _From: skill-wording-fixes_
 
 ### 道具が無いときは、対象のスペックがモデルを書く手前で `kiro-lean init` を走らせる
 _From: baseline-source-sync_
-- **決めたこと**: 道具の有無は `lean/check` があるかで見る。設計の段 4(small は実装でモデルを書く手前)で `kiro-lean init` を走らせ、入れた道具をモデルと同じコミットに入れる。コマンドは原本の 8 つのファイルのうち無い物だけを写し、`check`・`formulas` に実行の権限を付け、写した物と飛ばした物を 1 行ずつ出す。書けないときは終了コード 1 で、設計は書かずに止まる。写す元は `app/plugins/kiro/lean-tools/` に置く。8 つのうち `check`・`formulas`・`OracleLib.lean`・`lean-toolchain`・`lake-manifest.json`・`README.md` の 6 つは、このリポジトリの `lean/` から `sync-installed` で写し、`lakefile.toml` と `.gitignore` は手で置く。
-- **理由**: 使わないプロジェクトには何も入らず、毎回同じ物が入る。イメージに入るのは `app/plugins` だけなので、写しをプラグインの中に置く。
+- **決めたこと**: 道具の有無は `lean/check` があるかで見る。設計の段 4(small は実装でモデルを書く手前)で `kiro-lean init` を走らせ、入れた道具をモデルと同じコミットに入れる。コマンドは原本の 8 つのファイルのうち無い物だけを写し、`check`・`formulas` に実行の権限を付け、写した物と飛ばした物を 1 行ずつ出す。書けないときは終了コード 1 で、設計は書かずに止まる。写す元は `plugins/kiro/lean-tools/` に置く。8 つの原本はこのフォルダにあり、直すときはここを直す。
+- **理由**: 使わないプロジェクトには何も入らず、毎回同じ物が入る。インストールされるのは `plugins/kiro/` だけなので、原本をプラグインの中に置く。
 
 ### 画面が書く設定は、ワークツリーでもプロジェクトのフォルダから読む
 _From: skill-wording-fixes_
@@ -255,7 +257,7 @@ _From: baseline-source-sync_
 
 ### 試験の決まりは 1 つのルールのファイルに置き、各スキルはそこを指す
 _From: test-rules_
-- **決めたこと**: 試験の決まりは `app/plugins/kiro/rules/test-rules.md` に置き、設計・実装・点検・検証のスキルと起動文は、自分の段ですること(設計は表を書く、実装は従う、点検は読んで確かめる)だけを書く。決まりは言語と試験の道具の名前に頼らずに書き、道具の名前は「たとえば」の例にとどめる。
+- **決めたこと**: 試験の決まりは `plugins/kiro/rules/test-rules.md` に置き、設計・実装・点検・検証のスキルと起動文は、自分の段ですること(設計は表を書く、実装は従う、点検は読んで確かめる)だけを書く。決まりは言語と試験の道具の名前に頼らずに書き、道具の名前は「たとえば」の例にとどめる。
 - **理由**: 同じ決まりが何か所にも重なると言い方がずれる。プラグインと一緒に全部のプロジェクトへ配られる。
 
 ### 試験の入口は機能のいちばん外の関数だけ。HTTP の口やコマンドの起動はつなぎ目

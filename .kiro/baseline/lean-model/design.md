@@ -1,5 +1,7 @@
 # Lean のモデル
 
+> `lean/` と `plugins/kiro/` はこのリポジトリの場所である。`app/backend/…`・`app/frontend/…`・`infra/…` と、イメージのビルドは、web(agent-web-developer)のリポジトリにある。
+
 ## 概要
 
 開発コンテナに版を固定した Lean を入れ、機能の決まりを Lean のモデルとして書き、条件を証明で確かめ、実装との一致を差分テスト(同じ入力をモデルと実装に流して比べるテスト)で確かめる仕組み。証明の抜け・許していない公理・条件の文と証明の食い違いは、検査のコマンド `lean/check` が 1 つで止める。
@@ -35,7 +37,7 @@
 | `app/frontend/src/test/lean-oracle.ts` | 画面の呼び口。`startOracle(<モデル>)` で実行ファイルを起動する |
 | `app/frontend/src/test/lean-build.global.ts` | vitest の globalSetup。走らせの初めに、道具が無ければ置いてから、全部の `*_oracle` を 1 回ビルドし、結果を `startOracle` に渡す |
 | `lean/.lake/test-build.lock` | テストのビルドの錠(flock)。バックエンドと画面のテストが共有する |
-| `app/plugins/kiro/backend/tests/test_kiro_qa_lean.py` | QA の回答の保存の差分テスト |
+| `plugins/kiro/backend/tests/test_kiro_qa_lean.py` | QA の回答の保存の差分テスト |
 | `infra/seccomp/` | 開発コンテナの seccomp と、比べる相手の Docker の既定の設定 |
 
 依存の向きは `lean/Models/<名前>/Defs` ← `Statements`・`Proofs`・`Oracle`、`lean/OracleLib` ← 各モデルの `Oracle`。テストの側は呼び口 ← `test_*_lean.py`・`*.lean.test.ts`・`*.lean.test.tsx`。アプリのコードは `lean/` にもテストの呼び口にも頼らない。
@@ -304,7 +306,7 @@ theorem version_monotone (q : Question) (ss : List Submission) :
 
 - 文章は、改行と前後の空行をそろえたあとの値を受け取る(実装の `_clean`)。保存されている文章も、そろえたあとの値とする。
 - 壊れた質問のファイル、質問が無い場合、書けない文字、一覧の作り直し、ファイルの読み書きの失敗は扱わない。
-- 1 回の保存は、分けられない 1 手とする。同時に行われる保存は扱わない(実装はロックで守る。`app/backend/tests/test_qa_store.py` が確かめる)。そのため `save` の中の `put` は、版の不一致では断られない。
+- 1 回の保存は、分けられない 1 手とする。同時に行われる保存は扱わない(実装はロックで守る。`plugins/kiro/backend/tests/test_kiro_boundary_qa_store_files.py` が確かめる)。そのため `save` の中の `put` は、版の不一致では断られない。
 - 経緯は件数だけを持つ(1 件の日付と文面は持たない)。
 - 選択肢の無い質問(`select` が無い)は、1 つだけ選ぶ質問と同じに扱う(実装も「複数可」以外を同じに扱う)。
 
