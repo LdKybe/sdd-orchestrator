@@ -26,7 +26,7 @@ kiro-plugin-repo-split のタスク 5.2 の結果は、待たなくてよい。�
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 2.1, 2.2_
   - _Reviewed: 9270975_
 
-- [ ] 2. サーバーの試験を、時間切れを試験の側から起こす形にする
+- [x] 2. サーバーの試験を、時間切れを試験の側から起こす形にする
 - [x] 2.1 消す試験が実行していた本体の関数の一覧を作る
   - 試験を 1 つも消さないうちに行う。`origin/main` を取り込んだあとの版で作る
   - 消す試験 4 個(`test_hung_tool_is_stopped_at_the_timeout`・`test_command_that_takes_too_long`・`test_git_that_takes_too_long`・`test_time_limit_of_the_real_clock`)だけを走らせてカバレッジを取り、中身が実行された本体の関数を全部、一覧にする。作り方は、設計の「変えていない本体の関数でも、ミューテーションテストの生き残りが無いことを確かめる」に従う
@@ -44,7 +44,7 @@ kiro-plugin-repo-split のタスク 5.2 の結果は、待たなくてよい。�
   - _Boundary: plugins/kiro/backend/tests/expired_process.py, plugins/kiro/backend/tests/quality_boundary.py, plugins/kiro/backend/tests/test_kiro_boundary_quality_tools.py, .kiro/specs/real-time-test-removal/behavior.md_
   - _Interfaces: base.spawn_tool_
   - _Requirements: 1.3, 3.1, 3.2_
-- [ ] 2.3 既存の動きの検査の試験を書き直す
+- [x] 2.3 既存の動きの検査の試験を書き直す
   - `test_command_that_takes_too_long` を消し、`test_command_that_times_out_is_stopped_with_its_children` を書く。`kiro-behavior tests` が呼び出す関数(`behavior_check.main`)を使って、子プロセスを起動し、自分も終わらずに待ち続けるコマンドを走らせる。そのうえで、2.2 の補助で時間切れを起こす。終了コードとエラーの文、渡した上限、シェルと子プロセスの両方が止まったことを確かめる
   - 両方が止まったことは、設計のとおり、名前付きパイプの読む側に EOF(書き込む側がすべて閉じた知らせ)が届くことで確かめる。合図の 1 行は、両方がパイプを開いたあとに出させ、EOF を待つ所には 60 秒の上限を付ける
   - 設定の上限は 1 秒をやめ、ふだんの長さ(60 秒)にする。試験の中で動く git は、本物のまま動かす
@@ -75,3 +75,7 @@ kiro-plugin-repo-split のタスク 5.2 の結果は、待たなくてよい。�
   - _Interfaces: base.spawn_tool, behavior_tests.run, behavior_check.git, behavior_check.main_
   - _Depends: 1, 2.3, 3_
   - _Requirements: 3.4, 4.1, 4.2, 4.3_
+
+## Implementation Notes
+
+- 2.3: GNU の `tail -f` は、出力先のパイプの読む側が閉じると、止められなくても自分で終わる。本体が止めたことを確かめる試験では、子の出力先を、本体が読むパイプから外す。

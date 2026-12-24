@@ -12,7 +12,7 @@ import os
 import re
 import subprocess
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 import pytest
@@ -26,6 +26,7 @@ from behavior_project import (
     requirements,
     run,
 )
+from expired_process import expired, has_input
 from kiro_places import WEB
 from kiro_spec import behavior_check, behavior_tests
 from kiro_spec.baseline import Unreadable
@@ -284,13 +285,6 @@ def test_source_places_that_no_file_can_have(project: Project, capsys) -> None:
         assert (code, f"side のソースの {place} がありません。" in out) == (1, True)
 
 
-def test_time_limit_of_the_real_clock(project: Project, capsys, monkeypatch) -> None:
-    project.begin({})
-    monkeypatch.setattr(behavior_check, "LIMIT_SECONDS", 0)
-    code, _, err = final(capsys)
-    assert (code, err) == (2, "demo: 確かめられませんでした。時間の上限(9 分)を超えました。\n")
-
-
 def test_git_that_cannot_answer(project: Project, capsys, monkeypatch) -> None:
     project.begin({})
     monkeypatch.setattr(behavior_check, "git", real)
@@ -301,9 +295,13 @@ def test_git_that_cannot_answer(project: Project, capsys, monkeypatch) -> None:
     assert "No such file or directory" in err
 
 
-def test_git_that_takes_too_long(project: Project) -> None:
-    with pytest.raises(Unreadable, match=r"^時間の上限\(9 分\)を超えました。$"):
-        behavior_check.git(project.root, ["version"], b"", 0.0)
+def test_git_that_times_out_cannot_be_checked(tmp_path: Path) -> None:
+    with (
+        expired(["git", "version"]) as seen,
+        pytest.raises(Unreadable, match=r"^時間の上限\(9 分\)を超えました。$"),
+    ):
+        behavior_check.git(tmp_path, ["version"], b"", 432.1)
+    assert seen.limits == [432.1]
 
 
 def test_names_that_git_quotes(project: Project, capsys) -> None:
@@ -483,14 +481,21 @@ def test_environment():
     assert recorded(project)["app/tests/test_a.py::test_environment"] == "passed"
 
 
+# シェルが名前付きパイプを開き、子にも渡す。両方が開いたあとに、合図の 1 行を出す。
+# 子の出力は捨てる(tail は、出力を読む側が閉じると、止められなくても自分で終わる)
 STUCK = """
 version: 1
 tests:
 - name: stuck
   root: .
   include: ['test_*.py']
-  command: [sh, -c, 'tail -f /dev/null & wait', '{files}', '{report}']
-  timeout_seconds: 1
+  command:
+  - sh
+  - -c
+  - 'exec 9> "PIPE"; tail -f /dev/null > /dev/null & echo started; wait'
+  - '{files}'
+  - '{report}'
+  timeout_seconds: 60
 """
 
 
@@ -512,14 +517,34 @@ def test_command_gets_only_what_it_is_given(mem_dir: Path) -> None:
     assert (done.args, done.returncode, done.stdout) == (command, 3, b"AAA /dev/null\nb\n")
 
 
-def test_command_that_takes_too_long(project: Project, capsys) -> None:
-    """上限を超えたら、子のプロセスも止めて戻る(止めないと、出力を待ち続ける)。"""
-    project.write(".kiro/settings/behavior.yaml", STUCK)
+@pytest.fixture
+def pipe(tmp_path_factory: pytest.TempPathFactory) -> Iterator[tuple[Path, int]]:
+    """名前付きパイプの場所と、読む側。"""
+    path = tmp_path_factory.mktemp("pipe") / "held"
+    os.mkfifo(path)
+    reader = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+    yield path, reader
+    os.close(reader)
+
+
+def test_command_that_times_out_is_stopped_with_its_children(
+    project: Project, pipe: tuple[Path, int], capsys
+) -> None:
+    """上限を超えたら、子のプロセスも止めて戻る。"""
+    path, reader = pipe
+    project.write(".kiro/settings/behavior.yaml", STUCK.replace("PIPE", str(path)))
     project.begin({"test_a.py": "def test_x():\n    pass\n"})
     project.change("feat(demo): 1", {"test_a.py": "def test_x():\n    f()\n"})
-    code, _, err = run(capsys, "tests", SPEC)
-    assert code == 2
-    assert err == "demo: 確かめられませんでした。sh が、時間の上限(1 秒)を超えました。\n"
+    with expired(["sh"]) as seen:
+        code, _, err = run(capsys, "tests", SPEC)
+        # 書き込む側を持つ物が全部止まると、EOF が届く
+        assert has_input(reader), "シェルか、その子のプロセスが止まっていません"
+        assert os.read(reader, 1) == b""
+    assert seen.limits == [60]
+    assert (code, err) == (
+        2,
+        "demo: 確かめられませんでした。sh が、時間の上限(60 秒)を超えました。\n",
+    )
 
 
 # --- 本物のプロセスのフック -------------------------------------------------------------------
