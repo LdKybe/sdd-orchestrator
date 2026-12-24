@@ -9,10 +9,10 @@
     },
     "design.md": {
       "by": "reviewer",
-      "findings": 8,
-      "reviewed": "sha256:1dc40e34d9f4fe8ca11b60647c9924d0238ce011059c0ca07b95402b413d7af6",
-      "round": 1,
-      "settled": "sha256:7a3ad7a90e6835e4593acad093e10a9deb48fb05bfcf540045c0ce8b863f18af"
+      "findings": 6,
+      "reviewed": "sha256:2c12a57bc27eb6a483daa2bdf8a905a21f984078e17cabdf8ca611b04a96ccf3",
+      "round": 0,
+      "settled": "sha256:7dff67777ab2fdf812ff488f0ffbd7ead9a2ac2b930d81961b0a5901512be886"
     },
     "qa/Q-01.yaml": {
       "by": "reviewer",
@@ -93,17 +93,17 @@
     },
     "research.md": {
       "by": "reviewer",
-      "findings": 4,
-      "reviewed": "sha256:fe255aedf14536aad5adf06ee391bdbc8d8a202912d9a4e8ad03be7d04f6cc8d",
+      "findings": 0,
+      "reviewed": "sha256:bd1e15b01483cedc1dd734d06e91fd6a3da791fcef284e6d18d7ed169ff2bc9a",
       "round": 0,
-      "settled": "sha256:62e82aba0415995a0edbc813e8d874e4a171a547c6b16c7c26bd13a323e058c7"
+      "settled": "sha256:bd1e15b01483cedc1dd734d06e91fd6a3da791fcef284e6d18d7ed169ff2bc9a"
     },
     "tasks.md": {
       "by": "reviewer",
       "findings": 3,
-      "reviewed": "sha256:a8f07825535a3bbbe790b776e518ec8cfb15db68bfa0b34c3b16a0f52464cbeb",
-      "round": 1,
-      "settled": "sha256:fc23579bee7db2eb1471c1f2ff5a513c292c3bb35d6177fdc7879395ab0f50cb"
+      "reviewed": "sha256:99d341f64318fe20840552ad4ec55a2730f4de66b0eed40d04c7f13222c64a8b",
+      "round": 0,
+      "settled": "sha256:e083a13fcc1bee0a0202c1b81697f22db76bf1acf60582119a62425e7739e640"
     }
   },
   "version": 1
