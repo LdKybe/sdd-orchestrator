@@ -1,0 +1,19 @@
+{
+  "files": {
+    "brief.md": {
+      "by": "reviewer",
+      "findings": 3,
+      "reviewed": "sha256:c07af56f8de21f6df5d61adbe8d30771ad25c3ffb06032f434ee2f2654ddf85e",
+      "round": 0,
+      "settled": "sha256:58af48ca909afbd8b190775c57136cebed4571a172f2363a5d36ff8e40649601"
+    },
+    "research.md": {
+      "by": "reviewer",
+      "findings": 7,
+      "reviewed": "sha256:dfe77b05dad3da2d500b50f89cc03c0c0d376a87262d8e3b5a1523979c736ab1",
+      "round": 0,
+      "settled": "sha256:938e5340b432dd9e1422784fe4581db9bcfb384acc36a14fbd9b445a3ce0ac16"
+    }
+  },
+  "version": 1
+}
