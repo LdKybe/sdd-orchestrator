@@ -1,9 +1,9 @@
 {
   "feature_name": "verification-record",
   "created_at": "2026-12-24T16:14:15Z",
-  "updated_at": "2026-12-24T20:07:39Z",
+  "updated_at": "2026-12-24T20:15:16Z",
   "language": "ja",
-  "phase": "design-generated",
+  "phase": "tasks-generated",
   "requirement_sources": true,
   "baseline": true,
   "baseline_start": "baf28c6b7dd07b94712284601c25070cbbed9d76",
@@ -20,11 +20,11 @@
     },
     "design": {
       "generated": true,
-      "approved": false
+      "approved": true
     },
     "tasks": {
-      "generated": false,
-      "approved": false
+      "generated": true,
+      "approved": true
     }
   },
   "lean_models": [

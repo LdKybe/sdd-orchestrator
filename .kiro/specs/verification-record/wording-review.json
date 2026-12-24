@@ -27,6 +27,13 @@
       "reviewed": "sha256:ac3bf3bb02e9586ac8f6443e08cb834acb8ff4cd4b41f4982076faa29542dd51",
       "round": 0,
       "settled": "sha256:79cc01f4170d82531c0e5b5f10df794be1bdf539c2a6d3abf1163d4613fdd90b"
+    },
+    "tasks.md": {
+      "by": "reviewer",
+      "findings": 3,
+      "reviewed": "sha256:cc5be9efbcf29e193ab4dc092564e6401f05627f63841f2fbbda4e9cf0c476cf",
+      "round": 0,
+      "settled": "sha256:5baba1608bc58847db4f927ff62daa62e27b3a869cfaedcba8d2ee86626bedb0"
     }
   },
   "version": 1
