@@ -1180,3 +1180,47 @@ words:
   instead: そのときの決め方で求めた範囲と
   why: あらかじめ固定された範囲とも読める
   allow: []
+- word: 出力で数える
+  instead: 出力で見分ける
+  why: 件数を数えるように読める
+  allow: []
+- word: 受け取る口
+  instead: 受け取る引数
+  why: 「口」を引数や関数の意味では使わない
+  allow: []
+- word: 片付けの口
+  instead: 片付けを行う関数
+  why: 「口」を引数や関数の意味では使わない
+  allow: []
+- word: ロックの番号
+  instead: ロックのファイル記述子
+  why: 何の番号かが伝わらない
+  allow: []
+- word: 全部の計測に保存した結果
+  instead: どの計測でも、保存した結果
+  why: 「全部の計測に保存した」と続けて読める
+  allow: []
+- word: 道具の台本
+  instead: 道具の代わりをするスクリプト
+  why: 「台本」は、ふつうは芝居の台本と読む
+  allow: []
+- word: 短い休み
+  instead: 短い待機
+  why: 「休み」は、休日や休憩と読める
+  allow: []
+- word: 休みに入
+  instead: 待機に入
+  why: 「休み」は、休日や休憩と読める
+  allow: []
+- word: モデルの受け取り
+  instead: 設計で書いたモデルの確認
+  why: だれから何を受け取る作業かが伝わらない
+  allow: []
+- word: 設計の合成
+  instead: 調べた事をまとめて決めた設計の方針
+  why: design synthesis をそのまま訳した言い方
+  allow: []
+- word: 鍵から漏れ
+  instead: 鍵に入らな
+  why: 秘密の鍵の情報が漏れたように読める
+  allow: []
