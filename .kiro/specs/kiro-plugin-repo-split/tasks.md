@@ -158,7 +158,7 @@
   - _Boundary: yaml_packages, plugins/kiro/backend/routes.py_
   - _Interfaces: yaml_packages.ensure_
   - _Requirements: 7.1_
-- [ ] 3.2 (P) Lean を、無ければインストールする
+- [x] 3.2 (P) Lean を、無ければインストールする
   - 使える Lean を、決めた順番で探し、無ければプロジェクトが指定する版をインストールする。`install` はそこで終わり、`run` は、使える場所を `PATH` に加えてコマンドを走らせ、その終了コードを返す
   - 取得した elan のハッシュと、インストールした Lean の版を確かめる。違うとき、取得できないとき、対応していない環境のときは、インストールの途中でできたファイルを消して理由を示す
   - ロックを取り、同時に 2 つ呼んでも取得が 1 回だけになる

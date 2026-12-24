@@ -3,7 +3,12 @@
 # libexec/run-python が見つけた Python で動かす(本体の app は読み込まない。kiro-baseline と同じ形)。
 # イメージはプラグインの bin/ の物を /usr/local/bin にリンクする(app/plugins/README.md)。
 #
-#   kiro-lean init     カレントディレクトリのプロジェクトの lean/ に、無い道具だけを写す
+#   kiro-lean init            カレントディレクトリのプロジェクトの lean/ に、無い道具だけを写す
+#   kiro-lean install         Lean が使えるかを確かめ、無ければインストールする
+#   kiro-lean run <コマンド> …  同じことをしてから、Lean を PATH に加えてコマンドを走らせる
+#
+# Lean は、ELAN_HOME、~/.elan、<CLAUDE_CONFIG_DIR か ~/.claude>/kiro/tools/elan の順に探す。
+# 初めてのインストールは、約 3.1 GB を使い、数分かかることがある。
 #
 # KIRO_LEAN_BACKEND / KIRO_LEAN_PYTHON は、開発やテストでリポジトリを指すための上書き
 # (kiro-baseline の KIRO_BASELINE_BACKEND / KIRO_BASELINE_PYTHON と同じ形)。

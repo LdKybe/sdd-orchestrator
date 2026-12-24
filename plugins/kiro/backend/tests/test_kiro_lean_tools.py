@@ -113,11 +113,14 @@ def test_init_tells_why_it_cannot_write(project, capsys):
     )
 
 
-@pytest.mark.parametrize("args", [[], ["check"], ["init", "extra"]])
+@pytest.mark.parametrize("args", [[], ["check"], ["init", "extra"], ["install", "extra"]])
 def test_other_arguments_print_the_usage_and_return_2(project, capsys, args):
     assert lean_tools.main(args) == 2
     captured = capsys.readouterr()
-    assert (captured.out, captured.err) == ("", "使い方: kiro-lean init\n")
+    assert (captured.out, captured.err) == (
+        "",
+        "使い方: kiro-lean init | kiro-lean install | kiro-lean run <コマンド> …\n",
+    )
     assert not files.exists(project / "lean")
 
 

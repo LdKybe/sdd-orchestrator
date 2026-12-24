@@ -1,12 +1,22 @@
-"""Lean の道具を、プロジェクトの `lean/` に写す(`kiro-lean init`)。
+"""Lean の道具のコマンド `kiro-lean` の入口。
 
+- `init`: Lean の道具を、プロジェクトの `lean/` に写す。
+- `install`: Lean が使えるかを確かめ、無ければインストールする(lean_install)。
+- `run <コマンド> …`: 同じことをしてから、Lean を `PATH` に加えてコマンドを走らせる。コマンドの
+  終了コードを返す(シグナルで止まれば 128 + 番号、コマンドが無ければ 127)。
+  インストールできなければ 1。
+
+インストールする Lean の版は、プロジェクトの `lean/lean-toolchain`、無ければ写す元の
+`lean-toolchain` に書いた物。
+
+`init` は次のとおりに動く。
 写す元は、プラグインの `lean-tools/`(イメージでは `/opt/app/plugins/kiro/lean-tools`。
 開発とテストは環境変数 `KIRO_LEAN_TOOLS` で上書きする)。
 プロジェクトは、カレントディレクトリを含む git のワークツリー。
 無いファイルだけを写し、すでにあるファイルは変えない。写した物と飛ばした物を 1 行に 1 つ出す。
 コミットはしない(Lean の対象のスペックの設計が、モデルと一緒にコミットする)。
 
-終了コード: 0 = 写せた、または全部あった。1 = 書けない(git のワークツリーの外、
+`init` の終了コード: 0 = 写せた、または全部あった。1 = 書けない(git のワークツリーの外、
 `lean/` がシンボリックリンクかフォルダでない、書く権限が無い、写す元が無い)。2 = 使い方の誤り。
 """
 
@@ -16,7 +26,7 @@ import sys
 from pathlib import Path
 from typing import Final
 
-from kiro_spec import files
+from kiro_spec import files, lean_install
 
 DEFAULT_SOURCE: Final = "/opt/app/plugins/kiro/lean-tools"
 # 写す物。並びは出力の順。check と formulas は実行の権限を付ける
@@ -31,6 +41,9 @@ FILES: Final = (
     ".gitignore",
 )
 EXECUTABLE: Final = frozenset({"check", "formulas"})
+USAGE: Final = "使い方: kiro-lean init | kiro-lean install | kiro-lean run <コマンド> …"
+# `run` が走らせるコマンドに付ける印。lean/check は、これがあれば自分を走らせ直さない
+RUN_MARK: Final = "KIRO_LEAN_RUN"
 
 
 class Refused(Exception):
@@ -77,21 +90,44 @@ def _worktree(directory: Path) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
-    if args == ["install"] or args[:1] == ["run"]:
-        print("SKELETON")
-        return 97
-    if args != ["init"]:
-        print("使い方: kiro-lean init", file=sys.stderr)
-        return 2
     source = Path(os.environ.get("KIRO_LEAN_TOOLS") or DEFAULT_SOURCE)
     try:
-        lines = init(_worktree(files.cwd()), source)
-    except Refused as refused:
-        print(f"kiro-lean init: {refused}", file=sys.stderr)
+        if args == ["init"]:
+            for line in init(_worktree(files.cwd()), source):
+                print(line)
+            return 0
+        if args == ["install"]:
+            lean_install.ensure(_toolchain(source))
+            return 0
+        if args[:1] == ["run"] and len(args) > 1:
+            return _run(args[1:], lean_install.ensure(_toolchain(source)))
+    except (Refused, lean_install.InstallError) as error:
+        print(f"kiro-lean {args[0]}: {error}", file=sys.stderr)
         return 1
-    for line in lines:
-        print(line)
-    return 0
+    print(USAGE, file=sys.stderr)
+    return 2
+
+
+def _toolchain(source: Path) -> str:
+    """使う Lean の版。プロジェクトが指定していなければ、道具の原本と同じ版。"""
+    places = [source / "lean-toolchain"]
+    try:
+        places.insert(0, _worktree(files.cwd()) / "lean" / "lean-toolchain")
+    except Refused:  # プロジェクトの外でも使える
+        pass
+    try:
+        return files.read_text(next(filter(files.is_file, places), places[-1])).strip()
+    except OSError as error:
+        raise Refused(f"Lean の版の指定を読めません: {error}") from error
+
+
+def _run(command: list[str], places: dict[str, str]) -> int:
+    try:
+        code = subprocess.run(command, env={**os.environ, **places, RUN_MARK: "1"}).returncode
+    except OSError as error:
+        print(f"kiro-lean run: {error}", file=sys.stderr)
+        return 127
+    return code if code >= 0 else 128 - code
 
 
 if __name__ == "__main__":
