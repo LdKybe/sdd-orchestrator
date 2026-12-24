@@ -16,8 +16,8 @@ export const specsLoader = ({ params, request }: LoaderFunctionArgs): Promise<Sp
   catchNotFound(() => fetchSpecs(params.project!, request.signal))
 
 /**
- * プロジェクトのスペック一覧: 受け取った順 (新しい順) に、名前・待ち・進み具合を並べる。はじめは進行中の物だけで、`?view=archived` なら
- * アーカイブ済みの物だけ。読むだけで、書き換える操作は置かない
+ * プロジェクトのスペック一覧: 受け取った順 (承認待ちか回答待ちの物が先、それぞれの中は更新の新しい順) に、
+ * 名前・待ち・進み具合を並べる。はじめは進行中の物だけで、`?view=archived` ならアーカイブ済みの物だけ。読むだけで、書き換える操作は置かない
  */
 export function SpecsPage() {
   const data = useLoaderData() as SpecSummary[] | NotFoundData

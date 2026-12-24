@@ -188,6 +188,24 @@ it('承認待ちと回答待ちを、待っている行にだけ出す', async (
   expect(waits).toEqual([['承認待ち'], ['回答待ち'], ['承認待ち', '回答待ち'], []])
 })
 
+it('更新の古い承認待ちと回答待ちが先にある応答を、その順のまま出し、アーカイブ済みは混ぜない', async () => {
+  json('GET /api/plugins/kiro/projects/alpha/specs', { specs: [
+    spec({ name: 'answer', updated_at: 1_700_000_200, waits: { approval: false, questions: ['Q-01'] } }),
+    spec({ name: 'approval', updated_at: 1_700_000_100, waits: { approval: true, questions: [] } }),
+    spec({ name: 'quiet-new', updated_at: 1_700_000_400 }),
+    spec({ name: 'done', updated_at: 1_700_000_350, archived_at: '2026-12-22T09:00:00+00:00' }),
+    spec({ name: 'quiet-old', updated_at: 1_700_000_300 }),
+  ] })
+  await open('/projects/alpha/specs')
+  const links = within(screen.getAllByRole('list')[0]).getAllByRole('link')
+  expect(links.map((link) => link.getAttribute('href'))).toEqual([
+    '/projects/alpha/specs/answer',
+    '/projects/alpha/specs/approval',
+    '/projects/alpha/specs/quiet-new',
+    '/projects/alpha/specs/quiet-old',
+  ])
+})
+
 it('はじめは進行中のスペックだけを出し、「アーカイブ済み」に切り替えると済んだ物だけを出す', async () => {
   json('GET /api/plugins/kiro/projects/alpha/specs', { specs: [
     spec({ name: 'cart' }), spec({ name: 'done', archived_at: '2026-12-22T09:00:00+00:00' }), spec({ name: 'shop' }),
