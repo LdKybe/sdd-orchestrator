@@ -1,6 +1,6 @@
 # 品質の確かめのモデル
 
-カバレッジ・ミューテーションテスト・関数の大きさ・除外コメントについて、設定と、道具ではかった結果から、検証の合否と不合格の理由を決める規則と、設定の前と後を比べて基準を緩めた変更を挙げる規則を Lean で書き、守るべき条件を証明したもの。実装は `app/plugins/kiro/backend/kiro_spec/quality/gate.py`。実装との一致は、差分テスト(`app/plugins/kiro/backend/tests/test_kiro_quality_lean.py`)で確かめる。
+カバレッジ・ミューテーションテスト・関数の大きさ・除外コメントについて、設定と、道具ではかった結果から、検証の合否と不合格の理由を決める規則と、設定の前と後を比べて基準を緩めた変更を挙げる規則を Lean で書き、守るべき条件を証明したもの。実装は `plugins/kiro/backend/kiro_spec/quality/gate.py`。実装との一致は、差分テスト(`plugins/kiro/backend/tests/test_kiro_quality_lean.py`)で確かめる。
 
 | ファイル | 中身 |
 |---|---|

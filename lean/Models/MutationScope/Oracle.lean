@@ -4,7 +4,7 @@ import Models.MutationScope.Defs
 /-!
 # ミューテーションテストの範囲のモデル: テストから呼ぶ入口
 
-`app/plugins/kiro/backend/tests/test_kiro_mutation_scope_lean.py` が、実装(`kiro_spec.quality.scope`)と同じ入力をこの実行ファイル
+`plugins/kiro/backend/tests/test_kiro_mutation_scope_lean.py` が、実装(`kiro_spec.quality.scope`)と同じ入力をこの実行ファイル
 (`mutation_scope_oracle`)に送り、返事を実装の結果と比べる。やり取りの形は `OracleLib.lean` の説明のとおり。
 モデルは状態を持たない。
 

@@ -1,8 +1,10 @@
 # 統括とエージェントのプラグイン(kiro)
 
+> `plugins/kiro/`・`.claude-plugin/`・`lean/` はこのリポジトリの場所である。`app/backend/…`・`app/frontend/…` と、本体のファイル(`chats.py`・`agent.py` など)、Lean の `ChatLifecycle`・`PluginHost` は、web(agent-web-developer)のリポジトリにある。
+
 ## 概要
 
-スペック駆動の進め方(統括、設計、実装、最終の検証、現行仕様への取り込み)を、Claude Code の標準のプラグイン 1 つで動かす。プラグインの根は `app/plugins/kiro/` で、スキル・エージェントの定義・フックを持つ。入口は統括のスキル `kiro:orchestration` で、それを呼んだ会話が統括者になり、役のエージェント(スペック管理者・設計者・実装者・最終検証者・差分取込み)を呼び出す。
+スペック駆動の進め方(統括、設計、実装、最終の検証、現行仕様への取り込み)を、Claude Code の標準のプラグイン 1 つで動かす。プラグインの根は `plugins/kiro/` で、スキル・エージェントの定義・フックを持つ。入口は統括のスキル `kiro:orchestration` で、それを呼んだ会話が統括者になり、役のエージェント(スペック管理者・設計者・実装者・最終検証者・差分取込み)を呼び出す。
 
 役ごとの道具の制限は、1 つの判定(呼んだ側・道具の種類・書き換える場所 → 通す/断る)にまとめ、プラグインのフックと統括のスキルのフックの両方から呼ぶ。
 
@@ -11,7 +13,7 @@ Web チャットは、このプラグインを、有効にしてあるプロジ�
 ## 境界
 
 ### 受け持つ物
-- Claude Code のプラグインとしての `app/plugins/kiro/`: `.claude-plugin/plugin.json`、`skills/`、`agents/`、`hooks/`、`rules/`、`templates/` と、最上位の `.claude-plugin/marketplace.json`
+- Claude Code のプラグインとしての `plugins/kiro/`: `.claude-plugin/plugin.json`、`skills/`、`agents/`、`hooks/`、`rules/`、`templates/` と、最上位の `.claude-plugin/marketplace.json`
 - 統括のスキル `kiro:orchestration`、取り込みのスキル `kiro:reflect`、役のエージェントの定義 5 つ
 - 道具の制限の判定(`kiro_spec/guard.py`、コマンド `kiro-guard`、Lean のモデル `OrchestrationGuard`)と、統括の印
 - スペックのアーカイブの記録(`spec.json` の `archived_at`)と、それを書くコマンド `kiro-baseline archive`
@@ -31,15 +33,15 @@ Web チャットは、このプラグインを、有効にしてあるプロジ�
 | 置き場 | 役目 |
 |---|---|
 | `.claude-plugin/marketplace.json` | このリポジトリを入れ先にし、kiro のプラグインを指す |
-| `app/plugins/kiro/.claude-plugin/plugin.json` | Claude Code のプラグインの宣言。版はアプリのプラグインの版と同じ |
-| `app/plugins/kiro/skills/` | 統括(`orchestration`)、取り込み(`reflect`)と、スペックの各段のスキル |
-| `app/plugins/kiro/agents/` | 役の定義 `spec-manager`・`designer`・`implementer`・`validator`・`reflector`。頭の `label` は、Web チャットの一覧に出す役の名前 |
-| `app/plugins/kiro/hooks/` | `hooks.json` と、QA・要件・日本語の点検の絞り込み。前の版が写したフックが残っているプロジェクトでは抜ける |
-| `app/plugins/kiro/rules/`・`templates/` | スキルが読む決まりとひな形 |
-| `app/plugins/kiro/bin/kiro-guard`、`backend/kiro_spec/guard.py` | 判定のコマンドと、判定(`actor`・`area`・`judge`)・フックの入口・統括の印。標準ライブラリだけで動く |
-| `app/plugins/kiro/libexec/run-python` | `kiro-guard` と `kiro-root` のほかのコマンドの共通の頭。backend の場所と python を決める |
-| `app/plugins/kiro/frontend/index.tsx` の `starts` | 始め方「統括を開始」 |
-| `app/plugins/kiro/backend/retire.py` | 前の版がプロジェクトに写した物の片づけ(起動のとき) |
+| `plugins/kiro/.claude-plugin/plugin.json` | Claude Code のプラグインの宣言。版はアプリのプラグインの版と同じ |
+| `plugins/kiro/skills/` | 統括(`orchestration`)、取り込み(`reflect`)と、スペックの各段のスキル |
+| `plugins/kiro/agents/` | 役の定義 `spec-manager`・`designer`・`implementer`・`validator`・`reflector`。頭の `label` は、Web チャットの一覧に出す役の名前 |
+| `plugins/kiro/hooks/` | `hooks.json` と、QA・要件・日本語の点検の絞り込み。前の版が写したフックが残っているプロジェクトでは抜ける |
+| `plugins/kiro/rules/`・`templates/` | スキルが読む決まりとひな形 |
+| `plugins/kiro/bin/kiro-guard`、`backend/kiro_spec/guard.py` | 判定のコマンドと、判定(`actor`・`area`・`judge`)・フックの入口・統括の印。標準ライブラリだけで動く |
+| `plugins/kiro/libexec/run-python` | `kiro-guard` と `kiro-root` のほかのコマンドの共通の頭。backend の場所と python を決める |
+| `plugins/kiro/frontend/index.tsx` の `starts` | 始め方「統括を開始」 |
+| `plugins/kiro/backend/retire.py` | 前の版がプロジェクトに写した物の片づけ(起動のとき) |
 | `app/backend/app/chats.py` | 会話の記録(store.json の表 `plain`)と、作業用フォルダの用意・片づけ |
 | `app/backend/app/plugin_host.py` の `claude_plugin_dirs`、`agent.py` の `with_plugins` | 会話に渡すプラグインの場所を決め、接続の設定に足す |
 | `app/frontend/src/routes/new-chat.tsx` | 始める画面(始め方の欄、作業用フォルダの切り替え、最初の送信) |
@@ -49,7 +51,7 @@ Web チャットは、このプラグインを、有効にしてあるプロジ�
 
 ## 決めたこと
 
-### `app/plugins/kiro/` を Claude Code のプラグインの根にする
+### `plugins/kiro/` を Claude Code のプラグインの根にする
 _From: kiro-orchestration_
 - **決めたこと**: アプリのプラグインのフォルダに `.claude-plugin/plugin.json`・`skills/`・`agents/`・`hooks/`・`rules/`・`templates/` を足し、同じフォルダを Claude Code のプラグインとして配る。リポジトリの最上位の `.claude-plugin/marketplace.json` が、このフォルダを指す。
 - **理由**: `bin/` のコマンドと `backend/kiro_spec` を、アプリと Claude Code で 1 つにできる。写しを作らないので、2 つの置き場がずれない(要件 1.1)。

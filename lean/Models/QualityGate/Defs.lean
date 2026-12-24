@@ -3,7 +3,7 @@
 
 カバレッジ・ミューテーションテスト・関数の大きさ・除外コメントについて、設定と、道具ではかった結果から、
 検証の合否と不合格の理由を決める規則。設定の前と後を比べて、基準を緩めた変更を挙げる規則も含む。
-実装は `app/plugins/kiro/backend/kiro_spec/quality/gate.py`。
+実装は `plugins/kiro/backend/kiro_spec/quality/gate.py`。
 
 モデルの仮定(モデルの外に置いたこと)は `README.md` の「仮定」の節に書く。
 -/
