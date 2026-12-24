@@ -1,4 +1,4 @@
-"""要件の文書の検査のフックの台本(プラグインの hooks/requirements-check)と、イメージのコマンド
+"""要件の文書の検査のフックの台本(プラグインの hooks/requirements-check)と、コマンド
 (プラグインの bin/requirements-check)を本物に起動する。
 
 台本(bash)の中にしか無い分かれは、起動しないと確かめられないので、分かれごとに 1 件ずつ確かめる。

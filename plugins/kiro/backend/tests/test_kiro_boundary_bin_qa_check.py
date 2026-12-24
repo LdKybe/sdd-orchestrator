@@ -1,4 +1,4 @@
-"""フックの入口(hooks/qa-check)と、イメージの検査のコマンド(プラグインの bin/qa-check)を、
+"""フックの入口(hooks/qa-check)と、検査のコマンド(プラグインの bin/qa-check)を、
 本物のプロセスで動かす。
 
 ふだんの試験は台本を起動せず、qa-check hook が呼ぶ kiro_spec.qa_check.run_hook と、
@@ -154,7 +154,7 @@ def hijacking_project(root: Path) -> Path:
 
 
 def backend_env() -> dict[str, str]:
-    # 開発用の環境では、イメージの置き場の代わりにこのリポジトリのプラグインの backend を使う。
+    # 開発用の環境では、インストールした場所の代わりにこのリポジトリのプラグインの backend を使う。
     return {"QA_CHECK_BACKEND": str(BACKEND), "QA_CHECK_PYTHON": sys.executable}
 
 
@@ -246,7 +246,7 @@ def test_wrapper_reports_failed_command_as_not_checked(tools, fake, record):
 
 
 def test_command_checks_the_current_directory_without_hijack(tmp_path):
-    # 検査の決まりはイメージの中に置き、プロジェクトの中のコードには差し替えさせない
+    # 検査の決まりはプラグインの中に置き、プロジェクトの中のコードには差し替えさせない
     # (設計の Security Considerations)。カレントディレクトリはプロジェクトのまま。
     project = hijacking_project(tmp_path / "project")
     path = [Path(p) for p in os.environ["PATH"].split(os.pathsep)]

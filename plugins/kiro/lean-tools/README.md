@@ -59,9 +59,9 @@ Lake は別のプロセスのビルドとの重なりを防がない。そこで
 - 危うい書き方: `axiom`・`native_decide`・`unsafe`・`partial`・`implemented_by`・`extern`・`#guard_msgs`・`set_option`。`Defs.lean`・`Statements.lean`・`Proofs.lean` の元の文から探す(コメントや文字列の中の語でも止まる。説明のコメントにもこれらの語を書かない)。
 - 条件の文の食い違い: `lake comparator` が、`Statements.lean` の定理と `Proofs.lean` の定理が同じ文であること、文が使う定義の中身まで同じであることを確かめる。
 - 許していない公理: `propext`・`Quot.sound`・`Classical.choice` のほかに頼る証明。
-- `lake comparator` は bubblewrap のサンドボックスの中で走る。開発コンテナは、そのために seccomp を緩めている(`infra/seccomp/README.md`)。
+- `lake comparator` は bubblewrap のサンドボックスの中で走る。コンテナの中では、サンドボックスを作れるように、コンテナの側の制限(seccomp など)を緩める設定が要ることがある。
 
-点検済みの条件の文の書き換えは、機械では止めない(`lean-model-pilot` の QA の Q-02)。条件の文を変えるときは、モデルのフォルダを書き換えられる会話が変え、要件と読み比べて点検し、注記を残す(kiro のプラグインの `rules/lean-model.md` の「Changing conditions」)。
+点検済みの条件の文の書き換えは、機械では止めない。条件の文を変えるときは、モデルのフォルダを書き換えられる会話が変え、要件と読み比べて点検し、注記を残す(kiro のプラグインの `rules/lean-model.md` の「Changing conditions」)。
 
 ## 説明を書く場所
 
