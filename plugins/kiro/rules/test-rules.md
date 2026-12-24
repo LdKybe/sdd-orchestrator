@@ -11,9 +11,9 @@ The rules name no language and no test tool. Where a tool is named, it is an exa
 A test does not wait for real time to pass.
 
 - **No sleeps.** A test does not sleep for a fixed time (a sleep, a delay, a timer it waits out) and does not poll in a loop that sleeps between looks. Both make a test slow when the wait is long and flaky when the machine is busy.
-- **Wait for a signal.** When a test must wait for background work to finish, it waits for a signal the code gives when the work is done (an event, a condition, a completed future or promise, a message on a subscription). A limit on that wait is allowed only so that the test stops when the code fails; the test does not depend on the limit being reached.
+- **Wait for a signal.** When a test must wait for background work to finish, it waits for a signal the code gives when the work is done (an event, a condition, a completed future or promise, a message on a subscription). A limit on that wait has one purpose: the test stops when the code fails. Correct code never reaches it, however busy the machine is, so the limit is far longer than the work takes (for example 10 seconds or more for work that ends at once). No test passes because a real limit was reached.
 - **Fake the clock.** A test that checks a timeout, a delay, a retry interval, an expiry, or a measured duration does not wait for it. The clock is a boundary in `### Test Boundaries`; the test replaces it with a fake clock and advances the fake clock (for example a clock object passed in, a fake-timer facility of the test tool, a fake sleep that only advances the fake clock).
-- **The one exception: a stuck process.** A fake clock does not reach into another process. A test that checks that the code stops a child process that does not finish may use a short real timeout. Such a test runs a real process, so it is a real check of the process boundary and carries the mark (see **Marks**). Only these tests use a real timeout.
+- **Time out a stuck process from the test.** A test that checks that the code stops a child process that does not finish starts the process, waits for the signal that the process is running, and then makes the code's wait time out itself: it advances the fake clock when the code waits through a clock, and otherwise replaces the wait at the process boundary with one that reports a timeout. It then checks the limit the code gave, that the process and its children have ended, and what the code returns. Such a test runs a real process, so it is a real check of the process boundary and carries the mark (see **Marks**).
 
 ## Entry points
 
@@ -49,7 +49,7 @@ A test replaces only the boundaries listed in the design, and keeps everything i
 
 The tests that cross a boundary for real carry one mark, `boundary`.
 
-- **Which tests.** A test that starts a real process, writes a real file through the boundary, or calls a real HTTP or network port (including a test that sends requests to the application's own HTTP routes) carries the mark. These are the tests named in `Real check`, and the stuck-process test of **Waiting and time**.
+- **Which tests.** A test that starts a real process, writes a real file through the boundary, or calls a real HTTP or network port (including a test that sends requests to the application's own HTTP routes) carries the mark. These are the tests named in `Real check`.
 - **Which tests do not.** A Lean differential test does not carry it: the oracle supplies expected values and is not a boundary of the code. A test that uses only fakes does not carry it.
 - **How.** Use the mechanism the project's test tool has for selecting tests (for example a pytest marker, a tag, or the word `boundary` in the test's name or description), so that the marked tests can be run or left out together. Use the one name `boundary`; do not add other names for the same purpose.
 - **Few.** Marked tests are slow; keep them to the minimum of **A few real checks per boundary**.
