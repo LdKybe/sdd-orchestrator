@@ -276,8 +276,9 @@ class _Launch:
         reason = self._reason_to_drop(seen, result)
         if reason is not None:
             return _Saved(None, False, [f"記録なし: {reason}"])
+        no_verdict = rules.no_verdict(self.command, self.check.no_verdict)
         output = result.stdout + b"\n" + result.stderr
-        judged = rules.judged(result.code, output, self.check.verdicts, self._no_verdict())
+        judged = rules.judged(result.code, output, self.check.verdicts, no_verdict)
         made = self._made(result.code)
         data = {
             **about,
@@ -311,11 +312,6 @@ class _Launch:
         if isinstance(after, Unknown):
             return after.detail
         return None if after.key == seen.key else "走っている間に入力が変わった"
-
-    def _no_verdict(self) -> Sequence[str]:
-        if self.check.no_verdict is not None:
-            return self.check.no_verdict
-        return rules.QUALITY_NO_VERDICT if rules.is_quality(self.command) else ()
 
     def _made(self, code: int) -> str | None:
         """記録に付ける、検査が作った物のハッシュ。設定に書いていなければ None。"""

@@ -1,7 +1,7 @@
 """kiro-check の一覧(list)、片付け(prune)、狭めた変更(narrowed)。"""
 
 import pytest
-from checks_project import Project
+from checks_project import SETTINGS, Project
 from kiro_spec import files
 from kiro_spec.checks.parts import open_parts
 from kiro_spec.checks.process import Finished
@@ -218,3 +218,139 @@ def test_records_that_cannot_be_removed(project, monkeypatch):
 
     monkeypatch.setattr(files.FILES, "remove", refuse)
     assert refused(project, "prune", "--days", "0") == "記録を消せません(PermissionError)"
+
+
+# --- narrowed ----------
+
+CODE = {"include": ["src/**", "lib/**"], "exclude": ["src/x/**"]}
+FULL = {
+    "command": ["tool"],
+    "inputs": ["code", "docs"],
+    "versions": [["a", "b c"], ["d"]],
+    "commits": ["--base", "--head=HEAD"],
+    "makes": ["out", "dist"],
+    "no_verdict": ["bad", "worse"],
+    "verdicts": [0, 1],
+    "always": True,
+}
+NONE = ["狭めた変更はありません"]
+
+
+def narrowed(project: Project, before, after) -> list[str]:
+    """2 つの設定の間の、狭めた変更。設定は (範囲, 検査)。None なら、設定のファイルが無い。"""
+    for state, name in ((before, "old"), (after, "new")):
+        if state is None:
+            files.remove(project.root / SETTINGS, missing_ok=True)
+        else:
+            project.settings({"inputs": state[0], "checks": state[1]})
+        project.git.commit(name)
+    return lines(project, "narrowed", "--base", "old")
+
+
+def one(ranges=None, **changed):
+    """検査 `tests` 1 つの設定。None のキーは書かない。"""
+    check = {key: value for key, value in {**FULL, **changed}.items() if value is not None}
+    return ({"code": CODE, "docs": {"include": ["docs/**"]}, **(ranges or {})}, {"tests": check})
+
+
+@pytest.mark.parametrize(
+    ("changed", "expected"),
+    [
+        ({"inputs": ["code"]}, ["範囲「docs」を外した"]),
+        (
+            {"ranges": {"code": {**CODE, "include": ["lib/**"]}}},
+            ["範囲「code」の含める物を減らした: src/**"],
+        ),
+        (
+            {"ranges": {"code": {**CODE, "exclude": ["src/x/**", "a", "b"]}}},
+            ["範囲「code」の除く物を増やした: a、b"],
+        ),
+        ({"always": False}, ["always を外した"]),
+        ({"always": None}, ["always を外した"]),
+        ({"versions": [["d"]]}, ["versions を減らした: a 'b c'"]),
+        ({"versions": None}, ["versions を減らした: a 'b c'、d"]),
+        ({"commits": ["--base"]}, ["commits を減らした: --head=HEAD"]),
+        ({"makes": ["dist"]}, ["makes を減らした: out"]),
+        ({"no_verdict": ["worse"]}, ["no_verdict を減らした: bad"]),
+        ({"verdicts": [0, 1, 2, 5]}, ["verdicts を増やした: 2、5"]),
+        (
+            {"inputs": ["docs"], "always": False, "verdicts": [0, 1, 3]},
+            ["範囲「code」を外した", "always を外した", "verdicts を増やした: 3"],
+        ),
+    ],
+)
+def test_each_kind_of_narrowing(project, changed, expected):
+    assert narrowed(project, one(), one(**changed)) == [f"tests: {text}" for text in expected]
+    assert narrowed(project, one(**changed), one()) == NONE  # 広げた変更
+    assert narrowed(project, one(), one()) == NONE
+
+
+def test_inputs_written_for_the_first_time(project):
+    assert narrowed(project, one(inputs=None), one()) == ["tests: 入力の範囲を書いた: code、docs"]
+    assert narrowed(project, one(), one(inputs=None)) == NONE
+
+
+def test_without_the_check_everything_was_counted(project):
+    """設定も検査も無かったときは、省いた検査と同じに比べる。"""
+    ranges, checks = one(inputs=["code"], verdicts=[0, 1, 2])
+    expected = ["tests: 入力の範囲を書いた: code", "tests: verdicts を増やした: 2"]
+    assert narrowed(project, None, (ranges, checks)) == expected
+    assert narrowed(project, ({}, {}), (ranges, checks)) == expected
+    assert narrowed(project, ({}, {"other": {"command": ["tool"]}}), (ranges, checks)) == expected
+    assert narrowed(project, (ranges, checks), None) == NONE  # 消した検査は、もう名前で走らない
+    assert narrowed(project, None, ({}, {"tests": {"command": ["tool"]}})) == NONE
+
+
+def test_the_settings_implied_for_kiro_quality_are_compared(project):
+    """設定に書かなくても効いている物を、書いて減らした。"""
+    quality = {"command": ["kiro-quality", "check"]}
+    after = {**quality, "commits": ["--base"], "no_verdict": ["x"]}
+    commits, no_verdict = narrowed(project, ({}, {"q": quality}), ({}, {"q": after}))
+    assert commits == "q: commits を減らした: --head=HEAD"
+    assert no_verdict.startswith("q: no_verdict を減らした: ")
+    assert narrowed(project, ({}, {"q": after}), ({}, {"q": quality})) == [
+        "q: no_verdict を減らした: x"
+    ]
+
+
+def test_every_check_is_compared_with_the_work_tree(project):
+    ranges, checks = one()
+    project.settings({"inputs": ranges, "checks": {"b": FULL, "a": FULL}})
+    project.git.commit("old")
+    changed = {**FULL, "always": False}
+    project.settings({"inputs": ranges, "checks": {"a": changed, "b": changed}})
+    assert lines(project, "narrowed", "--base", "old") == [
+        "a: always を外した",
+        "b: always を外した",
+    ]
+
+
+def test_narrowed_from_a_folder_below_the_top(project):
+    project.cwd = project.root / "src"
+    assert narrowed(project, one(), one(always=False)) == ["tests: always を外した"]
+
+
+def test_narrowed_that_cannot_compare(project):
+    assert refused(project, "narrowed") == (
+        "引数の誤り: the following arguments are required: --base"
+    )
+    assert refused(project, "narrowed", "--base", "ない") == "コミット「ない」がありません"
+    project.settings("version: 2")
+    project.git.commit("old")
+    project.check()
+    assert refused(project, "narrowed", "--base", "old") == (
+        f"コミット「old」の {SETTINGS}: version は、1 を書いてください"
+    )
+    project.git.commit("good")
+    project.settings("version: 2")
+    assert refused(project, "narrowed", "--base", "good") == (
+        f"{SETTINGS}: version は、1 を書いてください"
+    )
+    files.write_atomic(project.root / SETTINGS, b"\xff")
+    project.git.commit("old")
+    project.check()
+    assert refused(project, "narrowed", "--base", "old") == (
+        f"コミット「old」の {SETTINGS}: 読めません(UnicodeDecodeError)"
+    )
+    project.git.repository = False
+    assert refused(project, "narrowed", "--base", "old") == "git のリポジトリではありません"

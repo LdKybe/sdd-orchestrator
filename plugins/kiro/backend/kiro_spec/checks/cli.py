@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import NoReturn
 
 from kiro_spec import files
-from kiro_spec.checks import inputs, process, runner, store
+from kiro_spec.checks import inputs, process, runner, settings, store
 from kiro_spec.checks.process import say
 from kiro_spec.checks.rules import digest, timestamp
 from kiro_spec.checks.runner import CannotRun, Deps, Outcome, Request
@@ -90,6 +90,9 @@ def _parser() -> argparse.ArgumentParser:
     listed = commands.add_parser("list", **_STRICT)
     listed.set_defaults(act=_list)
     listed.add_argument("--spec", required=True)
+    narrowed = commands.add_parser("narrowed", **_STRICT)
+    narrowed.set_defaults(act=_narrowed)
+    narrowed.add_argument("--base", required=True)
     prune = commands.add_parser("prune", **_STRICT)
     prune.set_defaults(act=_prune)
     prune.add_argument("--days", type=_days, default=30)
@@ -166,12 +169,17 @@ def _list(args: argparse.Namespace, _: Sequence[str], deps: Deps, here: Path) ->
     return 0
 
 
+def _root(deps: Deps, here: Path) -> Path:
+    """作業フォルダの最上位。"""
+    try:
+        return inputs.top(deps.git, here)
+    except inputs.Unreadable as error:
+        raise CannotRun(str(error)) from error
+
+
 def _records(deps: Deps, here: Path) -> Store:
     """作業フォルダの、記録の置き場。"""
-    try:
-        return Store(inputs.shared_folder(deps.git, here), deps.clock.now)
-    except inputs.Unreadable as error:
-        raise CannotRun("git のリポジトリではありません") from error
+    return Store(inputs.shared_folder(deps.git, _root(deps, here)), deps.clock.now)
 
 
 def _sum(launches: Sequence[Launch]) -> str:
@@ -187,6 +195,31 @@ def _kept(one: Launch) -> Sequence[str]:
     if one.record is None:
         return ["記録なし"]
     return [f"記録 {one.record}", *([] if one.usable else ["次は使わない"])]
+
+
+# --- narrowed ----------
+
+
+def _narrowed(args: argparse.Namespace, _: Sequence[str], deps: Deps, here: Path) -> int:
+    """コミットのときの設定から、記録の結果で済ませる条件を緩めた変更。"""
+    root = _root(deps, here)
+    try:
+        before = _settings_at(deps, root, args.base)
+    except inputs.Unreadable as error:
+        raise CannotRun(str(error)) from error
+    except BadSettings as error:
+        raise CannotRun(f"コミット「{args.base}」の {error}") from error
+    found = settings.narrowings(before, settings.read(root))
+    for line in found or ["狭めた変更はありません"]:
+        process.show(line)
+    return 0
+
+
+def _settings_at(deps: Deps, root: Path, revision: str) -> settings.Settings:
+    """コミットの中の設定。ファイルが無ければ、空の設定。"""
+    sha = inputs.resolve(deps.git, root, revision)
+    code, written = deps.git(root, ["show", f"{sha}:{settings.RELATIVE}"])
+    return settings.Settings() if code != 0 else settings.parse(written)
 
 
 # --- prune ----------

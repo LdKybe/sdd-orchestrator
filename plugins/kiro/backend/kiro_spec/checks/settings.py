@@ -5,6 +5,7 @@
 """
 
 import re
+import shlex
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cache
@@ -12,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from kiro_spec import files, qa_yaml
+from kiro_spec.checks import rules
 from kiro_spec.yaml_packages import PackagesUnavailable
 
 RELATIVE = ".kiro/settings/checks.yaml"
@@ -93,15 +95,22 @@ def read(root: Path) -> Settings:
     try:
         if files.kind(path) == "missing":
             return Settings()
-        return parse(files.read_text(path))
-    except (OSError, UnicodeDecodeError) as error:
-        raise BadSettings(f"読めません({type(error).__name__})") from error
+        data = files.read_bytes(path)
+    except OSError as error:
+        raise _unreadable(error) from error
+    return parse(data)
 
 
-def parse(text: str) -> Settings:
+def _unreadable(error: Exception) -> BadSettings:
+    return BadSettings(f"読めません({type(error).__name__})")
+
+
+def parse(written: bytes) -> Settings:
     """設定の中身。誤りがあれば BadSettings。"""
     try:
-        data = qa_yaml.load(text)
+        data = qa_yaml.load(written.decode())
+    except UnicodeDecodeError as error:
+        raise _unreadable(error) from error
     except qa_yaml.YamlProblem as problem:
         raise BadSettings(f"YAML として読めません: {problem.message}") from problem
     except PackagesUnavailable as error:
@@ -113,6 +122,80 @@ def parse(text: str) -> Settings:
             if wanted not in settings.ranges:
                 raise BadSettings(f"checks.{name}.inputs の範囲「{wanted}」が、inputs にありません")
     return settings
+
+
+# --- 狭めた変更 ----------
+
+
+def narrowings(old: Settings, new: Settings) -> list[str]:
+    """記録の結果で済ませる条件を緩める変更。検査ごとに、`<検査>: <変更>` の形で並べる。
+
+    前の設定に無い検査は、名前の無い検査と同じに、全部のファイルを数えていたとみなす。
+    """
+    found = []
+    for name, after in new.checks.items():
+        before = old.checks.get(name, Check(after.command))
+        changes = [
+            *_narrowed_inputs(old.ranges, new.ranges, before.inputs, after.inputs),
+            *_loosened(before, after),
+        ]
+        found += [f"{name}: {change}" for change in changes]
+    return found
+
+
+def _narrowed_inputs(
+    old: Mapping[str, Range],
+    new: Mapping[str, Range],
+    before: Sequence[str] | None,
+    after: Sequence[str] | None,
+) -> list[str]:
+    if after is None:
+        return []
+    if before is None:
+        return [f"入力の範囲を書いた: {'、'.join(after)}"]
+    found = []
+    for name in before:
+        if name not in after:
+            found.append(f"範囲「{name}」を外した")
+            continue
+        range_ = f"範囲「{name}」の"
+        found += _less(f"{range_}含める物を減らした", old[name].include, new[name].include)
+        found += _less(f"{range_}除く物を増やした", new[name].exclude, old[name].exclude)
+    return found
+
+
+def _loosened(old: Check, new: Check) -> list[str]:
+    """範囲のほかの条件。"""
+    return [
+        *(["always を外した"] if old.always and not new.always else []),
+        *_less("versions を減らした", _joined(old.versions), _joined(new.versions)),
+        *_less("commits を減らした", _commits(old), _commits(new)),
+        *_less("makes を減らした", old.makes, new.makes),
+        *_less("no_verdict を減らした", _no_verdict(old), _no_verdict(new)),
+        *_less("verdicts を増やした", _joined_codes(new), _joined_codes(old)),
+    ]
+
+
+def _less(title: str, more: Sequence[str], less: Sequence[str]) -> list[str]:
+    """more にあって less に無い物があれば、その 1 行。"""
+    gone = [one for one in more if one not in less]
+    return [f"{title}: {'、'.join(gone)}"] if gone else []
+
+
+def _joined(commands: Sequence[Sequence[str]]) -> list[str]:
+    return [shlex.join(command) for command in commands]
+
+
+def _joined_codes(check: Check) -> list[str]:
+    return [str(code) for code in check.verdicts]
+
+
+def _commits(check: Check) -> Sequence[str]:
+    return rules.commit_options(check.command, check.commits)
+
+
+def _no_verdict(check: Check) -> Sequence[str]:
+    return rules.no_verdict(check.command, check.no_verdict)
 
 
 # --- 値の検査。どれも (値, 場所) を受けて値を返し、誤りがあれば BadSettings ----------

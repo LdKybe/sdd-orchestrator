@@ -38,6 +38,7 @@ version: 1
 inputs:
   code: {include: ['src/**']}
 """
+CHECK = "{command: [a], inputs: [code]}"
 
 
 class Repo:
@@ -545,6 +546,19 @@ def test_the_entry_point_uses_the_real_parts(repo, capfdbinary):
     os.chdir("../other")
     assert cli.main(words) == 0
     assert len(list(turns.parent.iterdir())) == 2
+
+
+def test_settings_of_a_commit_are_compared(repo, capfd):
+    empty = repo.git(
+        "commit-tree", "-m", "空", repo.git("hash-object", "-t", "tree", "-w", os.devnull)
+    )
+    repo.write("src/a.py", "b")
+    assert cli.main(["narrowed", "--base", "HEAD"]) == 0
+    assert capfd.readouterr().out == "狭めた変更はありません\n"
+    repo.write(".kiro/settings/checks.yaml", f"{SETTINGS}checks: {{a: {CHECK}}}\n")
+    for base in ("HEAD", empty):
+        assert cli.main(["narrowed", "--base", base]) == 0
+        assert capfd.readouterr().out == "a: 入力の範囲を書いた: code\n"
 
 
 def test_the_entry_point_works_outside_a_repository(tmp_path, monkeypatch, capfdbinary):

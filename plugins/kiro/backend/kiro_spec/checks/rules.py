@@ -49,6 +49,20 @@ def is_quality(command: Sequence[str]) -> bool:
     return any(PurePosixPath(word).name == QUALITY for word in command)
 
 
+def commit_options(command: Sequence[str], written: Sequence[str] | None) -> Sequence[str]:
+    """コミットを渡すオプション。設定に書いていなければ(None)、kiro-quality の物。"""
+    if written is not None:
+        return written
+    return QUALITY_COMMITS if is_quality(command) else ()
+
+
+def no_verdict(command: Sequence[str], written: Sequence[str] | None) -> Sequence[str]:
+    """合否の判定まで進んでいないことを示す行。設定に書いていなければ(None)、kiro-quality の物。"""
+    if written is not None:
+        return written
+    return QUALITY_NO_VERDICT if is_quality(command) else ()
+
+
 def judged(code: int, output: bytes, verdicts: Sequence[int], no_verdict: Sequence[str]) -> bool:
     """終了コードと出力の両方で決める。"""
     lines = output.decode(errors="replace").splitlines()
@@ -73,12 +87,11 @@ def read_commits(command: Sequence[str], written: Sequence[str] | None) -> Commi
 
     written は、設定に書いた、コミットを渡すオプション。書いていなければ None。
     """
-    if written is not None:
-        return _split(command, written)
-    for word in command:
-        if QUALITY in word and PurePosixPath(word).name != QUALITY:
-            return _unseen(word)
-    return _split(command, QUALITY_COMMITS if is_quality(command) else ())
+    if written is None:
+        for word in command:
+            if QUALITY in word and PurePosixPath(word).name != QUALITY:
+                return _unseen(word)
+    return _split(command, commit_options(command, written))
 
 
 def _unseen(word: str) -> Unknown:
