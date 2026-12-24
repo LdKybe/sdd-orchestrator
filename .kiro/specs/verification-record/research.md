@@ -166,13 +166,57 @@
   - **quality-check-speed のモデルとの関係**: quality-check-speed は、計測ごと・関数ごとの規則を、別のモデルにする。「入力が同じ」の定義は、このスペックのモデルが持ち、向こうが使う。
 - **Implications**: 設計では、モデルを先に書いてから、設計の文書を書く。
 
+### 設計のための調査
+
+- **Context**: 要件が承認されたあと、いまのコードに足す形を決めるために調べた(2026-12-24)。
+- **Discovery Scope**: 既存の仕組みへの追加なので、軽い調査(light)。外の製品とのつなぎは無い。
+- **Sources Consulted**: `plugins/kiro/libexec/run-python`、`plugins/kiro/bin/kiro-quality`、`plugins/kiro/backend/kiro_spec/` の `files.py`(`main` の物)・`quality/`・`behavior_check.py`、`plugins/kiro/backend/tests/`、`scripts/host`、`.kiro/settings/quality.yaml`、`lean/Models/BehaviorKeep/`、quality-check-speed の承認済みの要件(ブランチ `agent/quality-check-speed` の `76c329f`)、real-time-test-removal の設計(`d06d093`)、quality-settings-screen の引き継ぎの差分(web の `a20ca95f`)
+- **Findings**:
+  - `files.py` には、待っている間に関数を呼べるロック(`lock_polling`)が `main` で足されている。共有のロックは無い。テストの、メモリの中の実装は web の側にあるので、`files` に操作を足すと web の変更も要る。
+  - `kiro-quality` は、パスの書き方を自分で正規表現に直している(`quality/runner.py`)。`checks.yaml` も同じ意味にする。
+  - `kiro-quality` の結果は、`--base` と `--head` のコミットの差分、作業フォルダ、`quality.yaml` の前の版で決まる。どれも、コミットの中身と作業フォルダの中身に含まれる。
+  - 最終の検証の品質検査の `--base` は、main を取り込むたびに変わる(`rules/quality-gate.md`)。SHA を鍵に入れると、取り込んだ物が書類だけでも、やり直しになる。
+  - エージェントの Bash の環境変数には、会話の役の名前(`CLAUDE_CODE_AGENT`)があるが、サブエージェントも同じ値を引き継ぐので、役の見分けには使えない。
+  - sdd の作業フォルダの、git の管理に入るファイルは約 570 個で、全部の SHA-256 は 0.05 秒で計算できた。
+  - sdd の検査が読む物: サーバーのテストは `plugins/`・`.claude-plugin/`・`lean/`・`.host/`。画面のテストは `plugins/kiro/frontend/`・`plugins/kiro/plugin.json`・`scripts/vitest.config.ts`・`.host/`。`lean/tests` は `plugins/kiro/lean-tools/`。`scripts/tests` は `scripts/host`。ほかに読む物が無いかは、実装で、範囲の外を消した写しで確かめる。
+- **Implications**: 新しいパッケージは要らない。共有のロックは使わず、起動ごとのロックのファイルで表す。
+
+### 設計での統合
+
+- **まとめた物**: 記録と、quality-check-speed の計測の結果は、どちらも「鍵に結び付けた値」である。置き場と鍵の作り方を `parts` にまとめ、中身の形だけを使う側に任せる。`--fresh` と `always` は、同じ「必ず走らせる」として扱う。
+- **作るか、使うか**: Turborepo や Bazel のような道具は使わない。検査のコマンドを道具の書き方に移す必要があり、役と時刻を残せない。Python の標準ライブラリと git で足りる。
+- **省いた物**: 記録の署名、保存のたびの自動の片付け、環境変数を数える専用の設定、古い形の記録の読み替え。どれも、いまの要件に要らない。
+
+### Lean の条件と、要件との照らし合わせ
+
+モデル `lean/Models/VerificationRecord`。条件 12 個を全部証明した。弱めた条件は無い。`lean/check` は終了コード 0(2026-12-24)。条件ごとに、受け持つ要件の文と読み比べた。
+
+| 条件 | 要件 | 結果 |
+|---|---|---|
+| `reuse_same_inputs` | 2.1、5.2 | 合う。コマンド、入力、版が全部同じ記録だけが返る。読むコミットの中身(3.3)も鍵に入る |
+| `reuse_every_counted_file` | 1.3、2.1、3.1 | 合う。範囲に入るファイルの、増えた物・消えた物・変わった物の全部を見る |
+| `unscoped_counts_every_file` | 3.2 | 合う。「リポジトリの全部のファイル」から、git が無視するファイルを除くことは、モデルの外の決めごとで、設計書に書いた |
+| `reuse_judged` | 2.3 | 合う。読めない記録と形の違う記録は、モデルに渡す前に除く(仮定に書いた) |
+| `reuse_keeps_made` | 6.7 | 合う。`makes` を書いていないビルドは、スキルの決まりが受け持つ |
+| `forced_runs` | 2.4、2.5、4.3 | 合う |
+| `waits_iff_same_running` | 4.1、4.2 | 合う。「待って、その結果を返す」は、待ったあとにもう一度 `start` で決めることと、`finished_is_reused` で表れる |
+| `finished_is_reused` | 1.1、2.1、2.2 | 合う。終了コードが 0 でも 1 でも成り立つ |
+| `changed_while_running_leaves_nothing` | 1.4 | 合う |
+| `reuse_has_real_run` | 2.1、2.3、5.2 | 合う。定義の言い直しではなく、起きたことのどんな並びでも成り立つ |
+| `outside_scope_is_ignored` | 6.5、10.3 | 合う。書類が範囲に入らないこと(10.3)は、設定の確かめで見る |
+| `narrowing_is_reported` | 3.4 | 合う。範囲の書き方の変更だけを扱う。`always` などを外した変更は、ふつうのテストで確かめる |
+
 ## Architecture Pattern Evaluation
 
-設計(`/kiro:spec-design`)で書く。
+| Option | Description | Strengths | Risks / Limitations | Notes |
+|--------|-------------|-----------|---------------------|-------|
+| 検査を包むコマンド(`kiro-check`) | 検査のコマンドを受け取って走らせる | どの検査にも効く。検査を変えない | 役が使い忘れると、記録が残らない | 採る。スキルの決まりで使わせる |
+| 検査のコマンドごとに、使い回しを足す | `kiro-quality` や `scripts/host` の中に入れる | 使い忘れが無い | プロジェクトの検査(pytest など)には足せない。検査の動きが変わる(4.4 に反する) | 採らない |
+| Claude Code のフックで、検査のコマンドを横取りする | 書かれたコマンドを見て置き換える | 決まりを覚えなくてよい | コマンドの文からは、検査かどうかを決めきれない。直接走らせたときの動きが変わる | 採らない |
 
 ## Design Decisions
 
-設計(`/kiro:spec-design`)で書く。
+決めたことと理由は `design.md` の「Design Decisions」にある。ここには写さない。変更の大きさは、`standard` から `large` に上げた(理由も同じ所にある)。
 
 ## Risks & Mitigations
 - 入力の範囲を狭く書きすぎると、古い結果を使う。書かないときは全部を入力に数え、狭める変更は報告に載せる。
