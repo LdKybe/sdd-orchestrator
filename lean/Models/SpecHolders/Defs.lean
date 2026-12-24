@@ -3,8 +3,8 @@
 
 スペックごとに、進めている会話を 1 つ記録し、会話がスペックを書いたときに引き継ぐかを決め、
 スペック一覧の行(分割したスペックを外し、進めている会話が終了していないスペックを作業中にする)を決める規則と、
-仕事の記録の担当を、この記録に一度だけ移す規則。実装は `app/plugins/kiro/backend/kiro_spec/holders.py`(規則)と、
-それを呼ぶ `app/plugins/kiro/backend/spec_holders.py`(記録の読み書き)、`owner_migration.py`(担当の移し替え)。
+仕事の記録の担当を、この記録に一度だけ移す規則。実装は `plugins/kiro/backend/kiro_spec/holders.py`(規則)と、
+それを呼ぶ `plugins/kiro/backend/spec_holders.py`(記録の読み書き)、`owner_migration.py`(担当の移し替え)。
 
 モデルの仮定(モデルの外に置いたこと)は `README.md` の「仮定」の節に書く。
 -/

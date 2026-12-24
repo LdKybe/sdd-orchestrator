@@ -22,12 +22,12 @@ Web チャットのプロジェクトの設定の画面に、kiro のプラグ�
 
 | 置き場 | 受け持つこと |
 |---|---|
-| `app/plugins/kiro/frontend/components/impl-flow-settings.tsx`、`slots/impl-flow-section.tsx` | 実装の進め方の欄と、開くたびに今の値を読むスロット |
-| `app/plugins/kiro/frontend/components/lean-settings.tsx`、`slots/lean-section.tsx` | Lean による証明の欄と、そのスロット |
-| `app/plugins/kiro/frontend/api.ts` | `fetchImplFlow`・`saveImplFlow`、`fetchLeanSetting`・`saveLeanSetting` |
-| `app/plugins/kiro/plugin.json` | `project-settings.sections` に `impl-flow`、そのすぐ後ろに `lean` |
-| `app/plugins/kiro/backend/routes.py` | 欄の API(薄い層) |
-| `app/plugins/kiro/backend/kiro_spec/impl_flow.py`、`lean_setting.py` | 設定のファイルの読み・検査・書き |
+| `plugins/kiro/frontend/components/impl-flow-settings.tsx`、`slots/impl-flow-section.tsx` | 実装の進め方の欄と、開くたびに今の値を読むスロット |
+| `plugins/kiro/frontend/components/lean-settings.tsx`、`slots/lean-section.tsx` | Lean による証明の欄と、そのスロット |
+| `plugins/kiro/frontend/api.ts` | `fetchImplFlow`・`saveImplFlow`、`fetchLeanSetting`・`saveLeanSetting` |
+| `plugins/kiro/plugin.json` | `project-settings.sections` に `impl-flow`、そのすぐ後ろに `lean` |
+| `plugins/kiro/backend/routes.py` | 欄の API(薄い層) |
+| `plugins/kiro/backend/kiro_spec/impl_flow.py`、`lean_setting.py` | 設定のファイルの読み・検査・書き |
 
 依存の向きは、欄 → `api.ts` → API → 読み書きの部品 → `files.py`・`qa_yaml.py`。`lean_setting.py` と `impl_flow.py` は本体の `app/` を読み込まない。
 

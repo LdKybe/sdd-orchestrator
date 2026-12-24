@@ -1,6 +1,6 @@
 # ミューテーションテストの範囲のモデル
 
-品質の確かめ(`kiro-quality check`)のミューテーションテストで、範囲が「差分」のときに、差分の足した行と消した所から、書き換えて試す関数の集まり(範囲)を決める規則と、範囲の書き換えの結果を数える規則を Lean で書き、守るべき条件を証明したもの。実装は `app/plugins/kiro/backend/kiro_spec/quality/scope.py`。実装との一致は、差分テスト(`app/plugins/kiro/backend/tests/test_kiro_mutation_scope_lean.py`)で確かめる。
+品質の確かめ(`kiro-quality check`)のミューテーションテストで、範囲が「差分」のときに、差分の足した行と消した所から、書き換えて試す関数の集まり(範囲)を決める規則と、範囲の書き換えの結果を数える規則を Lean で書き、守るべき条件を証明したもの。実装は `plugins/kiro/backend/kiro_spec/quality/scope.py`。実装との一致は、差分テスト(`plugins/kiro/backend/tests/test_kiro_mutation_scope_lean.py`)で確かめる。
 
 | ファイル | 中身 |
 |---|---|

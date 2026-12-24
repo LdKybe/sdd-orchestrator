@@ -4,7 +4,7 @@ import Models.QaAnswer.Defs
 /-!
 # QA の回答の保存のモデル: テストから呼ぶ入口
 
-`app/backend/tests/test_qa_lean.py` が、実装と同じ入力をこの実行ファイル(`qa_answer_oracle`)に送り、
+`plugins/kiro/backend/tests/test_kiro_qa_lean.py` が、実装と同じ入力をこの実行ファイル(`qa_answer_oracle`)に送り、
 返事を実装の結果と比べる。やり取りの形は `OracleLib.lean` の説明のとおり。
 
 ## 操作

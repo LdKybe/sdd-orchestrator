@@ -2,7 +2,7 @@
 
 kiro のプラグインのフックが、道具の 1 回の呼び出しを通すか断るかを決める規則を Lean で書き、守るべき条件を証明したもの。呼んだ側(統括者の会話、ふつうの会話、役のエージェント、役でないサブエージェント)と、道具の種類と、書き換える場所から、判定が決まる。
 
-実装は `app/plugins/kiro/backend/kiro_spec/guard.py`。実装との一致は差分テスト(`app/plugins/kiro/backend/tests/test_kiro_guard_lean.py`)で確かめる。
+実装は `plugins/kiro/backend/kiro_spec/guard.py`。実装との一致は差分テスト(`plugins/kiro/backend/tests/test_kiro_guard_lean.py`)で確かめる。
 
 | ファイル | 中身 |
 |---|---|

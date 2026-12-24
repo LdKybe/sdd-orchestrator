@@ -15,12 +15,21 @@ if str(_BACKEND) not in sys.path:
 
 import pytest  # noqa: E402
 from kiro_places import PLUGIN, REPO  # noqa: E402
+from kiro_spec import files  # noqa: E402
+from yaml_environment import MemoryLocks  # noqa: E402
 
 from tests.conftest import use_plugin_files  # noqa: E402
 
 # kiro_spec のファイル I/O の口を、本体の app.files と一緒に差し替える。読んでよいのは、kiro の
 # フォルダと、kiro を配る一覧(marketplace.json)のフォルダ
 use_plugin_files("kiro_spec.files", PLUGIN, REPO / ".claude-plugin")
+
+
+@pytest.fixture(autouse=True)
+def lock_polling(isolated_workspace):
+    """本体のインメモリの実装に無い口 lock_polling を加える(実装は、試験ごとに新しい)。"""
+    if not isinstance(files.FILES, files.OsFiles):
+        files.FILES.lock_polling = MemoryLocks()
 
 
 @pytest.fixture(autouse=True)

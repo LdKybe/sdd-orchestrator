@@ -4,7 +4,7 @@ import Models.BehaviorKeep.Defs
 /-!
 # 既存の動きを勝手に消さないための検査のモデル: テストから呼ぶ入口
 
-`app/plugins/kiro/backend/tests/test_kiro_behavior_lean.py` が、実装と同じ入力をこの実行ファイル
+`plugins/kiro/backend/tests/test_kiro_behavior_lean.py` が、実装と同じ入力をこの実行ファイル
 (`behavior_keep_oracle`)に送り、返事を実装の結果と比べる。やり取りの形は `OracleLib.lean` の説明のとおり。
 モデルは状態を持たない。
 

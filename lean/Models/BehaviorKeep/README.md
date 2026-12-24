@@ -1,6 +1,6 @@
 # 既存の動きを勝手に消さないための検査のモデル
 
-スペックを始める前にあった物と今ある物を比べ、無くなった物の 1 つずつに正しい行き先が書かれているかを確かめる規則を Lean で書き、守るべき条件を証明したもの。実装は `app/plugins/kiro/backend/kiro_spec/behavior.py`(`judge`)。実装との一致は、差分テスト(`app/plugins/kiro/backend/tests/test_kiro_behavior_lean.py`)で確かめる。
+スペックを始める前にあった物と今ある物を比べ、無くなった物の 1 つずつに正しい行き先が書かれているかを確かめる規則を Lean で書き、守るべき条件を証明したもの。実装は `plugins/kiro/backend/kiro_spec/behavior.py`(`judge`)。実装との一致は、差分テスト(`plugins/kiro/backend/tests/test_kiro_behavior_lean.py`)で確かめる。
 
 | ファイル | 中身 |
 |---|---|
