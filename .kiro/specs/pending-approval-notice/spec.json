@@ -1,9 +1,9 @@
 {
   "feature_name": "pending-approval-notice",
   "created_at": "2026-12-24T17:17:01Z",
-  "updated_at": "2026-12-24T17:21:57Z",
+  "updated_at": "2026-12-24T17:52:12Z",
   "language": "ja",
-  "phase": "requirements-generated",
+  "phase": "tasks-generated",
   "requirement_sources": true,
   "baseline": true,
   "baseline_start": "1c2599b2054611ea18e7a5432c23e4bfd11ea7bc",
@@ -19,13 +19,16 @@
       "approved": true
     },
     "design": {
-      "generated": false,
-      "approved": false
+      "generated": true,
+      "approved": true
     },
     "tasks": {
-      "generated": false,
-      "approved": false
+      "generated": true,
+      "approved": true
     }
   },
-  "ready_for_implementation": false
+  "ready_for_implementation": false,
+  "lean_models": [
+    "SpecAttention"
+  ]
 }
