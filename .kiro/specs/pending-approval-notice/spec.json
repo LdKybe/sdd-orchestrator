@@ -1,9 +1,9 @@
 {
   "feature_name": "pending-approval-notice",
   "created_at": "2026-12-24T17:17:01Z",
-  "updated_at": "2026-12-24T17:17:01Z",
+  "updated_at": "2026-12-24T17:18:10Z",
   "language": "ja",
-  "phase": "initialized",
+  "phase": "requirements-generated",
   "requirement_sources": true,
   "baseline": true,
   "baseline_start": "1c2599b2054611ea18e7a5432c23e4bfd11ea7bc",
@@ -15,7 +15,7 @@
   "lean_target_reason": "件数の数え方と、スペックの一覧の並べ方を式で書ける。条件の例: 件数が 0 になるのは、一覧に承認待ちも回答待ちも無いときに限る。並べ替えても、一覧のスペックは増えも減りもせず、承認待ちや回答待ちのスペックどうし、それ以外のスペックどうしでは、更新の新しい順が保たれる。",
   "approvals": {
     "requirements": {
-      "generated": false,
+      "generated": true,
       "approved": false
     },
     "design": {

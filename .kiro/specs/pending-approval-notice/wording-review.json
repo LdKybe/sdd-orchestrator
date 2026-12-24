@@ -77,6 +77,13 @@
       "round": 0,
       "settled": "sha256:96f619c180132b324ee60b8477c5ad2fae2479315bce93ec68f64a8cfa7336a4"
     },
+    "requirements.md": {
+      "by": "reviewer",
+      "findings": 1,
+      "reviewed": "sha256:a985d3e17c7b72ff3f89fb49078cd30e7ce6758d52486ed54a943da2eea45f52",
+      "round": 0,
+      "settled": "sha256:bab711960b7316a5370d3b133ff2b079bfcfadaeff996f974eb475ea3876d127"
+    },
     "research.md": {
       "by": "reviewer",
       "findings": 0,
