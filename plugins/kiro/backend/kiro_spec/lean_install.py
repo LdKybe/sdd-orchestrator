@@ -48,6 +48,12 @@ DOWNLOAD_SECONDS = 300
 SIZE: Final = "約 3.1 GB を使い、数分かかることがあります"
 TOOLCHAIN_SECONDS = 1800
 CHECK_SECONDS = 60
+# 1 回のインストールの、各段階の打ち切りの時間の合計
+FETCH_SECONDS = DOWNLOAD_SECONDS + CHECK_SECONDS  # 取得と、ハッシュの確かめ
+LEAN_SECONDS = FETCH_SECONDS + 2 * CHECK_SECONDS + TOOLCHAIN_SECONDS + CHECK_SECONDS
+BWRAP_SECONDS = FETCH_SECONDS + 2 * CHECK_SECONDS
+# ほかのインストールを待つ上限。同じロックで、Lean と bubblewrap を続けてインストールすることがある
+WAIT_SECONDS = LEAN_SECONDS + BWRAP_SECONDS
 
 
 class InstallError(Exception):
@@ -63,7 +69,7 @@ def ensure(toolchain: str, *, run: Run = run_to_end) -> dict[str, str]:
     places = [str(elan / "bin")]
     if not _on_path("bwrap"):
         try:
-            places.append(str(_install("bubblewrap", run, _bubblewrap)))
+            places.append(str(_find_bwrap() or _install("bubblewrap", run, _bubblewrap)))
         except InstallError as error:
             print(f"kiro-lean: 警告: {error}", file=sys.stderr)
     return {"PATH": os.pathsep.join([*places, *_search_path()]), "ELAN_HOME": str(elan)}
@@ -83,7 +89,7 @@ def _install(name: str, run: Run, install: Callable[[Run], Path]) -> Path:
     try:
         # フォルダにするのは、同時に作っても、同じ物をロックできるようにするため
         files.make_dir(lock)
-        with install_lock(lock, run) as locked_run:
+        with install_lock(lock, run, name=name, limit=WAIT_SECONDS) as locked_run:
             return install(locked_run)
     except (OSError, CommandFailed) as error:
         raise InstallError(f"{name} をインストールできませんでした: {error}") from error
@@ -157,11 +163,22 @@ def _stage_lean(stage: Path, toolchain: str, version: str, run: Run) -> None:
 # --- bubblewrap -------------------------------------------------------------------------------
 
 
+def _bwrap_dir() -> Path:
+    return tools_dir() / f"bwrap-{BWRAP_VERSION}"
+
+
+def _find_bwrap() -> Path | None:
+    """前にインストールした `bwrap` のフォルダ。無ければ None。"""
+    folder = _bwrap_dir()
+    return folder if files.is_file(folder / "bwrap") else None
+
+
 def _bubblewrap(run: Run) -> Path:
-    """`bwrap` のあるフォルダ。無ければ Debian のパッケージから取り出す。"""
-    folder = tools_dir() / f"bwrap-{BWRAP_VERSION}"
-    if files.is_file(folder / "bwrap"):
-        return folder
+    """`bwrap` を Debian のパッケージから取り出し、そのフォルダを返す。"""
+    found = _find_bwrap()  # 待っている間に、ほかのプロセスが入れたか
+    if found is not None:
+        return found
+    folder = _bwrap_dir()
     _check_platform("bubblewrap を OS のパッケージでインストールしてください")
     print(f"bubblewrap {BWRAP_VERSION} を {folder} にインストールします", file=sys.stderr)
     stage = folder.with_name(".bwrap.part")

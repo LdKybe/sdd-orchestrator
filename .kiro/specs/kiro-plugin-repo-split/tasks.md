@@ -158,7 +158,7 @@
   - _Boundary: yaml_packages, plugins/kiro/backend/routes.py_
   - _Interfaces: yaml_packages.ensure_
   - _Requirements: 7.1_
-  - _Reviewed: a373749_
+  - _Reviewed: 59bdcab_
 - [x] 3.2 (P) Lean を、無ければインストールする
   - 使える Lean を、決めた順番で探し、無ければプロジェクトが指定する版をインストールする。`install` はそこで終わり、`run` は、使える場所を `PATH` に加えてコマンドを走らせ、その終了コードを返す
   - 取得した elan のハッシュと、インストールした Lean の版を確かめる。違うとき、取得できないとき、対応していない環境のときは、インストールの途中でできたファイルを消して理由を示す
@@ -167,7 +167,7 @@
   - _Boundary: lean_install_
   - _Interfaces: lean_tools.main_
   - _Requirements: 7.1_
-  - _Reviewed: a373749_
+  - _Reviewed: 59bdcab_
 - [x] 3.3 bubblewrap を、無ければインストールする
   - `bwrap` が無ければ、決めた版の Debian のパッケージを取得し、ハッシュを確かめてから、中の `bwrap` だけを取り出す。`install` と `run` のどちらでも行う
   - インストールできないときは、警告を出して続ける。`lean/check` は「検査できなかった」になり、合格にはならない
@@ -175,7 +175,7 @@
   - _Boundary: lean_install_
   - _Interfaces: lean_tools.main_
   - _Requirements: 7.1_
-  - _Reviewed: a373749_
+  - _Reviewed: 59bdcab_
 - [x] 3.4 無ければインストールする動きに合わせて、検査と決まりを直す
   - モデルの検査のコマンドが、自分を `kiro-lean run` の中で走らせ直す。`kiro-lean` が無い環境では、今と同じ動きになる
   - 設計のスキル、Lean の決まり、道具の説明にある `lake` の呼び方を直し、初めはインストールに時間がかかることと、Lean の古い版の消し方を書く
@@ -294,3 +294,4 @@
 - 3 の点検: インストールの途中で `kiro-lean` だけが止められると、起動した `elan` などが残って書き続ける。`yaml_packages.install_lock` が、起動するコマンドにロックを引き継がせるので、次のインストールは、残った物が終わるまで待つ。そのために `files.lock` は、開いたファイルの番号を渡すようにした(web のインメモリの実装は渡さないので、テストでは `yaml_environment.hold_locks_as` を使う)。
 - 3 の点検: CRLF のファイルで、値に `"\r"` のエスケープがあると、誤りの場所が、その値でなく、ファイルの最初の改行を指す。kiro を移す前からある動きなので、変えずにテストで固定した。
 - 3.5: 前の版のテストは、リポジトリの複製の中で走る。`.host/` は git の管理に入らないので、`.kiro/settings/behavior.yaml` の `setup` で、複製ごとに `scripts/host setup` を走らせる(GitHub の PAT が要る。パッケージのキャッシュがあれば 1 分ほど)。
+- 1.18.4: ロックを待つテストは、`yaml_environment.py` の `Clock`(待たずに時刻だけを進める)と、`files.FILES.lock_polling.busy`(ほかのプロセスが持っているように見せる回数)を使う。web のインメモリの実装に無い口 `lock_polling` は、kiro の `conftest.py` が加える。

@@ -1,6 +1,6 @@
 # 正の要件への反映のモデル
 
-最終検証が終わったスペック(変更)の要件の差分(足す・書き換える・消す)を、機能ごとの正の要件に反映する規則を Lean で書き、守るべき条件を証明したもの。実装は `app/plugins/kiro/backend/kiro_spec/baseline.py`(`reflect`)。実装との一致は、差分テスト(`app/plugins/kiro/backend/tests/test_kiro_baseline_lean.py`)で確かめる。
+最終検証が終わったスペック(変更)の要件の差分(足す・書き換える・消す)を、機能ごとの正の要件に反映する規則を Lean で書き、守るべき条件を証明したもの。実装は `plugins/kiro/backend/kiro_spec/baseline.py`(`reflect`)。実装との一致は、差分テスト(`plugins/kiro/backend/tests/test_kiro_baseline_lean.py`)で確かめる。
 
 | ファイル | 中身 |
 |---|---|

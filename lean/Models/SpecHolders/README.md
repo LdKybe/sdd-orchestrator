@@ -1,6 +1,6 @@
 # スペックを進めている会話のモデル
 
-スペックごとに進めている会話を記録し、引き継ぎを決め、スペック一覧の行を決める規則と、仕事の記録の担当を一度だけ移す規則を Lean で書き、守るべき条件を証明したもの。実装は `app/plugins/kiro/backend/kiro_spec/holders.py` と、それを呼ぶ `app/plugins/kiro/backend/spec_holders.py`・`owner_migration.py`。 実装との一致は、差分テスト(`app/plugins/kiro/backend/tests/test_kiro_spec_holders_lean.py`)で確かめる。
+スペックごとに進めている会話を記録し、引き継ぎを決め、スペック一覧の行を決める規則と、仕事の記録の担当を一度だけ移す規則を Lean で書き、守るべき条件を証明したもの。実装は `plugins/kiro/backend/kiro_spec/holders.py` と、それを呼ぶ `plugins/kiro/backend/spec_holders.py`・`owner_migration.py`。 実装との一致は、差分テスト(`plugins/kiro/backend/tests/test_kiro_spec_holders_lean.py`)で確かめる。
 
 | ファイル | 中身 |
 |---|---|

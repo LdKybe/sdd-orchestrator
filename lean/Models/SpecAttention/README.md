@@ -2,7 +2,7 @@
 
 スペックが承認待ちか回答待ちかの判定、画面からの操作(要件の承認、修正の依頼、アーカイブとその取り消し)、QA の一覧の並び、端末への通知を出すかどうか、会話の QA のボタンが開く QA を決める規則を Lean で書き、守るべき条件を証明したもの。
 
-実装は `app/plugins/kiro/backend/kiro_spec/attention.py`。実装との一致は差分テスト(`app/plugins/kiro/backend/tests/test_kiro_attention_lean.py`)で確かめる。
+実装は `plugins/kiro/backend/kiro_spec/attention.py`。実装との一致は差分テスト(`plugins/kiro/backend/tests/test_kiro_attention_lean.py`)で確かめる。
 
 | ファイル | 中身 |
 |---|---|

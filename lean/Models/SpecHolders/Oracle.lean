@@ -4,7 +4,7 @@ import Models.SpecHolders.Defs
 /-!
 # スペックを進めている会話のモデル: テストから呼ぶ入口
 
-`app/plugins/kiro/backend/tests/test_kiro_spec_holders_lean.py` が、実装と同じ入力をこの実行ファイル(`spec_holders_oracle`)に送り、
+`plugins/kiro/backend/tests/test_kiro_spec_holders_lean.py` が、実装と同じ入力をこの実行ファイル(`spec_holders_oracle`)に送り、
 返事を実装の結果と比べる。やり取りの形は `OracleLib.lean` の説明のとおり。モデルは状態を持たない。
 
 ## 操作
