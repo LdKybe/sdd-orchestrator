@@ -14,9 +14,10 @@ from typing import NoReturn
 from kiro_spec import files
 from kiro_spec.checks import inputs, process, runner, store
 from kiro_spec.checks.process import say
-from kiro_spec.checks.rules import digest
+from kiro_spec.checks.rules import digest, timestamp
 from kiro_spec.checks.runner import CannotRun, Deps, Outcome, Request
 from kiro_spec.checks.settings import BadSettings
+from kiro_spec.checks.store import Launch, Store
 from kiro_spec.checks.turns import FileTurns, SystemClock
 from kiro_spec.qa_store import SPEC_NAME
 
@@ -61,7 +62,8 @@ def main(argv: Sequence[str] | None = None, deps: Deps | None = None) -> int:
     words = list(sys.argv[1:] if argv is None else argv)
     try:
         here = files.resolve(files.cwd())
-        return _run(_request(words), deps or SystemDeps(here), here)
+        args, rest = _read(words)
+        return args.act(args, rest, deps or SystemDeps(here), here)
     except _UsageError as error:
         return _refuse(f"引数の誤り: {error}")
     except (BadSettings, CannotRun) as error:
@@ -79,41 +81,102 @@ def _parser() -> argparse.ArgumentParser:
     parser = _Parser(**_PROGRAM, **_STRICT)
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", **_STRICT)
+    run.set_defaults(act=_run)
     run.add_argument("--role", required=True)
     run.add_argument("--spec")
     run.add_argument("--fresh", action="store_true")
     run.add_argument("check", nargs="?")
+    listed = commands.add_parser("list", **_STRICT)
+    listed.set_defaults(act=_list)
+    listed.add_argument("--spec", required=True)
     return parser
 
 
-def _request(words: list[str]) -> Request:
+def _read(words: Sequence[str]) -> tuple[argparse.Namespace, Sequence[str]]:
+    """サブコマンドの引数と、`--` に続けて書かれた物。"""
     end = words.index("--") if "--" in words else len(words)
     args = _parser().parse_args(words[:end])
-    rest = words[end + 1 :]
+    spec = getattr(args, "spec", None)
+    if spec is not None and not re.fullmatch(SPEC_NAME, spec):
+        raise _UsageError(f"スペックの名前が、決まった形ではありません: {spec}")
+    return args, words[end + 1 :]
+
+
+# --- run ----------
+
+
+def _request(args: argparse.Namespace, rest: Sequence[str]) -> Request:
     if args.check is None and not rest:
         raise _UsageError("検査の名前か、`--` に続けてコマンドを書いてください")
     if not args.role:
         raise _UsageError("役の名前が空です")
     if len(args.role.splitlines()) > 1:
         raise _UsageError("役の名前に、改行は使えません")
-    if args.spec is not None and not re.fullmatch(SPEC_NAME, args.spec):
-        raise _UsageError(f"スペックの名前が、決まった形ではありません: {args.spec}")
     return Request(args.role, args.spec, args.fresh, args.check, rest)
 
 
-def _run(request: Request, deps: Deps, here: Path) -> int:
-    done = runner.run(request, deps, here)
+def _run(args: argparse.Namespace, rest: Sequence[str], deps: Deps, here: Path) -> int:
+    done = runner.run(_request(args, rest), deps, here)
     if done.stderr and not done.stderr.endswith(b"\n"):  # 知らせを、行の始まりから出す
         process.emit(b"", b"\n")
-    how, role = (
-        ("走らせた", done.role) if done.ran else ("記録の結果", f"記録を作った役 {done.role}")
-    )
-    say(f"{how}({'、'.join([done.title, role, _facts(done), *done.remarks])})")
+    say(_notice(done.ran, done.title, done.role, done, done.remarks))
     return done.code
 
 
-def _facts(done: Outcome) -> str:
+def _notice(
+    ran: bool, title: str, role: str, facts: Outcome | Launch, remarks: Sequence[str]
+) -> str:
+    """検査 1 回の、知らせの文。role は、検査を走らせた役。"""
+    how, who = ("走らせた", role) if ran else ("記録の結果", f"記録を作った役 {role}")
+    return f"{how}({'、'.join([title, who, _facts(facts), *remarks])})"
+
+
+def _facts(done: Outcome | Launch) -> str:
     return f"{done.started_at}、{done.seconds:.0f} 秒、終了コード {done.code}"
+
+
+# --- list ----------
+
+
+def _list(args: argparse.Namespace, _: Sequence[str], deps: Deps, here: Path) -> int:
+    """スペックの検査の、回数と時間。"""
+    try:
+        launches = _records(deps, here).launches(args.spec)
+    except OSError as error:
+        raise CannotRun(f"起動の控えを読めません({type(error).__name__})") from error
+    if not launches:
+        process.show(f"スペック {args.spec} の起動の控えはありません")
+        return 0
+    for name in dict.fromkeys(one.check for one in launches):
+        process.show(f"{name}: {_sum([one for one in launches if one.check == name])}")
+    process.show(f"全体: {_sum(launches)}\n")
+    for one in launches:
+        notice = _notice(one.ran, one.check, one.by, one, _kept(one))
+        process.show(f"{timestamp(one.time)} {one.role}: {notice}")
+    return 0
+
+
+def _records(deps: Deps, here: Path) -> Store:
+    """作業フォルダの、記録の置き場。"""
+    try:
+        return Store(inputs.shared_folder(deps.git, here), deps.clock.now)
+    except inputs.Unreadable as error:
+        raise CannotRun("git のリポジトリではありません") from error
+
+
+def _sum(launches: Sequence[Launch]) -> str:
+    ran = [one.seconds for one in launches if one.ran]
+    saved = [one.seconds for one in launches if not one.ran]
+    return (
+        f"走らせた {len(ran)} 回({sum(ran):.0f} 秒)、"
+        f"記録で省いた {len(saved)} 回({sum(saved):.0f} 秒)"
+    )
+
+
+def _kept(one: Launch) -> Sequence[str]:
+    if one.record is None:
+        return ["記録なし"]
+    return [f"記録 {one.record}", *([] if one.usable else ["次は使わない"])]
 
 
 if __name__ == "__main__":

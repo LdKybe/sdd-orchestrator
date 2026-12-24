@@ -80,7 +80,17 @@ def emit(stdout: bytes, stderr: bytes) -> None:
 
 def say(text: str) -> None:
     """標準エラーに 1 行を出す。検査の出力と前後しないよう、すぐに流す。"""
-    _pass(sys.stderr, f"kiro-check: {text}\n".encode(errors="backslashreplace"))
+    _pass(sys.stderr, _line(f"kiro-check: {text}"))
+
+
+def show(text: str) -> None:
+    """標準出力に 1 行を出す。"""
+    _pass(sys.stdout, _line(text))
+
+
+def _line(text: str) -> bytes:
+    """UTF-8 にできない文字は、番号で書く。"""
+    return f"{text}\n".encode(errors="backslashreplace")
 
 
 def _pass(stream: TextIO, data: bytes) -> None:

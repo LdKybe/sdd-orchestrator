@@ -36,6 +36,37 @@ class Stored:
     data: Mapping[str, Any]
 
 
+@dataclass(frozen=True)
+class Launch:
+    """起動の控え 1 行。`by` は記録を作った役、`started_at` と `seconds` はその検査の物。"""
+
+    time: int
+    role: str
+    check: str
+    ran: bool
+    by: str
+    started_at: str
+    seconds: float
+    code: int
+    record: str | None
+    usable: bool
+
+
+# 控えの 1 行の、キーと値の型
+_LAUNCH: Mapping[str, tuple[type, ...]] = {
+    "time": (int,),
+    "role": (str,),
+    "check": (str,),
+    "ran": (bool,),
+    "by": (str,),
+    "started_at": (str,),
+    "seconds": (int, float),
+    "code": (int,),
+    "record": (str, type(None)),
+    "usable": (bool,),
+}
+
+
 class Store:
     """1 つのリポジトリの置き場。"""
 
@@ -74,11 +105,22 @@ class Store:
 
     def note(self, spec: str, launch: Mapping[str, Any]) -> None:
         """スペックの起動の控えに 1 行を足す。書けなければ OSError。"""
-        path = self._folder / "usage" / f"{spec}.jsonl"
+        path = self._usage(spec)
         with contextlib.suppress(FileExistsError):
             files.write_atomic(path, b"", mode=OWNER_ONLY, new=True)
-        line = json.dumps({"version": VERSION, **launch}, ensure_ascii=False)
+        line = json.dumps({"version": VERSION, **launch})
         files.append(path, f"{line}\n".encode())
+
+    def launches(self, spec: str) -> list[Launch]:
+        """スペックの起動の控え。始めた順。読めなければ OSError。"""
+        path = self._usage(spec)
+        if not files.exists(path):
+            return []
+        found = [_launch(line) for line in files.read_bytes(path).splitlines()]
+        return sorted((one for one in found if one is not None), key=lambda one: one.time)
+
+    def _usage(self, spec: str) -> Path:
+        return self._folder / "usage" / f"{spec}.jsonl"
 
     def _records(self, area: str, key: str) -> Path:
         if not _AREA.fullmatch(area):
@@ -91,6 +133,20 @@ class Store:
 def saved_at(number: str) -> int:
     """番号の、保存した時刻(ナノ秒)。"""
     return int(number[:20])
+
+
+def _launch(line: bytes) -> Launch | None:
+    """控えの 1 行。書きかけの行と、知らない形の行は None。"""
+    try:
+        written = json.loads(line)
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(written, dict) or written.get("version") != VERSION:
+        return None
+    values = {key: written.get(key) for key in _LAUNCH}
+    if not all(isinstance(value, _LAUNCH[key]) for key, value in values.items()):
+        return None
+    return Launch(**values)
 
 
 def _numbers(folder: Path) -> list[str]:
