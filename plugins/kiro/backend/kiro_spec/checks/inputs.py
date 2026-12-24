@@ -1,8 +1,25 @@
 """検査の入力: 作業フォルダとコミットの中身、版のコマンドの出力。"""
 
-from collections.abc import Mapping, Sequence
+import hashlib
+import os
+import subprocess
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Protocol
+
+from kiro_spec import files
+from kiro_spec.checks.settings import Range, hits
+
+# ファイル 1 つ: パス、種類、中身のハッシュ
+Entry = tuple[str, str, str]
+# コミットの一覧に出る、サブモジュールの種類
+_SUBMODULE = "160000"
+# 範囲を書いていない検査の入力
+EVERYTHING = Range("全部のファイル", ("**",))
+
+
+class Unreadable(Exception):
+    """入力の中身が分からない理由。"""
 
 
 class Git(Protocol):
@@ -21,4 +38,122 @@ class Probe(Protocol):
 
 def system_git(root: Path, args: Sequence[str]) -> tuple[int, bytes]:
     """本物の git。"""
-    return 97, b"SKELETON"
+    try:
+        done = subprocess.run(
+            ["git", *args],
+            cwd=root,
+            stdin=subprocess.DEVNULL,  # 検査に渡す標準入力を、git に読ませない
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return 127, b""
+    return done.returncode, done.stdout
+
+
+def _ask(git: Git, root: Path, *args: str) -> bytes:
+    code, output = git(root, args)
+    if code != 0:
+        raise Unreadable(f"git {args[0]} が失敗しました")
+    return output
+
+
+def _path(output: bytes) -> Path:
+    return Path(os.fsdecode(output.removesuffix(b"\n")))
+
+
+def top(git: Git, folder: Path) -> Path:
+    """folder のある作業フォルダの最上位。"""
+    code, output = git(folder, ["rev-parse", "--show-toplevel"])
+    if code != 0:
+        raise Unreadable("git のリポジトリではありません")
+    return _path(output)
+
+
+def shared_folder(git: Git, root: Path) -> Path:
+    """どの作業フォルダからも同じ、git の共有のフォルダ。"""
+    return _path(_ask(git, root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+
+
+def fingerprint(git: Git, root: Path, ranges: Sequence[Range], commits: Sequence[str]) -> object:
+    """範囲の中の、作業フォルダの中身と、コミットの中身。ハッシュにする前の値。"""
+    listed = _ask(git, root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    present = _present(root, _names(listed), ranges)
+    _refuse_empty(ranges, present)
+    inside = [path for path in present if _counted(ranges, path)]
+    return [
+        [_entry(root, path) for path in inside],
+        [_committed(git, root, ranges, revision) for revision in commits],
+    ]
+
+
+def _names(output: bytes) -> list[str]:
+    """NUL で区切った名前。重なりを除いて、パスの順。"""
+    return sorted({os.fsdecode(name) for name in output.split(b"\0") if name})
+
+
+def _counted(ranges: Iterable[Range], path: str) -> bool:
+    return any(one.holds(path) for one in ranges)
+
+
+def _refuse_repository(ranges: Iterable[Range], folder: str) -> None:
+    """範囲の中に入りうる別の git のリポジトリは、中身が分からない。"""
+    if any(one.reaches(f"{folder}/") for one in ranges):
+        raise Unreadable(f"入力の範囲の中に、別の git のリポジトリがあります: {folder}")
+
+
+def _present(root: Path, names: Sequence[str], ranges: Sequence[Range]) -> list[str]:
+    """作業フォルダにあるファイル。管理に残っていても、消えている物は入れない。"""
+    found = []
+    for name in names:
+        kind = files.kind(root / name)
+        if kind == "dir":  # git がフォルダとして出すのは、別のリポジトリだけ
+            _refuse_repository(ranges, name.removesuffix("/"))
+        elif kind != "missing":
+            found.append(name)
+    return found
+
+
+def _refuse_empty(ranges: Iterable[Range], present: Sequence[str]) -> None:
+    """書き間違いで何も数えない範囲を断る。"""
+    for one in ranges:
+        for glob in one.include:
+            if not any(hits(glob, path) for path in present):
+                raise Unreadable(f"入力の範囲「{one.name}」の {glob} に合うファイルがありません")
+        if not any(one.holds(path) for path in present):
+            raise Unreadable(f"入力の範囲「{one.name}」は、exclude で除くとファイルが残りません")
+
+
+def _entry(root: Path, name: str) -> Entry:
+    path = root / name
+    try:
+        if files.is_symlink(path):
+            kind, data = "link", os.fsencode(files.read_link(path))
+        else:
+            kind = "executable" if files.stat(path).mode & 0o100 else "file"
+            data = files.read_bytes(path)
+    except OSError as error:
+        raise Unreadable(f"{name} を読めません({type(error).__name__})") from error
+    return name, kind, hashlib.sha256(data).hexdigest()
+
+
+def resolve(git: Git, root: Path, revision: str) -> str:
+    """コミットの SHA。"""
+    code, output = git(root, ["rev-parse", "--verify", f"{revision}^{{commit}}"])
+    if code != 0:
+        raise Unreadable(f"コミット「{revision}」がありません")
+    return output.decode().strip()
+
+
+def _committed(git: Git, root: Path, ranges: Sequence[Range], revision: str) -> list[Entry]:
+    """コミットの、範囲の中のファイル。中身のハッシュは、git が持つ物を使う。"""
+    listed = _ask(git, root, "ls-tree", "-r", "-z", resolve(git, root, revision))
+    found: list[Entry] = []
+    for row in _names(listed):
+        about, _, path = row.partition("\t")
+        mode, _, sha = about.split(" ")
+        if mode == _SUBMODULE:
+            _refuse_repository(ranges, path)
+        elif _counted(ranges, path):
+            found.append((path, mode, sha))
+    return found

@@ -70,6 +70,7 @@ class Files(Protocol):
     def scan_dir(self, path: Path) -> list[tuple[Path, Kind]]: ...
     def make_dir(self, path: Path, *, exist_ok: bool = True) -> None: ...
     def make_symlink(self, link: Path, target: Path) -> None: ...
+    def read_link(self, link: Path) -> Path: ...
     def cwd(self) -> Path: ...
     def remove(self, path: Path) -> None: ...
     def remove_empty_dir(self, path: Path) -> None: ...
@@ -264,6 +265,9 @@ class OsFiles:
     def make_symlink(self, link: Path, target: Path) -> None:
         os.symlink(target, link)
 
+    def read_link(self, link: Path) -> Path:
+        return Path(os.readlink(link))
+
     def cwd(self) -> Path:
         return Path.cwd()
 
@@ -439,6 +443,11 @@ def make_dir(path: Path, *, exist_ok: bool = True) -> None:
 
 def make_symlink(link: Path, target: Path) -> None:
     FILES.make_symlink(_absolute(link), target)
+
+
+def read_link(link: Path) -> Path:
+    """シンボリックリンクに書かれている行き先(たどらない)。"""
+    return FILES.read_link(_absolute(link))
 
 
 def cwd() -> Path:

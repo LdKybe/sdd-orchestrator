@@ -1,0 +1,241 @@
+"""検査の設定(`.kiro/settings/checks.yaml`)を読み、検査する。書かない。
+
+品質の設定と違い、1 つでも誤りがあれば全体を使わない。`always` の書き間違いを見過ごすと、必ず
+走らせるはずの検査が、記録の結果で済んでしまうため。
+"""
+
+import re
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from functools import cache
+from pathlib import Path
+from typing import Any
+
+from kiro_spec import files, qa_yaml
+from kiro_spec.yaml_packages import PackagesUnavailable
+
+RELATIVE = ".kiro/settings/checks.yaml"
+VERSION = 1
+_WILD = re.compile(r"(\*\*/|\*\*|\*|\?)")
+_SPECIAL = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}
+_OPTION = re.compile(r"-[^=\s]+(=.+)?")
+
+
+class BadSettings(Exception):
+    """設定を使えない理由。"""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"{RELATIVE}: {reason}")
+
+
+@cache
+def _pattern(glob: str) -> re.Pattern[str]:
+    """パスのパターン。意味は quality.yaml と同じで、`*` と `?` は `/` を越えない。"""
+    body = "".join(_SPECIAL.get(part) or re.escape(part) for part in _WILD.split(glob))
+    return re.compile(body, re.DOTALL)
+
+
+def hits(glob: str, path: str) -> bool:
+    return _pattern(glob).fullmatch(path) is not None
+
+
+def _reaches(glob: str, folder: str) -> bool:
+    """パターンが、フォルダ(`/` で終わる)の中の物に合いうるか。迷うときは、合うとみなす。"""
+    fixed = _WILD.split(glob)[0]
+    return fixed.startswith(folder) or folder.startswith(fixed)
+
+
+@dataclass(frozen=True)
+class Range:
+    """名前を付けた入力の範囲。"""
+
+    name: str
+    include: Sequence[str]
+    exclude: Sequence[str] = ()
+
+    def holds(self, path: str) -> bool:
+        return any(hits(glob, path) for glob in self.include) and not self._drops(path)
+
+    def reaches(self, folder: str) -> bool:
+        """フォルダ(`/` で終わる)の中の物が、範囲に入りうるか。"""
+        dropped = any(glob.endswith("**") and hits(glob, folder) for glob in self.exclude)
+        return any(_reaches(glob, folder) for glob in self.include) and not dropped
+
+    def _drops(self, path: str) -> bool:
+        return any(hits(glob, path) for glob in self.exclude)
+
+
+@dataclass(frozen=True)
+class Check:
+    """検査 1 つの設定。省かれたキーは、既定の値。"""
+
+    command: Sequence[str]
+    cwd: str = "."
+    env: Mapping[str, str] = field(default_factory=dict)
+    inputs: Sequence[str] | None = None
+    versions: Sequence[Sequence[str]] = ()
+    commits: Sequence[str] | None = None
+    makes: Sequence[str] = ()
+    verdicts: Sequence[int] = (0, 1)
+    no_verdict: Sequence[str] | None = None
+    always: bool = False
+
+
+@dataclass(frozen=True)
+class Settings:
+    ranges: Mapping[str, Range] = field(default_factory=dict)
+    checks: Mapping[str, Check] = field(default_factory=dict)
+
+
+def read(root: Path) -> Settings:
+    """作業フォルダの、いまの設定。無ければ空の設定。誤りがあれば BadSettings。"""
+    try:
+        return parse(files.read_text(root / RELATIVE))
+    except FileNotFoundError:
+        return Settings()
+    except (OSError, UnicodeDecodeError) as error:
+        raise BadSettings(f"読めません({type(error).__name__})") from error
+
+
+def parse(text: str) -> Settings:
+    """設定の中身。誤りがあれば BadSettings。"""
+    try:
+        data = qa_yaml.load(text)
+    except qa_yaml.YamlProblem as problem:
+        raise BadSettings(f"YAML として読めません: {problem.message}") from problem
+    except PackagesUnavailable as error:
+        raise BadSettings(str(error)) from error
+    read = _fields(data, "", _TOP, ("version",))
+    settings = Settings(read.get("inputs", {}), read.get("checks", {}))
+    for name, check in settings.checks.items():
+        for wanted in check.inputs or ():
+            if wanted not in settings.ranges:
+                raise BadSettings(f"checks.{name}.inputs の範囲「{wanted}」が、inputs にありません")
+    return settings
+
+
+# --- 値の検査。どれも (値, 場所) を受けて値を返し、誤りがあれば BadSettings ----------
+
+_Reader = Callable[[Any, str], Any]
+
+
+def _fields(raw: Any, at: str, readers: Mapping[str, _Reader], required: Sequence[str]) -> Any:
+    """決まったキーだけを持つ「キー: 値」の並び。"""
+    _need(isinstance(raw, dict), f"{at} は、「キー: 値」の並びで書いてください")
+    place = f"{at}." if at else ""
+    for key in raw:
+        _need(key in readers, f"{f'{at} に、' if at else ''}知らないキーがあります: {key}")
+    for key in required:
+        _need(key in raw, f"{place}{key} がありません")
+    return {key: readers[key](value, f"{place}{key}") for key, value in raw.items()}
+
+
+def _need(holds: bool, reason: str) -> None:
+    if not holds:
+        raise BadSettings(reason)
+
+
+def _named(build: _Reader) -> _Reader:
+    """名前ごとの設定。"""
+
+    def read(raw: Any, at: str) -> Any:
+        _need(isinstance(raw, dict), f"{at} は、「キー: 値」の並びで書いてください")
+        for name in raw:
+            _need(name != "", f"{at} に、空の名前があります")
+        return {name: build(value, f"{at}.{name}") for name, value in raw.items()}
+
+    return read
+
+
+def _range(raw: Any, at: str) -> Range:
+    keys = _fields(raw, at, {"include": _texts, "exclude": _texts}, ("include",))
+    return Range(at.removeprefix("inputs."), **keys)
+
+
+def _check(raw: Any, at: str) -> Check:
+    return Check(**_fields(raw, at, _CHECK, ("command",)))
+
+
+def _version(raw: Any, at: str) -> int:
+    _need(type(raw) is int and raw == VERSION, f"{at} は、1 を書いてください")
+    return VERSION
+
+
+def _is_text(raw: Any) -> bool:
+    return isinstance(raw, str) and raw != ""
+
+
+def _text(raw: Any, at: str) -> str:
+    _need(_is_text(raw), f"{at} は、文字で書いてください")
+    return raw
+
+
+def _texts(raw: Any, at: str) -> Sequence[str]:
+    good = isinstance(raw, list) and raw and all(_is_text(one) for one in raw)
+    _need(good, f"{at} は、文字の並び(`[a, b]`)で、1 つ以上書いてください")
+    return tuple(raw)
+
+
+def _names(raw: Any, at: str) -> Sequence[str]:
+    names = _texts(raw, at)
+    for name in names:
+        _need(names.count(name) == 1, f"{at} に、同じ名前があります: {name}")
+    return names
+
+
+def _commands(raw: Any, at: str) -> Sequence[Sequence[str]]:
+    good = isinstance(raw, list) and raw
+    _need(good, f"{at} は、コマンドの並び(`[[a, b]]`)で書いてください")
+    return tuple(_texts(one, at) for one in raw)
+
+
+def _env(raw: Any, at: str) -> Mapping[str, str]:
+    good = isinstance(raw, dict) and all(isinstance(one, str) for one in (*raw, *raw.values()))
+    _need(good, f"{at} は、「名前: 文字」の並びで書いてください")
+    return dict(raw)
+
+
+def _options(raw: Any, at: str) -> Sequence[str]:
+    for option in _texts(raw, at):
+        good = _OPTION.fullmatch(option) is not None
+        _need(good, f"{at} は、`--名前` か `--名前=既定` で書いてください: {option}")
+    return tuple(raw)
+
+
+def _codes(raw: Any, at: str) -> Sequence[int]:
+    good = isinstance(raw, list) and raw and all(type(n) is int and 0 <= n <= 255 for n in raw)
+    _need(good, f"{at} は、0 から 255 の整数の並びで書いてください")
+    return tuple(raw)
+
+
+def _regexes(raw: Any, at: str) -> Sequence[str]:
+    for regex in _texts(raw, at):
+        try:
+            re.compile(regex)
+        except re.error as error:
+            raise BadSettings(f"{at} の正規表現が誤っています: {regex}") from error
+    return tuple(raw)
+
+
+def _flag(raw: Any, at: str) -> bool:
+    _need(isinstance(raw, bool), f"{at} は、true か false で書いてください")
+    return raw
+
+
+_CHECK: Mapping[str, _Reader] = {
+    "command": _texts,
+    "cwd": _text,
+    "env": _env,
+    "inputs": _names,
+    "versions": _commands,
+    "commits": _options,
+    "makes": _texts,
+    "verdicts": _codes,
+    "no_verdict": _regexes,
+    "always": _flag,
+}
+_TOP: Mapping[str, _Reader] = {
+    "version": _version,
+    "inputs": _named(_range),
+    "checks": _named(_check),
+}

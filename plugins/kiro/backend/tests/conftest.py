@@ -33,6 +33,14 @@ def lock_polling(isolated_workspace):
 
 
 @pytest.fixture(autouse=True)
+def read_link(isolated_workspace):
+    """本体のインメモリの実装に無い口 read_link を加える。"""
+    current = files.FILES
+    if not isinstance(current, files.OsFiles):
+        current.read_link = lambda link: current._find(link, follow_last=False)[1].target
+
+
+@pytest.fixture(autouse=True)
 def reset_notices(isolated_workspace):
     """試験の後に、通知の予定を読み込んだ直後と同じに戻す。"""
     yield

@@ -20,6 +20,7 @@ from typing import Any
 
 import pytest
 from kiro_spec import files
+from kiro_spec.checks import cli
 from kiro_spec.checks.process import Finished, Stopped, Unstartable
 
 START = 1_798_106_400  # 2026-12-24T10:00:00Z
@@ -317,8 +318,6 @@ class Project:
 
     def main(self, *argv: str) -> Done:
         """コマンドを 1 回走らせる。"""
-        from kiro_spec.checks import cli
-
         out, err = io.TextIOWrapper(io.BytesIO()), io.TextIOWrapper(io.BytesIO())
         with (
             self._monkeypatch.context() as patch,
