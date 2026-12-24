@@ -3,7 +3,7 @@
 # 条件の文(Statements)は本体が sorry なので、既定のビルドの対象に入れない(lean/check の比較の段がビルドする)。
 name = "lean_models"
 
-defaultTargets = ["OracleLib", "QaAnswer", "BaselineReflect", "QualityGate", "MutationScope", "OrchestrationGuard", "SpecAttention", "SpecHolders", "BehaviorKeep"]
+defaultTargets = ["OracleLib", "QaAnswer", "BaselineReflect", "QualityGate", "MutationScope", "OrchestrationGuard", "SpecAttention", "SpecHolders", "BehaviorKeep", "MeasureReuse"]
 
 [[lean_lib]]
 name = "OracleLib"
@@ -119,3 +119,17 @@ root = "Models.BehaviorKeep.Oracle"
 [[lean_lib]]
 name = "BehaviorKeepStatements"
 roots = ["Models.BehaviorKeep.Statements"]
+
+# 品質検査の計測の結果の使い回しのモデル(Models/MeasureReuse/README.md)
+[[lean_lib]]
+name = "MeasureReuse"
+roots = ["Models.MeasureReuse.Defs", "Models.MeasureReuse.Proofs", "Models.MeasureReuse.Oracle"]
+
+[[lean_exe]]
+name = "measure_reuse_oracle"
+root = "Models.MeasureReuse.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "MeasureReuseStatements"
+roots = ["Models.MeasureReuse.Statements"]
