@@ -181,7 +181,9 @@ def _now() -> datetime:
     return datetime.fromtimestamp(clock.now(), UTC)
 
 
-screen_api = screen_routes.ScreenRoutes(screens.ScreenService(web_host.WebHost(), _now))
+# 件数を渡す関数(counts.py)も、同じ読み出しを使う
+screen_service = screens.ScreenService(web_host.WebHost(), _now)
+screen_api = screen_routes.ScreenRoutes(screen_service)
 router.include_router(screen_routes.build_router(screen_api))
 
 get_specs = screen_api.get_specs

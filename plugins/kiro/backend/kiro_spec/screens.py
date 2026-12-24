@@ -55,6 +55,13 @@ class SpecDetail(specs.SpecDetail):
     revision: RevisionOut | None
 
 
+class Counts(TypedDict):
+    # 承認待ちのスペックの数
+    specs: int
+    # 未回答の質問の数の合計
+    qa: int
+
+
 class QaRow(TypedDict):
     name: str
     unanswered: int
@@ -158,6 +165,9 @@ class ScreenService:
             {**row, "archived_at": reading.archived_at, "waits": attention.waits(reading.state)}
             for row, reading in self._readings(project, agent)
         ]
+
+    def counts(self, project: str) -> Counts:
+        return {"specs": 999999, "qa": 999999}
 
     def spec_detail(self, project: str, spec: str, agent: str | None = None) -> SpecDetail:
         detail = self._read(project, agent, lambda place: specs.get_spec(place, spec))

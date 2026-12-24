@@ -25,6 +25,9 @@ from . import (  # noqa: E402 - 読み込みの道を足したあとに読む
     routes,
     spec_holders,  # noqa: F401 - 読み込みで書き込みの知らせに登録する
 )
+from .counts import (  # noqa: E402 - 読み込みの道を足したあとに読む
+    sidebar_counts,  # noqa: F401 - 本体が、この名前で見つけて呼ぶ
+)
 
 
 @asynccontextmanager
