@@ -16,6 +16,7 @@
   - _Boundary: lean/Models/VerificationRecord_
   - _Requirements: 2.1, 2.3, 4.1, 4.2_
   - _Lean baseline: e56b740_
+  - _Reviewed: 87b779b_
 - [x] 1.2 検査の実行コマンドのテストに使う、メモリの中のプロジェクトを用意する
   - 設計の Test Boundaries の「Fake」のとおりに、ファイルの並び・コミット・版・検査の起動・順番待ち・時計の偽物を 1 か所にまとめる。どれも、テストが指定した値を返す
   - 検査の起動の偽物は、走っている間にファイルを変えることと、途中で止まることを表せる。順番待ちの偽物は、待っている間に起きることを表せる。時計の偽物は、テストが進めた分だけ進む
@@ -24,6 +25,7 @@
   - 補助を読み込んで偽物の一式を組み立てられ、`scripts/host test lint` が通る
   - _Boundary: backend/tests/checks_project.py, inputs, process, turns, runner_
   - _Requirements: 1.1, 1.4, 2.1, 4.1_
+  - _Reviewed: 87b779b_
 
 - [ ] 2. 骨組み: コマンドと共有の部品を、仮の固定の値を返す形でつなぐ
 - [x] 2.1 `kiro-check` を起動すると、仮の固定の値が返るところまでつなぐ
@@ -34,6 +36,7 @@
   - _Boundary: cli, parts, bin/kiro-check_
   - _Interfaces: checks.cli.main, checks.parts.open_parts_
   - _Requirements: 1.1, 9.1, 9.2_
+  - _Reviewed: 87b779b_
 
 - [ ] 3. 入力の中身と、記録の置き場
 - [x] 3.1 設定を読み、入力の範囲の中身のハッシュを、共有の部品から求められるようにする
@@ -46,6 +49,7 @@
   - _Boundary: settings, inputs, parts_
   - _Interfaces: checks.parts.open_parts_
   - _Requirements: 1.3, 3.1, 3.2, 3.3, 9.1_
+  - _Reviewed: 87b779b_
 - [x] 3.2 記録を保存し、同じ鍵で読み出せるようにする
   - 設計の「記録の置き場」「記録の形」のとおりに、別の名前で書いてから置き換える。持ち主だけが読める権限にする
   - 壊れた物、決まった形式になっていない物、知らない版の物、置き場と鍵が合わない物は返さない
@@ -55,6 +59,7 @@
   - _Boundary: store, parts_
   - _Interfaces: checks.parts.open_parts_
   - _Requirements: 1.1, 1.2, 2.3, 9.2_
+  - _Reviewed: 87b779b_
 
 - [ ] 4. 検査を走らせて、記録の結果を使う
 - [x] 4.1 検査を走らせ、出力と終了コードをそのまま返して、知らせの行を出す
@@ -217,4 +222,5 @@
 ## Implementation Notes
 - 3.1: シンボリックリンクの行き先を読む口が `kiro_spec.files` に無かったので、`read_link` を足した。web のインメモリの実装には、`lock_polling` と同じように `tests/conftest.py` で加える。web の変更は要らない。
 - 3.1: コミットの中身のハッシュには、git が持つオブジェクトの番号(`ls-tree` の出力)を使う。コミットどうしだけを比べるので、作業フォルダのハッシュ(SHA-256)と形が違ってもよい。どのファイルにも合わないパターンの確かめは、作業フォルダにだけ行う(前のコミットに、まだ無いフォルダがあるため)。
+- 3.2: `open_parts` に、設計に無い 3 つ目の引数 `now`(エポックのナノ秒を返す関数。既定は `time.time_ns`)を足した。記録の番号と時刻を、偽物の時計で決めるためである。ほかの使い手は省いてよい。`Parts` には、保存した記録の番号を返す `add` と、属性 `store` も足した。
 - 4.2: コミットの指定を見落とすと古い結果を使うので、設定に `commits` がある検査でも、オプションを縮めた形(`--bas`)、短いオプションに値をつなげた形(`-sX`)、シェルの文字列の中の指定があれば、鍵を作れないものとした。鍵には、設定の `{root}` と、引数にそのまま書いた `{root}` を分ける項目も入れる。
