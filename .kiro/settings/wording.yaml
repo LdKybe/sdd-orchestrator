@@ -1292,3 +1292,7 @@ words:
   instead: 終わった計測の結果
   why: 終わるのは計測で、結果ではない
   allow: []
+- word: 届けるときに変える
+  instead: main に入れるときに変える
+  why: だれに何を届けるのかが分からない
+  allow: []

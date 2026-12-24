@@ -161,7 +161,7 @@
   - 最終の検証は、試験の全件を走らせたあと、品質の計測の中で、同じ試験をカバレッジ付きでもう一度走らせる。ミューテーションテストの道具も、準備の段階で同じ試験を走らせる。
 - **Implications**: 試験の全件の実行の大半(43 回のうち 32 回)は、実装者が実装の途中で走らせた物である。最終検証者が走らせた分は 3 回(約 15 分)で、ここを品質の計測と兼ねても、全体はほとんど短くならない。backend の試験を並列に走らせる案は、過去のスペックで検討されていない(下の「過去のスペックの決定」)。
 
-### はかり直しの間に、何が変わっていたか
+### 前の計測から次の計測までに、何が変わっていたか
 
 - **Context**: 最終の計測を 2 回以上走らせた仕事で、前の計測から次の計測までに何が変わったかを数える。変わった物によって、省けるはかり直しが決まる。
 - **Sources Consulted**: `measure/between.js` の出力。間のコミットは、件名にその仕事の名前を持つ物を、コミットの時刻で選んだ。
@@ -281,7 +281,7 @@
 ### 短くする案の比較
 
 - **Context**: 基準を変えずに短くできる案を先に調べ、案ごとに、実測から見込める短縮と、見逃しうる物を比べる。
-- **Sources Consulted**: 上の実測(時間の内訳、はかり直しの間に変わった物、部品ごとの実測)、Similar Systems、過去のスペックの決定、下の Viability Check
+- **Sources Consulted**: 上の実測(時間の内訳、前の計測から次の計測までに変わった物、部品ごとの実測)、Similar Systems、過去のスペックの決定、下の Viability Check
 - **Findings**:
 
   見込みは、いまの設定の 2 回目からの最終の計測 29 回(606 分)と、合格まで進んだ 6 件(1 件あたり 94 分)に当てはめた物である。
@@ -432,12 +432,12 @@
   - 入力の範囲を狭めた変更が、報告に出なかった。`loosened` と `kiro-check narrowed` に出す。
   - (2 回目)時間切れのとき、道具の本体が走り続けることがあった。直接の子の `uv` や `npx` だけが止まるためである(`uv` では、実際に走り続けることを見た)。道具を新しいプロセスグループで起動し、全部を止める。
   - (2 回目)ロックを取らない実行が、走っている StrykerJS のフォルダを消すことがあった。片付けるのは、ロックを取れた実行だけにする。
-  - (2 回目)3 回直しても合格しないときに、既存の動きの確認を省くと読める文があった。省かないと書いた。
+  - (2 回目)3 回直しても合格しないときに、既存の動きの確認を省いてよい、という意味に取れる文があった。省かないと書いた。
 
 ### Lean の条件と、受け入れ条件の照らし合わせ
 
 - **Context**: `rules/lean-model.md` の決まりのとおり、設計者が、条件を 1 つずつ、受け入れ条件と照らし合わせた。
-- **Sources Consulted**: `lean/Models/MeasureReuse/Statements.lean`、`requirements.md`。`lean/check` は終了コード 0 で、条件 15 個が全部証明されている。弱めた文は無い。
+- **Sources Consulted**: `lean/Models/MeasureReuse/Statements.lean`、`requirements.md`。`lean/check` は終了コード 0 で、条件 15 個が全部証明されている。証明しやすくするために、内容を弱めた条件は無い。
 - **Findings**:
 
   | 条件 | 要件 | 照らし合わせた結果 |
@@ -496,5 +496,5 @@
 - [PIT Incremental Analysis](https://pitest.org/quickstart/incremental_analysis) — 使い回しの前提と、誤りの入る余地
 - [coverage.py の設定](https://coverage.readthedocs.io/en/latest/config.html) — はかり方(core)の選び方と制限
 - [Bazel Test Encyclopedia](https://bazel.build/reference/test-encyclopedia) — 入力だけで決まる試験という前提
-- `.kiro/specs/verification-record/research.md` — 同じ聞き取りの、役割の違うエージェントの間での繰り返しの実測
+- `.kiro/specs/verification-record/research.md` — 同じ聞き取りで、役割の違うエージェントが同じ検査を繰り返していた量を実測した結果
 - `measure/README.md` — 記録からはかる道具の使い方

@@ -109,7 +109,7 @@ graph TB
 ### 道具の版は、確認のコマンドと `versions` の出力で見分ける
 - **Decision**: 道具があるかを確かめるコマンド(`probe`。省けば `command` に `--version` を付けた物)の標準出力と、対象に書いた `versions` のコマンドの標準出力を、鍵に入れる。どちらも空なら、版が分からないものとし、保存した結果を使わず、保存もしない。`versions` のコマンドが失敗したときも同じである(1.3)。
 - **Why**: `parts` には、版を受け取る引数が無い。版は使う側が鍵に入れる決まりである。mutmut、StrykerJS、ruff、oxlint、vitest は、いまの確認のコマンドで版が出る。`pytest` を使うカバレッジの確認は何も出さないので、版を出す形に書き直すか、`versions` を書く。
-- **Not chosen**: 版が分からないまま使い回す方法。道具を入れ替えても古い結果が返る。`uv.lock` などのファイルだけで見分ける方法。インストールし忘れた道具の違いに気づけない。
+- **Not chosen**: 版が分からないまま使い回す方法。道具を入れ替えても古い結果が返る。`uv.lock` などのファイルだけで見分ける方法。インストールをし忘れて、実際に入っている道具の版がファイルの記載と違っていても、気づけない。
 
 ### git が無視する物の違いは、`versions` の出力で見分ける
 - **Decision**: sdd の対象 `kiro-spec` の `versions` に、`.host/` のコミット、`uv` と `node` の版、`.host/` の Python の版を出すコマンドを書く。Lean の道具の写し(`lean/OracleLib.lean` など)のハッシュを出すコマンドも書く(7.2)。
@@ -229,7 +229,7 @@ lean/Models/MeasureReuse/                  # モデル。設計で書いた (1.1
 - `CLAUDE.md`(sdd) — 「途中で止めたあとは、フォルダを消してから走らせる」という文を直す(3.4)
 - `lean/lakefile.toml`・`lean/README.md` — モデルの登録(設計で済んだ)
 
-**届けるときに変える物**: `plugin.json` の 2 つの `version` は、このブランチでは上げない。`main` に入れるときに上げる。
+**`main` に入れるときに変える物**: `plugin.json` の 2 つの `version` は、このブランチでは上げない。`main` に入れるときに上げる。
 
 ## System Flows
 
@@ -365,7 +365,7 @@ class Deps:
 - 並ぶのは、対象の順に、カバレッジ、ミューテーションテスト、関数の大きさである。
 - その検証で行わない計測(`status` が `unused`・`skipped`・`empty`・`tool_missing`)は並べない。不合格を早く返すときは、道具があるかを確かめていない計測も `not_run` として並べる。
 - 2 つの対象が 1 回の道具の実行を共用したときは、先の対象に時間を載せ、あとの対象は秒数が 0 に近くなる。どちらも `run` である。
-- `--fail-fast` で続きまではかったとき、ミューテーションテストの秒数は、先にはかった分との合計である。`how` と `saved` は、範囲の全部をはかった方の物である。
+- `--fail-fast` を付けて、先にはかる分のあとに残りの計測も行ったとき、ミューテーションテストの秒数は、先にはかった分との合計である。`how` と `saved` は、範囲の全部をはかった方の物である。
 - 不合格を早く返したとき、対象の欄の `status` は、先にはかった対象のミューテーションテストが `partial`、ほかの行わなかった計測が `not_run` になる。先にはかった関数がはかる範囲の全部だったときは、`partial` でなく `measured`、`how` は `run` か `saved` になる。`not_run` の計測は、不合格の理由(`reasons`)を増やさない。道具があるかを確かめていなくても、`*_tool_missing` は出さない。`partial` の欄の `killed`・`survived`・`survivors`・`range` は、先にはかった関数だけの物である。
 - 要約(標準エラー)には、計測ごとの秒数と、保存した結果を使ったこと、行わなかった計測、`note` を 1 行ずつ足す。合格のときも出す。
 
@@ -583,7 +583,7 @@ targets:
 
 式で書けるのに、対応する Lean の条件を書いていない受け入れ条件:
 - 1.9 と 1.10: 範囲の名前からファイルを選ぶ規則は、モデル `VerificationRecord` の `unscoped_counts_every_file` などが受け持つ。ここでは、名前をそのまま渡すだけである。
-- 3.4 と 3.5: 消してよいのは「どちらかのファイルがあるとき」という定義そのもので、言い換えのほかに書ける条件が無い。テストで確かめる。
+- 3.4 と 3.5: 消してよいのは「目印のファイル `.kiro-quality` か `mutmut-stats.json` があるとき」という定義そのもので、言い換えのほかに書ける条件が無い。テストで確かめる。
 - 4.2 と 4.3: 実装者が従う手順で、コマンドの規則ではない。
 
 <!-- lean-formulas:begin model=MeasureReuse -->
@@ -622,7 +622,7 @@ deriving DecidableEq, Repr
 
 #### `Result`
 
-計測の結果。`readable` は確かめられたか、`left` は生き残りのあった関数、`good` は生き残りのほかの基準を満たすか。
+計測の結果。`readable` は確かめられたか、`left` は生き残りのあった関数、`good` は、生き残りが無いこと以外の基準を満たすか。
 
 ```lean
 structure Result where
@@ -1025,7 +1025,7 @@ theorem latest_survivors_are_remembered (last : List Left) (rows : List Row) (r 
 
 ### 進め方
 - 実装は、このブランチ(`agent/quality-check-speed`)で、設計とタスクができしだい始める。
-- `parts` が要らないタスク(設計で書いた Lean のモデルの確認、カバレッジのはかり方、片付け、時間、設定のキー)を先に行う。`parts` を使うタスクは、verification-record の大項目 3(共有の部品)がレビューまで済んだあとに、ブランチ `agent/verification-record` を取り込んでから行う。同じ文書や設定を変えるタスクは、verification-record の実装が全部済んだあとに、もう一度取り込んでから行う。文の重なりを、こちらで合わせるためである。
+- `parts` が要らないタスク(設計で書いた Lean のモデルの確認、カバレッジのはかり方、片付け、時間、設定のキー)を先に行う。`parts` を使うタスクは、verification-record の大項目 3(共有の部品)がレビューまで済んだあとに、ブランチ `agent/verification-record` を取り込んでから行う。同じ文書や設定を変えるタスクは、verification-record の実装が全部済んだあとに、もう一度取り込んでから行う。両方のスペックが直した文を、こちらで 1 つにまとめるためである。
 - kiro-plugin-repo-split のタスク 7 が済むまで、`main` には入れない。`main` に入れる順は、pending-approval-notice、verification-record、quality-check-speed、quality-settings-screen、real-time-test-removal である。
 - `.kiro/steering/roadmap.md`、`plugin.json` の `version`、`.kiro/baseline/`、`web-import` は、このブランチでは変えない。
 
@@ -1040,4 +1040,4 @@ theorem latest_survivors_are_remembered (last : List Left) (rows : List Row) (r 
 | `lean/README.md`、`lean/lakefile.toml` | verification-record | 表の行とライブラリの並び。取り込むときに、両方を残す |
 | `.kiro/settings/wording.yaml` | verification-record | 末尾に足した語。手で両方を残す |
 | `rules/quality-gate.md`、`quality.yaml` のひな形 | quality-settings-screen | 向こうは設定の画面の説明。このスペックは対象のキー |
-| `skills/review/SKILL.md`、`skills/validate-impl/SKILL.md` | real-time-test-removal | 5.6 と G.7 で、節は重ならない |
+| `skills/review/SKILL.md`、`skills/validate-impl/SKILL.md` | real-time-test-removal | 向こうが直すのは 5.6 と G.7 で、このスペックが直す節とは重ならない |

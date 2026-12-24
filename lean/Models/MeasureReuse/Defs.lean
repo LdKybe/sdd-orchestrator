@@ -26,7 +26,7 @@ structure Job where
   inputs : Option Inputs
 deriving DecidableEq, Repr
 
-/-- 計測の結果。`readable` は確かめられたか、`left` は生き残りのあった関数、`good` は生き残りのほかの基準を満たすか。 -/
+/-- 計測の結果。`readable` は確かめられたか、`left` は生き残りのあった関数、`good` は、生き残りが無いこと以外の基準を満たすか。 -/
 structure Result where
   readable : Bool
   left : List String
