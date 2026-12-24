@@ -2,10 +2,10 @@
   "files": {
     "brief.md": {
       "by": "reviewer",
-      "findings": 2,
-      "reviewed": "sha256:ec24dbe49d86a09dfef9b54b53cddc7ac6c568c874c31cdf1a467294f46762ff",
+      "findings": 0,
+      "reviewed": "sha256:5459df09d31c5de3bd5c17e111e9e3585a33b02bdb4618d58ce8bf16a7bdb5b1",
       "round": 0,
-      "settled": "sha256:df67be3cefbcafdfb39a1be7a07331297743ec2675d722709d5168ed119416ed"
+      "settled": "sha256:5459df09d31c5de3bd5c17e111e9e3585a33b02bdb4618d58ce8bf16a7bdb5b1"
     },
     "qa/Q-01.yaml": {
       "by": "reviewer",
