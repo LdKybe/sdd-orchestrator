@@ -196,6 +196,7 @@
   - `scripts/host test` が、`lint` の誤り 0 件を含めて全部通る。テストの数が、2 回目の SHA で数えた数に、sdd で加えた数を足し、消した数を引いた数と同じである。モデルは `BehaviorKeep` を含む 8 個で、`kiro-behavior` コマンドとそのフックがある
   - _Boundary: plugins/kiro, lean, .kiro/trials, .kiro/baseline, .kiro/settings, .kiro/steering, host.json, README.md, CLAUDE.md, cutover.md_
   - _Requirements: 1.1, 1.2, 2.1_
+  - _Reviewed: 12adb5d_
 
 - [ ] 4. インストールする版を作る【sdd】
 - [x] 4.1 最初の版を作り、Claude Code で確かめる
@@ -204,7 +205,7 @@
   - `scripts/host test` が全部通り、kiro のフォルダに web の古い場所を指す文が残っていない。push したコミットの SHA が `cutover.md` にある
   - _Boundary: plugins/kiro, cutover.md_
   - _Requirements: 1.1, 1.3, 3.1, 3.2, 3.3_
-- [ ] 4.2 更新を確かめるための、次の版を作る
+- [x] 4.2 更新を確かめるための、次の版を作る
   - 版の番号だけをもう 1 つ上げ、別のコミットにする。4.1 の版からこの版に更新しておくと、組み込みの kiro を外したあとも「前の版に戻す」を使える。どちらの版も、無ければインストールする動きを持つ
   - 5 か 7.1 で問題が見つかって直したときは、その直しを入れた版を更新先にする。7.1 で直したときは、7.2 の前に、本番の kiro もその版に更新する
   - 2 つの版のコミットの SHA が `cutover.md` にそろい、push されている
