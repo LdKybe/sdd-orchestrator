@@ -7,6 +7,13 @@
       "round": 0,
       "settled": "sha256:5459df09d31c5de3bd5c17e111e9e3585a33b02bdb4618d58ce8bf16a7bdb5b1"
     },
+    "design.md": {
+      "by": "reviewer",
+      "findings": 15,
+      "reviewed": "sha256:96b081c4c0086ae97b4bab790955bf3240f1ad2e6b35b6b46042f1152c0a112f",
+      "round": 1,
+      "settled": null
+    },
     "qa/Q-01.yaml": {
       "by": "reviewer",
       "findings": 0,
@@ -86,9 +93,9 @@
     },
     "research.md": {
       "by": "reviewer",
-      "findings": 0,
-      "reviewed": "sha256:f311eb31c7b2024825b1f8b568d7a3f040efb0980dd6ef4d914d02e812129e04",
-      "round": 0,
+      "findings": 2,
+      "reviewed": "sha256:6071a69fc3ba4c2a2dd03b21feba598ceae61cbdf96c13cce8b5a753a7f89e72",
+      "round": 1,
       "settled": "sha256:f311eb31c7b2024825b1f8b568d7a3f040efb0980dd6ef4d914d02e812129e04"
     }
   },
