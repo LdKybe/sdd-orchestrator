@@ -103,6 +103,7 @@ class CheckTestBase(unittest.TestCase):
             "ELAN_HOME": str(self.elan),
             "FAKE_LAKE_LOG": str(self.log),
             "FAKE_CONFIG_DIR": str(self.configs),
+            "KIRO_LEAN_RUN": "1",  # kiro-lean run の中。外からの呼び方は RerunTest が確かめる
         }
 
     def write(self, rel: str, text: str) -> None:
@@ -125,6 +126,61 @@ class CheckTestBase(unittest.TestCase):
 
     def comparator_configs(self) -> list[dict]:
         return [json.loads(p.read_text()) for p in sorted(self.configs.iterdir())]
+
+
+# 偽の kiro-lean。呼ばれた引数と場所を記録し、`run` のあとのコマンドを、印を付けて走らせる
+FAKE_KIRO_LEAN = textwrap.dedent(
+    """\
+    #!/bin/sh
+    { pwd -P; printf '%s\\n' "$@"; } > "$FAKE_KIRO_LEAN_LOG"
+    [ -n "$FAKE_KIRO_LEAN_EXIT" ] && exit "$FAKE_KIRO_LEAN_EXIT"
+    shift
+    KIRO_LEAN_RUN=1 exec "$@"
+    """
+)
+
+
+class RerunTest(CheckTestBase):
+    """印の無い呼び方。`kiro-lean run` が Lean を用意した中で、自分を走らせ直す。"""
+
+    def setUp(self) -> None:
+        super().setUp()
+        del self.env["KIRO_LEAN_RUN"]
+        # 本物の kiro-lean を見せない。uv は、check を直に走らせるのに要る
+        self.env["PATH"] = f"{self.bin}{os.pathsep}/usr/bin{os.pathsep}/bin"
+        (self.bin / "uv").symlink_to(shutil.which("uv"))
+        self.record = Path(self._tmp.name) / "kiro-lean.log"
+        self.env["FAKE_KIRO_LEAN_LOG"] = str(self.record)
+
+    def add_kiro_lean(self) -> None:
+        command = self.bin / "kiro-lean"
+        command.write_text(FAKE_KIRO_LEAN)
+        command.chmod(0o755)
+
+    def kiro_lean_call(self) -> list[str]:
+        return self.record.read_text().splitlines() if self.record.exists() else []
+
+    def test_runs_itself_inside_kiro_lean(self) -> None:
+        self.add_kiro_lean()
+        r = self.run_check("--no-sandbox", FAKE_COMPARATOR_EXIT="0")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        place = self.proj.resolve()
+        self.assertEqual(
+            self.kiro_lean_call(),
+            [str(place), "run", str(place / "check"), "--no-sandbox"],
+        )
+        self.assertEqual(r.stdout.count("lean/check:"), 1)
+
+    def test_a_failed_install_fails_the_check(self) -> None:
+        self.add_kiro_lean()
+        r = self.run_check(FAKE_KIRO_LEAN_EXIT="1")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertEqual(self.lake_calls(), [])
+
+    def test_without_kiro_lean_it_checks_as_before(self) -> None:
+        r = self.run_check()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("結果: 全部通りました", r.stdout)
 
 
 class VersionTest(CheckTestBase):

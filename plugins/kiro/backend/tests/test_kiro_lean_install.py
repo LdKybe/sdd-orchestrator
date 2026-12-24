@@ -41,6 +41,7 @@ class World:
     def __init__(self) -> None:
         self.commands: list[list[str]] = []
         self.envs: list[dict[str, str] | None] = []
+        self.timeouts: list[float | None] = []
         self.fail: dict[str, str] = {}
         self.stuck = ""
         self.hashes = dict(HASHES)
@@ -104,6 +105,7 @@ def world(monkeypatch) -> World:
             return None
 
         def communicate(self, input=None, timeout=None):
+            made.timeouts.append(timeout)
             if made.stuck == Path(self.args[0]).name:
                 raise subprocess.TimeoutExpired(self.args, timeout)
             return self.stdout, self.stderr
@@ -212,6 +214,47 @@ def test_a_command_that_does_not_exist(world, home, mem_dir, monkeypatch, capsys
     assert err.startswith("kiro-lean run: ") and "nothing" in err
 
 
+def test_every_place_of_the_path_is_searched_and_kept(world, home, mem_dir, monkeypatch):
+    have_lean(home / ".elan")
+    put(mem_dir / "second" / "bwrap")
+    monkeypatch.setenv("PATH", f"{mem_dir / 'bin'}:{mem_dir / 'second'}")
+
+    assert lean_tools.main(["run", *COMMAND]) == 0
+
+    assert world.commands == [COMMAND]
+    kept = f"{home / '.elan' / 'bin'}:{mem_dir / 'bin'}:{mem_dir / 'second'}"
+    assert world.envs[-1]["PATH"] == kept
+
+
+def test_without_a_path_only_the_installed_places_are_given(world, home, tools, monkeypatch):
+    have_lean(home / ".elan")
+    monkeypatch.delenv("PATH")
+
+    assert lean_tools.main(["run", *COMMAND]) == 0
+
+    assert world.envs[-1]["PATH"] == f"{home / '.elan' / 'bin'}:{tools / BWRAP}"
+
+
+def test_without_a_config_folder_the_storage_is_in_the_home(world, home, tools, monkeypatch):
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR")
+
+    assert lean_tools.main(["install"]) == 0
+
+    assert names(tools) == [BWRAP, "elan", "install.lock"]
+
+
+def test_the_version_cannot_be_read(world, home, mem_dir, capsys):
+    pinned = mem_dir / "lean-tools" / "lean-toolchain"
+    files.remove(pinned)
+
+    assert lean_tools.main(["install"]) == 1
+
+    err = capsys.readouterr().err
+    assert err.startswith("kiro-lean install: Lean の版の指定を読めません: ")
+    assert str(pinned) in err
+    assert world.commands == []
+
+
 def test_run_without_a_command_is_a_usage_error(world, home, capsys):
     assert lean_tools.main(["run"]) == 2
     assert "kiro-lean run <コマンド>" in capsys.readouterr().err
@@ -253,6 +296,7 @@ def test_missing_lean_is_installed_and_the_second_time_nothing_is_fetched(
         [str(stage / "toolchains" / FOLDER / "bin" / "lean"), "--version"],
         COMMAND,
     ]
+    assert world.timeouts == [300, 60, 60, 60, 1800, 60, None]
     # インストールの間は、利用者の環境変数に、置き場だけを加える
     for env in (world.envs[3], world.envs[4]):
         assert env == {**os.environ, "ELAN_HOME": str(stage)}
@@ -463,6 +507,7 @@ def test_missing_bwrap_is_taken_from_the_debian_package(world, home, tools, mem_
         ["dpkg-deb", "-x", str(stage / "bubblewrap.deb"), str(stage)],
         [str(stage / "usr" / "bin" / "bwrap"), "--version"],
     ]
+    assert world.timeouts[:4] == [300, 60, 60, 60]
     assert names(tools) == [BWRAP, "install.lock"]
     assert names(tools / BWRAP) == ["bwrap"]
     assert capsys.readouterr().err.splitlines() == [

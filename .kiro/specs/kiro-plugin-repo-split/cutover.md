@@ -124,6 +124,17 @@ web(agent-web-developer)の会話と sdd(sdd-orchestrator)の会話が、コミ�
 
 `bwrap`・`lean`・`lake` を外した `PATH` と、3.2 と同じ保存先で、`kiro-lean run` を 2 回走らせた。1 回目に bubblewrap 0.8.0-2+deb12u1 を snapshot.debian.org から取得し、2 回目は取得しなかった。どちらも `<保存先>/kiro/tools/bwrap-0.8.0-2+deb12u1/bwrap` で、隔離した環境(`--unshare-all`)を作れた。取り出した `bwrap` は、イメージの `/usr/bin/bwrap` と中身が同じである。
 
+### 無ければインストールする動きでの検査(3.4)
+
+`8fcb290`(書類だけを加えて書き直す前の 3.4 のコミット。コードは 3.4 のコミットと同じ)で走らせた。
+
+| 確認 | 結果 |
+|---|---|
+| `lean`・`lake`・`bwrap` を `PATH` から外し、`ELAN_HOME` を消した `lean/check` | 終了コード 0。モデル 7 個 |
+| 同じ状態でネットワークも切った `lean/check` | 終了コード 1。理由が出る。残るのは `install.lock` だけ |
+| `kiro-quality check --phase final`(起点は `7597dc0379729129cf6f0328fd9f8d4071634e58`) | 終了コード 0。カバレッジ 6122/6154、ミューテーション 1233 件で残り 0、関数の大きさの違反 0、緩めた基準なし。対象外にするコメント 9 件(すべて理由あり) |
+| `scripts/host test` | 終了コード 1。原因は、既知の lint の誤り 2 件(E501)だけ。backend 3008、frontend 528、lean のモデル 7 と 55、trials 74、scripts 24 はすべて合格 |
+
 ## インストールする版(タスク 4)
 
 | 版 | コミットの SHA |

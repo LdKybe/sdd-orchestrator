@@ -143,7 +143,7 @@ def failed(code: int, stderr: str) -> subprocess.CompletedProcess[str]:
     [
         ({"uv": failed(1, "Hash mismatch\n  for ruamel\n")}, "Hash mismatch for ruamel"),
         ({"check": failed(1, "No module named '_ruamel_yaml'\n")}, "No module named"),
-        ({"uv": subprocess.TimeoutExpired("uv", 15)}, "15 秒以内に終わりませんでした"),
+        ({"uv": subprocess.TimeoutExpired("uv", 15)}, ": uv が 15 秒以内に終わりませんでした"),
         ({"uv": FileNotFoundError(2, "No such file or directory", "uv")}, "'uv'"),
     ],
     ids=["hash", "c-extension", "timeout", "no-uv"],
@@ -186,7 +186,7 @@ def test_an_install_that_cannot_be_loaded_is_an_error_and_is_replaced_next_time(
             return result
 
     before = list(sys.path)
-    assert "インストールした物を読み込めません" in unavailable(Empty())
+    assert unavailable(Empty()).endswith("できませんでした: インストールした物を読み込めません")
     assert sys.path == before
 
     yaml_packages.ensure(run=Uv())

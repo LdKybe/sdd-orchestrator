@@ -54,7 +54,7 @@ def test_qa_check_installs_the_packages_and_checks(tmp_path):
     assert second.stderr == ""
     [folder] = (tmp_path / "claude" / "kiro" / "tools" / "python").iterdir()
     reader = subprocess.run(
-        [str(python), "-c", "from kiro_spec import qa_yaml; print(qa_yaml.reader_in_use())"],
+        [str(python), "-P", "-c", "from kiro_spec import qa_yaml; print(qa_yaml.reader_in_use())"],
         env={**env, "PYTHONPATH": str(PLUGIN / "backend")},
         capture_output=True,
         text=True,

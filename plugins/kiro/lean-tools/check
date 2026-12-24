@@ -5,7 +5,10 @@
 
 検査の順: 版の確かめ → ビルド(lake build --wfail)→ 危うい書き方の検索
 → 文の比較と公理の検査(モデルごとの lake comparator。サンドボックスつき)。
-走らせた検査と結果を一覧で示す。終了コードは、全部通れば 0、どれか落ちれば 1。
+走らせた検査と結果を一覧で示す。
+`kiro-lean` コマンドがあれば、`kiro-lean run` の中で自分を走らせ直す。Lean と bubblewrap が無ければ、
+そこでインストールされる。`kiro-lean run` の中(環境変数 KIRO_LEAN_RUN がある)では、走らせ直さない。
+終了コードは、全部通れば 0、どれか落ちれば 1。
 落ちた物が無くても、サンドボックスを作れずに比較を走らせられなかったとき、または --no-sandbox を
 付けたときは 2(「通った」と数えない)。
 危うい書き方の検索は、ファイルの元の文(コメントと文字列を含む)から探す。Lean の文を読み分けない
@@ -19,6 +22,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -335,6 +339,9 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="lean/check", description=__doc__.splitlines()[0])
     parser.add_argument("--no-sandbox", action="store_true", help="文の比較をサンドボックスなしで走らせる(終了コードは 2)")
     args = parser.parse_args(argv)
+    if not os.environ.get("KIRO_LEAN_RUN") and shutil.which("kiro-lean"):
+        command = ["kiro-lean", "run", str(ROOT / "check"), *argv]
+        return subprocess.run(command, cwd=ROOT).returncode
     return run_checks(args.no_sandbox)
 
 

@@ -33,6 +33,10 @@ enabled: true
 
 **Installing the tools**: when a spec is a target and the project has no `lean/check`, the skill that writes the model runs `kiro-lean init` from the project root just before it writes the model (design, before step 1 of "Design" below; for a `small` spec, implementation, before it changes the model). The command copies the tools into `lean/` and lists, one per line, what it copied and what it skipped because it was already there; it changes no file that exists. The copied tools go into the same commit as the model. When it exits 1, it could not write (the reason is on its error output): write no model and no `design.md`, report the reason, and stop, as when `lean/check` does not reach 0.
 
+**Running Lean**: run `lake` and `lean` through `kiro-lean run`, from `lean/` (for example `kiro-lean run lake build`). It finds the Lean version that `lean/lean-toolchain` names, installs it and bubblewrap when they are missing, puts them on `PATH`, and returns the command's exit code. `lean/check` does this by itself, so call it directly.
+- The first installation takes several minutes and about 3.1 GB; allow for it in the command's time limit, or run `kiro-lean install` first. Later runs start at once.
+- When Lean cannot be installed, `kiro-lean` exits 1 with the reason. It is a failed check: report the reason, and stop, as when `lean/check` does not reach 0. When only bubblewrap cannot be installed, it warns and goes on, and `lean/check` exits 2.
+
 ## Who decides, and where it is recorded
 
 - **Discovery** decides it for every new spec, when it writes that spec's `brief.md`, and states it with the size (see "Telling the user").
@@ -87,7 +91,7 @@ Condition formulas and their explanations are never written into the QA record. 
 Before writing `design.md`:
 
 1. Write the model folder (`Defs.lean`, `Statements.lean`, `Proofs.lean`, `Oracle.lean`, `README.md`) and add its libraries and the oracle's executable to `lean/lakefile.toml` (`lean/README.md`, "モデルを足す手順"). Record the model name in `lean_models`.
-2. Prove each condition. Count `lake build` runs from the first failed proof of a condition; after **10** runs without a proof, keep the condition's statement, leave it out of `Proofs.lean`, add its name to `unproved.txt`, write the test that checks it instead under `## 証明できなかった条件`, and go on. If a statement was weakened to get a proof, the design report says which one and how.
+2. Prove each condition. Count `kiro-lean run lake build` runs from the first failed proof of a condition; after **10** runs without a proof, keep the condition's statement, leave it out of `Proofs.lean`, add its name to `unproved.txt`, write the test that checks it instead under `## 証明できなかった条件`, and go on. If a statement was weakened to get a proof, the design report says which one and how.
 3. Run `lean/check` until it exits 0 (see "Reading `lean/check`"). If it does not reach 0, write neither `design.md` nor the phase in `spec.json`: report the failed checks (exit 1) or the checks that could not run and why (exit 2), and stop.
 4. Check each condition yourself against the acceptance criteria it covers: it says what they say, no stronger and no weaker; its explanation says what its formula says; and no formula-like rule in them is left without a condition or a reason. Record the result in the spec's `research.md`, one line per condition (its name, the requirement numbers, and what you compared). When a condition does not match, fix the model and go back to step 3. This check takes the place of the user's approval of the conditions: do not wait for the user.
 5. Commit the model folder and `lean/lakefile.toml`, with the tools `kiro-lean init` copied, if it ran ("Installing the tools"). Implementation starts from that commit, and a conversation that may not write the model folder can still build on it.

@@ -173,7 +173,7 @@
   - _Boundary: lean_install_
   - _Interfaces: lean_tools.main_
   - _Requirements: 7.1_
-- [ ] 3.4 無ければインストールする動きに合わせて、検査と決まりを直す
+- [x] 3.4 無ければインストールする動きに合わせて、検査と決まりを直す
   - モデルの検査のコマンドが、自分を `kiro-lean run` の中で走らせ直す。`kiro-lean` が無い環境では、今と同じ動きになる
   - 設計のスキル、Lean の決まり、道具の説明にある `lake` の呼び方を直し、初めはインストールに時間がかかることと、Lean の古い版の消し方を書く
   - `lean`・`lake`・`bwrap` を `PATH` から外し、`ELAN_HOME` も消した状態で `lean/check` を走らせると、終了コード 0 になる
@@ -283,3 +283,4 @@
 - 2.8: 品質検査は約 12 分かかる。途中で止めると `plugins/kiro/backend-mutants/` に古い写しが残り、次の走りで古いテストが走って `mutation_unreadable` になる。そのときは、このフォルダを消してから走らせ直す。
 - 3.1: `subprocess.run` の時間切れは、起動した子の子を止めず、出力の口を握った子を待ち続ける。インストールの起動は `yaml_packages.run_to_end`(既定の `run`)を使う。3.2 と 3.3 も同じ。
 - 3.1: テストの中で `ruamel` の無い環境を作るときは、`tests/yaml_environment.py` の `without_ruamel` を使う。
+- 3.4: `/usr/local/bin/kiro-lean`(イメージに入っている前の版)には `run` が無い。sdd で `lean/check` を手で走らせるときは、`PATH=$PWD/plugins/kiro/bin:$PATH` を付ける。`scripts/host` はこれを付けて走らせる。

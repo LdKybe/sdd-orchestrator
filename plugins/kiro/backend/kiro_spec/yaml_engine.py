@@ -63,9 +63,7 @@ _YAML_1_1 = VersionedResolver(version=(1, 1))
 # --- 読み込み ---------------------------------------------------------------------------------
 
 
-def load(
-    text: str, *, pure_only: bool = False, readers: list[str] | None = None
-) -> dict[str, object]:
+def load(text: str, *, pure_only: bool, readers: list[str] | None) -> dict[str, object]:
     """YAML の文字列を、最上位が対応表の dict にする。受け取れないときは YamlProblem。
 
     字句の走査は Python の読み取り(ピュア版)で行い、崩れが無ければ C の拡張(C 版)で読み込む。
@@ -231,7 +229,7 @@ def _token_problem(token: Any, reason: str) -> YamlProblem:
 
 
 def _located(reason: str, line: int | None, column: int | None) -> YamlProblem:
-    if line is None or column is None:
+    if line is None or column is None:  # pragma: no mutate: どちらも None か、どちらも数
         return YamlProblem(reason)
     return YamlProblem(f"{line} 行 {column} 列: {reason}", line=line, column=column)
 
@@ -278,7 +276,7 @@ def _problem_from(error: Exception, text: str) -> YamlProblem:
         return _located(
             f"同じ項目の名前{name}が 2 回書かれています。1 つにまとめてください。", line, column
         )
-    if isinstance(error, ComposerError) and "single document" in str(error.context or ""):
+    if isinstance(error, ComposerError) and "single document" in str(error.context):
         return _located(
             "1 つのファイルに書ける文書は 1 つだけです。"
             "`---` の行と、その後ろの文書を削除してください。",
@@ -286,7 +284,8 @@ def _problem_from(error: Exception, text: str) -> YamlProblem:
             column,
         )
     parts = (getattr(error, "context", None), getattr(error, "problem", None))
-    detail = " ".join(str(part) for part in parts if part)
+    # 見逃しを数えない理由: つなぐ文字は、下の語の探し方に関わらない
+    detail = " ".join(str(part) for part in parts if part)  # pragma: no mutate: 上の理由
     for needle, hint in _SYNTAX_HINTS:
         if needle in detail:
             return _located(f"YAML として読み込めません。{hint}", line, column)
@@ -308,10 +307,11 @@ def _mark_of(error: Exception) -> tuple[int | None, int | None]:
 
 
 def _line_column(text: str, position: int | None) -> tuple[int | None, int | None]:
-    if position is None or not 0 <= position <= len(text):
+    # 見逃しを数えない理由: 位置は文字のある場所なので、len(text) と同じにはならない
+    if position is None or not 0 <= position <= len(text):  # pragma: no mutate: 上の理由
         return None, None
-    line_start = text.rfind("\n", 0, position) + 1
-    return text.count("\n", 0, position) + 1, position - line_start + 1
+    before = text[:position]
+    return before.count("\n") + 1, position - before.rfind("\n")
 
 
 def _walk(value: object, path: str = "") -> Iterator[tuple[str, object]]:
@@ -347,8 +347,11 @@ def _check_loaded(path: str, value: object, text: str) -> None:
         f"{where}に、正しく読み戻せない文字(U+{ord(bad.group()):04X})があります。"
         "その文字を削除するか、改行にしてください。"
     )
-    line, column = _line_column(text, text.find(bad.group()) if bad.group() in text else None)
-    raise _located(reason, line, column)
+    # 見逃しを数えない理由: そのまま書かれた文字は、読み込む前と字句の走査で断っている。
+    # ここに来るのはエスケープで書かれた文字だけなので、場所はいつも None になる
+    at = text.find(bad.group()) if bad.group() in text else None  # pragma: no mutate: 上の理由
+    line, column = _line_column(text, at)  # pragma: no mutate: 上の理由
+    raise _located(reason, line, column)  # pragma: no mutate: 上の理由
 
 
 def _describe_key(key: object) -> str:
@@ -392,7 +395,8 @@ def _new_dumper() -> YAML:
     yaml.default_flow_style = False
     yaml.width = WIDTH
     yaml.allow_unicode = True
-    yaml.representer.add_representer(str, _represent_str)
+    # 見逃しを数えない理由: 登録はクラスに残り、mutmut は登録済みのプロセスから分かれて走る
+    yaml.representer.add_representer(str, _represent_str)  # pragma: no mutate: 上の理由
     return yaml
 
 
@@ -401,7 +405,9 @@ def _represent_str(representer: SafeRepresenter, value: str) -> ScalarNode:
         # 改行を残す `|` の書き方。末尾の改行に応じて `|` / `|-` / `|+` を、先頭が空行や空白の
         # ときは `|2` を ruamel が選ぶ(実測。どれも往復は一致する)。
         return representer.represent_scalar(STR_TAG, value, style="|")
-    if _YAML_1_1.resolve(ScalarNode, value, (True, False)) != STR_TAG:
+    # 見逃しを数えない理由: 組の 2 つ目は、道筋ごとの決まり(使っていない)があるときだけ使われる
+    plain = (True, False)  # pragma: no mutate: 上の理由
+    if _YAML_1_1.resolve(ScalarNode, value, plain) != STR_TAG:
         return representer.represent_scalar(STR_TAG, value, style="'")
     # それ以外は普通の書き方。YAML 1.2 で別の種類に読める値(`2026-12-04` など)には ruamel が
     # 自動で引用符を付ける(実測)。

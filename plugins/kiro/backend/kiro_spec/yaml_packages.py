@@ -69,7 +69,11 @@ def run_to_end(
         except BaseException:
             os.killpg(process.pid, signal.SIGKILL)
             raise
-        return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+        code = process.returncode
+        # 見逃しを数えない理由: 呼び側は、結果に入れたコマンドを読まない
+        return subprocess.CompletedProcess(
+            command, code, stdout, stderr
+        )  # pragma: no mutate: 上の理由
 
 
 def succeed(

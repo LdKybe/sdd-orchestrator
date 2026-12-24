@@ -19,15 +19,20 @@
 ## 版と置き場
 
 - 版は `lean-toolchain` が正(今は `leanprover/lean4:v4.36.0`)。
-- 開発コンテナのイメージは、ビルドのときにこの版を `/opt/elan`(`ELAN_HOME`)に入れる。`lean`・`lake`・`elan` は `/usr/local/bin` から呼べる。`/opt/elan` は root の持ち物で、node は書けない。
-- イメージのビルドは、版のディレクトリがあることと `lean --version` がその版を返すことを確かめ、違えば止まる。動作確認(`healthcheck.sh` の `lean` の区切り)も、同じ版で動くことと、node の利用者で bubblewrap が名前空間を作れることを確かめる。
+- Lean は `kiro-lean run <コマンド> …` を通して使う。この版の Lean を、`ELAN_HOME`、`~/.elan`、`<保存先>/elan` の順に探し、`PATH` に加えてコマンドを走らせる。どこにも無ければ、`<保存先>/elan` にインストールする。bubblewrap も、`PATH` に `bwrap` が無ければ `<保存先>/bwrap-<版>/` に置く。`<保存先>` は `<CLAUDE_CONFIG_DIR。無ければ ~/.claude>/kiro/tools` である。
+- 初めてのインストールは、約 3.1 GB を取り出し、数分かかることがある。先に済ませておくときは `kiro-lean install` を走らせる。自動でインストールできるのは x86_64 の Linux だけで、ほかの環境では [elan の公式の方法](https://github.com/leanprover/elan#installation)でインストールしておく。
+- 版を変えると、新しい版が別に入り、その分の容量を使う。古い版は自動では消えない。消すときは、`<保存先>/elan/toolchains/` の、使わなくなった版のフォルダ(`leanprover--lean4---v4.36.0` のような名前)を消す。`<保存先>/elan` を丸ごと消すと、次に使うときに、要る版だけがもう一度入る。
 - ビルドの生成物は `.lake/` に出る(git の管理の外)。
 
 ## 走らせ方
 
 ```sh
-# 検査(版の確かめ → lake build --wfail → 危うい書き方の検索 → lake comparator)
+# 検査(版の確かめ → lake build --wfail → 危うい書き方の検索 → lake comparator)。
+# kiro-lean run の中で自分を走らせ直すので、Lean が無ければ、ここでインストールされる
 cd lean && ./check
+
+# モデルを書いている間のビルド
+cd lean && kiro-lean run lake build
 
 # 差分テスト(バックエンドのふだんのテストと一緒に走る)
 cd app/backend && uv run pytest ../plugins/kiro/backend/tests/test_kiro_qa_lean.py
@@ -126,9 +131,9 @@ Lake は別のプロセスのビルドとの重なりを防がない。そこで
 版は、利用者が頼んだときだけ上げる(エージェントが自分の判断で上げない)。
 
 1. `lean-toolchain` の版を変える。
-2. 開発コンテナで `cd lean && lake update` を走らせ、`lake-manifest.json` を更新する(依存は今は無い)。
+2. `cd lean && kiro-lean run lake update` を走らせ、`lake-manifest.json` を更新する(依存は今は無い)。
 3. `./check` と差分テストを通す。証明が新しい版で通らなければ直す。
-4. イメージのビルドを頼む(`scripts/deploy build`)。ビルドが新しい版を入れて確かめる。プレビューで動作確認と `./check` を通してから promote する。
+4. 変更をコミットする。ほかの環境では、次に使うときに新しい版がインストールされる。使わなくなった版は、「版と置き場」のとおりに消す。
 
 ## モデルを足す手順
 
