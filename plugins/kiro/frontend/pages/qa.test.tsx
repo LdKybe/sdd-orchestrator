@@ -8,6 +8,7 @@ import type { QaQuestion, QaRow, SpecDetail } from '../api'
 import { withWebChat } from '../host/web-chat'
 import { QaPage, qaLoader, QaSpecPage, qaSpecLoader } from './qa'
 import { SpecPage, specLoader } from './spec'
+import { waitForPass } from '../test/waits'
 import { formatUpdated } from '@/lib/format'
 import { setTabHidden } from '@/test/browser'
 import { fetchRoutes, pending, type RouteInit, server } from '@/test/msw'
@@ -143,14 +144,14 @@ it.each([
   json(`PUT ${save}`, { detail: 'moved' }, 409)
   fireEvent.change(screen.getByRole('textbox', { name: 'Q-01 の回答' }), { target: { value: '答え' } })
   await act(async () => { fireEvent.blur(screen.getByRole('textbox', { name: 'Q-01 の回答' })) })
-  await vi.waitFor(() => expect(screen.getByRole('link', { name: '作業中のスペックを開く' })).toHaveAttribute('href', href), 5000)
+  await waitForPass(() => expect(screen.getByRole('link', { name: '作業中のスペックを開く' })).toHaveAttribute('href', href))
   expect(screen.getByText(/回答を記録できませんでした/)).toBeVisible()
   expect(bodies(MESSAGES)).toEqual([])
   // 元の場所に戻って保存できたら、リンクを消す
   json(`PUT ${save}`, { ...question, status: '回答済', answer: '答え 2', rev: '2' })
   fireEvent.change(screen.getByRole('textbox', { name: 'Q-01 の回答' }), { target: { value: '答え 2' } })
   await act(async () => { fireEvent.blur(screen.getByRole('textbox', { name: 'Q-01 の回答' })) })
-  await vi.waitFor(() => expect(screen.queryByRole('link', { name: '作業中のスペックを開く' })).toBeNull(), 5000)
+  await waitForPass(() => expect(screen.queryByRole('link', { name: '作業中のスペックを開く' })).toBeNull())
 })
 
 it('担当が作業用フォルダで動いているスペックを ?agent= 付きで開いて答えると、作業用フォルダの記録に保存し、担当の会話へ送り、画面は移らない', async () => {
@@ -240,7 +241,7 @@ describe.each(SCREENS)('%s の表示と回答', (_name, path) => {
     expect(box).toHaveValue('答え')
     // 画面を離れるときの保存し直しが届くまで待ち、次の試験の記録に混ぜない
     cleanup()
-    await vi.waitFor(() => expect(bodies(`${BASE}/qa/answers/Q-01`)).toHaveLength(2))
+    await waitForPass(() => expect(bodies(`${BASE}/qa/answers/Q-01`)).toHaveLength(2))
   })
 
   it.each([
@@ -257,8 +258,8 @@ describe.each(SCREENS)('%s の表示と回答', (_name, path) => {
     await open(path)
     fireEvent.change(screen.getByRole('textbox', { name: 'Q-01 の回答' }), { target: { value: '元の書きかけ' } })
     await act(async () => { await router.navigate(path.replace('alpha', project) + query) })
-    await vi.waitFor(() => expect(screen.getByRole('textbox', { name: 'Q-01 の回答' })).toHaveValue('移った先の回答'))
-    await vi.waitFor(() => expect(bodies(`${BASE}/qa/answers/Q-01`)).toEqual([{ answer: '元の書きかけ', selected: null, base_rev: '1' }]))
+    await waitForPass(() => expect(screen.getByRole('textbox', { name: 'Q-01 の回答' })).toHaveValue('移った先の回答'))
+    await waitForPass(() => expect(bodies(`${BASE}/qa/answers/Q-01`)).toEqual([{ answer: '元の書きかけ', selected: null, base_rev: '1' }]))
     expect(bodies(`${there}/qa/answers/Q-01${query}`)).toEqual([])
   })
 
@@ -268,7 +269,7 @@ describe.each(SCREENS)('%s の表示と回答', (_name, path) => {
     expect(screen.queryByText('エージェントの作業中です')).toBeNull()
     expect(screen.getByRole('textbox', { name: 'Q-01 の回答' })).toBeEnabled()
     await answer('ファイルに保存する')
-    await vi.waitFor(() => expect(bodies(MESSAGES)).toMatchObject([{ message: '続き: cart' }]))
+    await waitForPass(() => expect(bodies(MESSAGES)).toMatchObject([{ message: '続き: cart' }]))
     expect(bodies(`${BASE}/qa/answers/Q-01`)).toEqual([{ answer: 'ファイルに保存する', selected: null, base_rev: '1' }])
     expect(await screen.findByText(/送信しました/)).toHaveTextContent('カートを作る')
     expect(router.state.location.pathname).toBe(path)

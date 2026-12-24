@@ -8,6 +8,7 @@ import { QaBody, QaSendBar } from './qa-answers'
 import type { QaBroken, QaChoice, QaQuestion, QaRecord } from '../api'
 import { projectQaSource } from '../lib/qa'
 import { useQaAnswers } from '../lib/qa-answers'
+import { waitForPass } from '../test/waits'
 import { scrolledIntoView, watchScroll, installMedia } from '@/test/browser'
 import { fetchRoutes, type RouteInit, server } from '@/test/msw'
 
@@ -110,7 +111,7 @@ afterEach(async () => {
   cleanup()
   // 部品が外れるときの保存 (keepalive) は MSW を通って少し後に届く。画面が出した要求がすべてこの試験の答えに
   // 届いてから片付け、次の試験に、答えの無くなった保存の失敗 (警告) を持ち込まない
-  await vi.waitFor(() => expect(fetchMock.mock.calls.length).toBe(fetchSpy.mock.calls.length))
+  await waitForPass(() => expect(fetchMock.mock.calls.length).toBe(fetchSpy.mock.calls.length))
   handlers.clear()
   fetchMock.mockClear()
   fetchSpy.mockRestore()
@@ -792,7 +793,7 @@ it('送信で、保存し直さずに取り直してから、回答と変更の�
   const { props: given } = await show()
   expect(calls(qaUrl)).toHaveLength(1)
   await clickSend()
-  await vi.waitFor(() => expect(given.onSend).toHaveBeenCalledTimes(1))
+  await waitForPass(() => expect(given.onSend).toHaveBeenCalledTimes(1))
   expect(given.onSend).toHaveBeenCalledWith(
     'QA ファイルに回答しました: .kiro/specs/demo/qa\n- 回答: Q-02\n- 回答を変更: Q-03',
   )
@@ -812,7 +813,7 @@ it('作業中も送信ボタンを押せ、回答を送る', async () => {
   const { props: given } = await show({ working: true })
   expect(sendButton()).toBeEnabled()
   await clickSend()
-  await vi.waitFor(() => expect(given.onSend).toHaveBeenCalledTimes(1))
+  await waitForPass(() => expect(given.onSend).toHaveBeenCalledTimes(1))
   expect(given.onSend).toHaveBeenCalledWith(
     'QA ファイルに回答しました: .kiro/specs/demo/qa\n- 回答: Q-02\n- 回答を変更: Q-03',
   )
@@ -823,7 +824,7 @@ it('送っている間は送信ボタンを押せず「送信中」を出し、�
   const onSend = vi.fn(() => new Promise<boolean>((resolve) => { finish = resolve }))
   await show({ onSend })
   await clickSend()
-  await vi.waitFor(() => expect(onSend).toHaveBeenCalledTimes(1))
+  await waitForPass(() => expect(onSend).toHaveBeenCalledTimes(1))
   expect(sendButton()).toBeDisabled()
   expect(sendButton()).toHaveTextContent('送信中')
   await clickSend()
@@ -854,7 +855,7 @@ it('保存していない入力は、送る前に (keepalive なしで) 保存�
   })
   vi.mocked(given.onSend).mockImplementation(async () => { order.push('send'); return true })
   await clickSend()
-  await vi.waitFor(() => expect(given.onSend).toHaveBeenCalledTimes(1))
+  await waitForPass(() => expect(given.onSend).toHaveBeenCalledTimes(1))
   expect(order).toEqual(['PUT', 'GET', 'send'])
   expect(sent('Q-01').body).toEqual({ answer: 'S3', selected: null, base_rev: 'rev-Q-01' })
   expect(sent('Q-01').init?.keepalive).toBeFalsy()
@@ -869,7 +870,7 @@ it('送る前の保存に失敗したら送らず、保存できなかった質�
   handlers.set(answerUrl('Q-01'), () => Response.json({ detail: '書き込めませんでした' }, { status: 500 }))
   await type('Q-01', 'S3')
   await clickSend()
-  await vi.waitFor(() => expect(within(footer()).getByText('保存できなかった質問があります: Q-01')).toBeInTheDocument())
+  await waitForPass(() => expect(within(footer()).getByText('保存できなかった質問があります: Q-01')).toBeInTheDocument())
   expect(given.onSend).not.toHaveBeenCalled()
   expect(within(card('Q-01 保存先')).getByText('保存できませんでした')).toBeInTheDocument()
   expect(field('Q-01')).toHaveValue('S3')
@@ -882,12 +883,12 @@ it('送る前の保存が食い違ったら送らず、その質問を示して�
   conflictWith('OAuth にする')
   await type('Q-02', 'パスワードだけ')
   await clickSend()
-  await vi.waitFor(() => expect(within(footer()).getByText('保存できなかった質問があります: Q-02')).toBeInTheDocument())
+  await waitForPass(() => expect(within(footer()).getByText('保存できなかった質問があります: Q-02')).toBeInTheDocument())
   expect(given.onSend).not.toHaveBeenCalled()
   expect(within(card('Q-02 認証')).getByRole('group', { name: 'どちらを残しますか' })).toBeInTheDocument()
   // 選んでもらうまでは、押し直しても送らない
   await clickSend()
-  await vi.waitFor(() => expect(within(footer()).getByText('保存できなかった質問があります: Q-02')).toBeInTheDocument())
+  await waitForPass(() => expect(within(footer()).getByText('保存できなかった質問があります: Q-02')).toBeInTheDocument())
   expect(given.onSend).not.toHaveBeenCalled()
   expect(puts('Q-02')).toHaveLength(1)
 })
@@ -895,7 +896,7 @@ it('送る前の保存が食い違ったら送らず、その質問を示して�
 it('送れなかったら「送れませんでした」を出す', async () => {
   await show({ onSend: vi.fn(async () => false) })
   await clickSend()
-  await vi.waitFor(() => expect(within(footer()).getByText('送れませんでした')).toBeInTheDocument())
+  await waitForPass(() => expect(within(footer()).getByText('送れませんでした')).toBeInTheDocument())
   expect(sendButton()).toBeEnabled()
 })
 
@@ -903,7 +904,7 @@ it('送る前の読み直しに失敗したら送らず、「QA の記録」の�
   const { props: given } = await show()
   handlers.set(qaUrl, () => Response.json({ detail: 'not found' }, { status: 404 }))
   await clickSend()
-  await vi.waitFor(() => expect(within(footer()).getByText('QA の記録を再読み込みできなかったため、送れませんでした')).toBeInTheDocument())
+  await waitForPass(() => expect(within(footer()).getByText('QA の記録を再読み込みできなかったため、送れませんでした')).toBeInTheDocument())
   expect(given.onSend).not.toHaveBeenCalled()
   expect(sendButton()).toBeEnabled()
 })
@@ -919,7 +920,7 @@ it('書きかけのまま取り下げになった質問は、送る前に保存�
   await act(async () => { view.rerender(<Answers {...view.props} working={false} />) })
   expect(within(card('Q-01 保存先')).queryByRole('textbox')).toBeNull()
   await clickSend()
-  await vi.waitFor(() => expect(view.props.onSend).toHaveBeenCalledTimes(1))
+  await waitForPass(() => expect(view.props.onSend).toHaveBeenCalledTimes(1))
   expect(puts('Q-01')).toHaveLength(0)
   expect(view.props.onSend).toHaveBeenCalledWith('QA ファイルに回答しました: .kiro/specs/demo/qa\n- 回答: Q-02')
 })
@@ -935,7 +936,7 @@ it('保存中に送信を押すと、その保存が終わるまで待ってか�
   await act(async () => {
     finish(Response.json({ ...question('Q-01', '保存先', '回答済', '保存先はどこにしますか', 'S3'), rev: 'rev-2' }))
   })
-  await vi.waitFor(() => expect(given.onSend).toHaveBeenCalledTimes(1))
+  await waitForPass(() => expect(given.onSend).toHaveBeenCalledTimes(1))
   expect(puts('Q-01')).toHaveLength(1)
 })
 
@@ -947,7 +948,7 @@ it('保存中に送信を押し、その保存が失敗したら送らずに質�
   await blur('Q-01')
   await clickSend()
   await act(async () => { finish(Response.json({ detail: '書き込めませんでした' }, { status: 500 })) })
-  await vi.waitFor(() => expect(within(footer()).getByText('保存できなかった質問があります: Q-01')).toBeInTheDocument())
+  await waitForPass(() => expect(within(footer()).getByText('保存できなかった質問があります: Q-01')).toBeInTheDocument())
   expect(given.onSend).not.toHaveBeenCalled()
   expect(puts('Q-01')).toHaveLength(1)
 })
@@ -957,7 +958,7 @@ it('送っている間に QA ファイルが変わっても、新しいファイ
   const view = await show({ onSend })
   json(otherUrl, otherDoc)
   await clickSend()
-  await vi.waitFor(() => expect(onSend).toHaveBeenCalledTimes(1))
+  await waitForPass(() => expect(onSend).toHaveBeenCalledTimes(1))
   await act(async () => { view.rerender(<Answers {...view.props} spec="other" />) })
   expect(card('Q-01 別の保存先')).toBeInTheDocument()
   expect(sendButton()).toHaveTextContent(/^回答を送信$/)
@@ -979,7 +980,7 @@ it('保存中に書き足して送信を押し、その保存が返る前に QA 
     finish(Response.json({ ...question('Q-01', '保存先', '回答済', '保存先はどこにしますか', 'S3'), rev: 'rev-2' }))
   })
   // 送信の続きの保存 (keepalive でないもの) は、保存が返った版を添えて前のファイルへ送る
-  await vi.waitFor(() => expect(puts('Q-01').filter(([, init]) => !init?.keepalive)).toHaveLength(2))
+  await waitForPass(() => expect(puts('Q-01').filter(([, init]) => !init?.keepalive)).toHaveLength(2))
   expect(calls(`${otherUrl}/answers/Q-01`)).toHaveLength(0)
   const followUp = puts('Q-01').filter(([, init]) => !init?.keepalive)[1]
   expect(JSON.parse(String(followUp[1]?.body))).toEqual({ answer: 'S3 にする', selected: null, base_rev: 'rev-2' })
@@ -1209,7 +1210,7 @@ it('選んだだけ (自由入力は空) でも書きかけの回答として送
   json(qaUrl, { ...doc2, questions: [pick(storage, ['A'], { status: '回答済', rev: 'rev-2' }), openEnded] })
   await clickSend()
   await act(async () => { finish(Response.json(pick(storage, ['A'], { status: '回答済', rev: 'rev-2' }))) })
-  await vi.waitFor(() => expect(given.onSend).toHaveBeenCalledTimes(1))
+  await waitForPass(() => expect(given.onSend).toHaveBeenCalledTimes(1))
   expect(sent('Q-01').body).toEqual({ answer: '', selected: ['A'], base_rev: 'rev-Q-01' })
   expect(given.onSend).toHaveBeenCalledWith('QA ファイルに回答しました: .kiro/specs/demo/qa\n- 回答: Q-01')
 })
@@ -1455,7 +1456,7 @@ async function answerThenAgentResets(
   await wait(800)
   expect(server.q09.answer).toBe('最初の回答')
   await clickSend()
-  await vi.waitFor(() => expect(ui.onSend).toHaveBeenCalledTimes(1))
+  await waitForPass(() => expect(ui.onSend).toHaveBeenCalledTimes(1))
   // エージェントの作業
   await ui.update({ working: true })
   server.q09 = q09('未回答', '')
@@ -1472,7 +1473,7 @@ async function answerThenAgentResets(
 /** 送信が終わる (送った、または送れなかった知らせが出る) まで待つ */
 async function sendAndSettle(onSend: ReturnType<typeof vi.fn>, sentBefore: number) {
   await clickSend()
-  await vi.waitFor(() => {
+  await waitForPass(() => {
     const note = within(footer()).queryByRole('status')
     expect(onSend.mock.calls.length > sentBefore || note !== null).toBe(true)
   })
@@ -1506,7 +1507,7 @@ for (const wide of [true, false]) {
         await clickSend()
         await act(async () => { release?.() })
         server.hold = undefined
-        await vi.waitFor(() => expect(ui.onSend).toHaveBeenCalledTimes(2))
+        await waitForPass(() => expect(ui.onSend).toHaveBeenCalledTimes(2))
       } else {
         await sendAndSettle(vi.mocked(ui.onSend), 1)
       }
@@ -1530,7 +1531,7 @@ it('入力が消える不具合の再現 (取り直しが返る前に書く): �
   await writeOther('最初の回答')
   await wait(800)
   await clickSend()
-  await vi.waitFor(() => expect(ui.onSend).toHaveBeenCalledTimes(1))
+  await waitForPass(() => expect(ui.onSend).toHaveBeenCalledTimes(1))
   // エージェントが戻すが、取り直しの応答が遅れ、画面はまだ「最初の回答」を出している
   await ui.update({ working: true })
   server.q09 = q09('未回答', '')
@@ -1921,7 +1922,7 @@ it('閉じた質問に保存できていない入力がある状態で「回答�
   })
   vi.mocked(ui.onSend).mockImplementation(async () => { order.push('send'); return true })
   await clickSend()
-  await vi.waitFor(() => expect(ui.onSend).toHaveBeenCalledTimes(1))
+  await waitForPass(() => expect(ui.onSend).toHaveBeenCalledTimes(1))
   expect(order).toEqual(['PUT', 'GET', 'send'])
   expect(sent('Q-04').body).toEqual({ answer: '英語', selected: null, base_rev: 'rev-Q-04' })
   expect(ui.onSend).toHaveBeenCalledWith(

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { SpecDetail, SpecOwner } from '../api'
 import { withWebChat } from '../host/web-chat'
 import { SpecPage, specLoader } from './spec'
+import { waitForPass } from '../test/waits'
 import { fetchRoutes, type RouteInit, server } from '@/test/msw'
 
 // 要件の承認・修正の依頼・アーカイブ (SpecPage を通して)
@@ -293,7 +294,7 @@ it('開いたあとに作業の場所が変わっていたら、QA の回答も�
   expect(screen.getByRole('link', { name: '作業中のスペックを開く' })).toHaveAttribute('href', '/projects/alpha/specs/cart/qa?agent=a-1')
   // 離れるときの保存が、次の試験に届かないように待つ
   cleanup()
-  await vi.waitFor(() => expect(bodies('PUT', `${BASE}/qa/answers/Q-01`)).toHaveLength(2))
+  await waitForPass(() => expect(bodies('PUT', `${BASE}/qa/answers/Q-01`)).toHaveLength(2))
 })
 
 it('開いたあとに作業の場所が変わっていたら、断られたあとに、作業中のスペックへのリンクを出す', async () => {
