@@ -140,7 +140,10 @@ class Host:
         )
 
     def frontend(self) -> bool:
-        return False  # 2.5 で作る
+        settings = ["--config", str(self.root / "scripts/vitest.config.ts")]
+        return self._ok(
+            ["npx", "vitest", "run", *settings, "--configLoader", "native"], self.frontend_dir
+        )
 
     def lean(self) -> bool:
         return False  # 2.6 で作る

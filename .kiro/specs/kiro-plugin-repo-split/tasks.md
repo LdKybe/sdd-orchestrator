@@ -110,7 +110,7 @@
   - _Boundary: scripts/host, plugins/conftest.py, plugins/kiro/backend/tests, plugins/kiro/scripts_
   - _Interfaces: host.main_
   - _Requirements: 1.1, 1.2, 1.3, 3.1_
-- [ ] 2.5 画面のテストを走らせられるようにする
+- [x] 2.5 画面のテストを走らせられるようにする
   - 画面のテストの設定を作り、シンボリックリンクをリンク先のパスに置き換えずに扱う指定(`preserveSymlinks`)を入れる。web の Lean のモデルのビルドは外す
   - ブラウザのテスト 4 本が、本体の補助のコードを `.host/` から読み込める。`.host/` の開発用のサーバーを動かし、1 本を走らせて確かめる
   - `scripts/host test frontend` が通り、テストの数が、タスク 1.5 で記録した数と同じである

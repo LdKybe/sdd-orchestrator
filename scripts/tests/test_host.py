@@ -291,6 +291,13 @@ class BackendTest(RunTest):
                 self.assertIn("backend: 失敗", out)
 
 
+class FrontendTest(RunTest):
+    def test_the_screen_tests_run_with_the_settings_of_this_repository(self):
+        self.assertEqual(self.host("test", "frontend")[0], 0)
+        config = f"--config {self.root}/scripts/vitest.config.ts --configLoader native"
+        self.assertEqual(self.ran(), [(f"npx vitest run {config}", ".host/app/frontend")])
+
+
 class ScriptsTest(RunTest):
     def test_the_tests_of_this_tool_run(self):
         self.assertEqual(self.host("test", "scripts")[0], 0)

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // スペック一覧の作業中の行の通しの試験 (spec-ownership の 7.1〜7.3)。スマホ 390x844 と PC 1280x800。
 //
-//   cd app/frontend && npm run build && NODE_PATH=/usr/local/lib/node_modules node ../plugins/kiro/frontend/e2e/spec-list-worktrees.boundary.cjs
+//   cd .host/app/frontend && npm run build && NODE_PATH=/usr/local/lib/node_modules node ../../../plugins/kiro/frontend/e2e/spec-list-worktrees.boundary.cjs
 //
 // 名前の boundary は、本物のプロセス (バックエンドの uvicorn と、会話を作る python) を起動する印。
-// backend の依存 (cd app/backend && uv sync) が要る。バックエンドの起動は、起動完了の出力の行を待つ。
+// backend の依存 (scripts/host setup が入れる) が要る。バックエンドの起動は、起動完了の出力の行を待つ。
 // 一時フォルダに作業場 (git のリポジトリのプロジェクト demo) と設定の置き場を作り、本物のバックエンドをそこで立てる。
 // 立てる前に、会話を 1 つ作業用フォルダで始め、スペック owned に書いたことを知らせる (本物のワークツリーができ、
 // 進めている会話の記録に入る。最初のメッセージは送らない)。作業用フォルダのスペックは本体と同じ中身のまま (書き換えない)。ビルドした画面 (dist) を配り、/api を
@@ -21,12 +21,12 @@ const net = require('node:net')
 const os = require('node:os')
 const path = require('node:path')
 const { spawn, spawnSync } = require('node:child_process')
-const { DESKTOP, MOBILE, openMobile, serveStatic } = require('../../../../frontend/e2e/harness.cjs')
+const { DESKTOP, MOBILE, openMobile, serveStatic } = require('../../../../.host/app/frontend/e2e/harness.cjs')
 
 const PROJECT = 'demo'
 const SPEC = 'owned'
 const TITLE = 'カートの一覧を直したい'
-const BACKEND = path.join(__dirname, '..', '..', '..', '..', 'backend')
+const BACKEND = path.join(__dirname, '..', '..', '..', '..', '.host', 'app', 'backend')
 
 const failures = []
 const check = (ok, label, detail) => {
@@ -227,7 +227,7 @@ async function run(dist, backend, chat, label, device) {
 }
 
 async function main() {
-  const dist = path.join(__dirname, '..', '..', '..', '..', 'frontend', 'dist')
+  const dist = path.join(__dirname, '..', '..', '..', '..', '.host', 'app', 'frontend', 'dist')
   if (!fs.existsSync(path.join(dist, 'index.html'))) {
     check(false, 'dist がありません。先に npm run build')
     process.exit(1)

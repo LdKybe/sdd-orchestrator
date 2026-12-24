@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 現行仕様 (正の書類) の画面の、スマホ幅 (390x844、Android の Chrome) での配置の試験 (spec-baseline-screen の 4.2)。
 //
-//   cd app/frontend && npm run build && node ../plugins/kiro/frontend/e2e/baseline-screen.cjs
+//   cd .host/app/frontend && npm run build && NODE_PATH=/usr/local/lib/node_modules node ../../../plugins/kiro/frontend/e2e/baseline-screen.cjs
 //
 // ビルドした画面 (dist) を偽の kiro のプラグインの API (正の書類の 3 つの経路と、baseline_reflected のある
 // スペックの詳細) と一緒に配り、スマホの画面で 3 つの画面を開いて確かめる。
@@ -13,7 +13,7 @@
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
-const { openMobile, serveStatic } = require('../../../../frontend/e2e/harness.cjs')
+const { openMobile, serveStatic } = require('../../../../.host/app/frontend/e2e/harness.cjs')
 
 const PROJECT = 'demo'
 const LONG = 'a-very-long-feature-name-that-would-not-fit-on-a-narrow-phone-screen-without-wrapping'
@@ -167,7 +167,7 @@ function measureBoxes(selector) {
 // ---------------------------------------------------------------------------------------------
 
 async function main() {
-  const dist = path.join(__dirname, '..', '..', '..', '..', 'frontend', 'dist')
+  const dist = path.join(__dirname, '..', '..', '..', '..', '.host', 'app', 'frontend', 'dist')
   if (!fs.existsSync(path.join(dist, 'index.html'))) {
     check(false, 'dist がありません。先に npm run build')
     process.exit(1)

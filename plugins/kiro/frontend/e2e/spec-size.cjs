@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // スペック一覧の、スマホ幅(390x844、Android の Chrome)での配置の試験 (small-change-flow の 6.6)。
 //
-//   cd app/frontend && npm run build && node ../plugins/kiro/frontend/e2e/spec-size.cjs
+//   cd .host/app/frontend && npm run build && NODE_PATH=/usr/local/lib/node_modules node ../../../plugins/kiro/frontend/e2e/spec-size.cjs
 //
 // ビルドした画面 (dist) を偽の kiro のプラグインの API (/api/plugins/kiro/projects/<p>/specs) と一緒に配り、
 // スマホの画面でスペック一覧 (kiro のプラグインの画面) を開いて確かめる。
@@ -14,7 +14,7 @@
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
-const { openMobile, serveStatic } = require('../../../../frontend/e2e/harness.cjs')
+const { openMobile, serveStatic } = require('../../../../.host/app/frontend/e2e/harness.cjs')
 
 const PROJECT = 'demo'
 
@@ -120,7 +120,7 @@ function measureProgress() {
 // ---------------------------------------------------------------------------------------------
 
 async function main() {
-  const dist = path.join(__dirname, '..', '..', '..', '..', 'frontend', 'dist')
+  const dist = path.join(__dirname, '..', '..', '..', '..', '.host', 'app', 'frontend', 'dist')
   if (!fs.existsSync(path.join(dist, 'index.html'))) {
     check(false, 'dist がありません。先に npm run build')
     process.exit(1)

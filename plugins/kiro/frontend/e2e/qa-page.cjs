@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 会話の QA のボタンから QA に答える画面へ移り、答えて送るまでの試験。画面なしの Chromium で動かす。
 //
-//   cd app/frontend && npm run build && NODE_PATH=/usr/local/lib/node_modules node ../plugins/kiro/frontend/e2e/qa-page.cjs [画像を置くフォルダ]
+//   cd .host/app/frontend && npm run build && NODE_PATH=/usr/local/lib/node_modules node ../../../plugins/kiro/frontend/e2e/qa-page.cjs [画像を置くフォルダ]
 //
 // ビルドした画面 (dist) を偽の /api と一緒に配り、PC (1920x1032、マウス) とスマホ (390x844、Android の Chrome の指) の両方で、
 // 会話の画面から次の順に確かめる (qa-panel-removal の要件の番号)。
@@ -17,7 +17,7 @@
 // (既定は一時フォルダ。qa-page-<幅>-<場面>.png)。npm test には入れない (images.cjs と同じ)。
 const os = require('node:os')
 const path = require('node:path')
-const { DESKTOP, MOBILE, openMobile, serveStatic, waitFrames } = require('../../../../frontend/e2e/harness.cjs')
+const { DESKTOP, MOBILE, openMobile, serveStatic, waitFrames } = require('../../../../.host/app/frontend/e2e/harness.cjs')
 
 const SESSION = 's1'
 /** スペックの担当の会話。作業用フォルダで動いている (開いている会話とは別の、同じ仕事の会話) */
@@ -351,7 +351,7 @@ async function run(base, width, id, device) {
 }
 
 async function main() {
-  const server = await serveStatic(path.join(__dirname, '../../../../frontend/dist'))
+  const server = await serveStatic(path.join(__dirname, '../../../../.host/app/frontend/dist'))
   try {
     await run(server.url, 'PC', 'pc', PC)
     await run(server.url, 'スマホ', 'mobile', MOBILE)
