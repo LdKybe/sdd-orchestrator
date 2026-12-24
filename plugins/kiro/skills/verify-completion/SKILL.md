@@ -95,7 +95,7 @@ Return `MANUAL_VERIFY_REQUIRED` when:
 
 Return `NOT_VERIFIED` when:
 - The command failed
-- Evidence is stale: it is not about the current content (no notice line of `kiro-check` for the claim, or the content changed after it)
+- Evidence is stale: it is not about the current content (no notice line of `kiro-check` for the claim, or the content changed after it; where `kiro-check` does not exist, no direct run on the current content)
 - Evidence is partial
 - The claim exceeds the evidence
 - The feature still has unresolved blocked tasks or uncovered requirements

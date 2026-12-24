@@ -31,7 +31,8 @@ version: 1
 #     command: [npm, run, build]
 #     cwd: frontend
 #     inputs: [screen]
-#     makes: [frontend/dist]        # what the check builds for later steps, from the top of the project
+#     makes: [frontend/dist]        # what the check builds for later steps, from the top of the project;
+#                                   # a link inside it counts by its target path, not by what is there
 #   quality:
 #     command: [kiro-quality, check]
 #     commits: ['--base', '--head=HEAD']   # options that take a commit, with its default after `=`

@@ -109,7 +109,7 @@ A spec that is not a target gets no `## Lean Model` section, and its review does
 
 ### Implementation
 
-- Before a task that changed the model folder, or code the model describes, is marked done, run `lean/check` and that feature's differential tests, and both pass.
+- Before a task that changed the model folder, or code the model describes, is marked done, run `lean/check` and that feature's differential tests as the plugin's `rules/check-records.md` says, and both pass.
 - When a differential test finds the model and the implementation disagree, decide which one differs from the requirements. If the implementation does, fix it. If the model does, change the model following "Changing conditions". Never get a differential test to pass by narrowing the inputs it generates or dropping what it compares.
 
 ### Review and validation
