@@ -72,6 +72,7 @@
   - _Boundary: cli, runner_
   - _Interfaces: checks.cli.main_
   - _Requirements: 1.5, 3.1, 7.1_
+  - _Reviewed: 000465f_
 - [x] 4.2 検査の鍵を作り、走らせた結果を記録に残す
   - 鍵は、設計の「鍵に入れる物」の表のとおりに作る。道具と環境の版の 4 つも入れる
   - 設定の `commits` に書いたオプションについては、その値の代わりに、値が指すコミットの中身を鍵に含める。設定に無い `kiro-quality` は、設計の「kiro-quality だけは、設定が無くてもコミットを読む検査として扱う」のとおりにする。`env` を前に付けた形と、`bash -c` の文字列の中にあるときの扱いも含む
@@ -82,6 +83,7 @@
   - _Boundary: runner, rules, inputs, store_
   - _Interfaces: checks.cli.main_
   - _Requirements: 1.1, 1.3, 1.4, 2.3, 3.2, 3.3, 7.1_
+  - _Reviewed: 000465f_
 - [x] 4.3 鍵が同じ検査は、走らせずに記録の結果を返す
   - 使うのは、判定まで進んだ記録だけにする。合格も不合格も、記録の出力と終了コードを返し、記録を作った役と時刻を知らせる
   - `--fresh` と `always` は、記録があっても走らせる
@@ -92,6 +94,7 @@
   - _Boundary: rules, runner_
   - _Interfaces: checks.cli.main, checks.parts.open_parts_
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 3.1, 3.2, 3.3, 6.7, 9.1_
+  - _Reviewed: 000465f_
 - [x] 4.4 同じ検査が走っている間は待ち、その結果を返す
   - 走らせるかどうかを決めている間だけ `gate.lock` を持つ。同じ鍵の検査が走っていれば、`gate.lock` を放してから、その検査が終わるのを待つ。使える記録があっても待つ
   - 待ったあとは、鍵を作り直す。違っていれば、初めから決め直す。同じなら、先に走っていた検査が残した記録か、待ち始めたあとに保存された記録だけを使う。無ければ、前からの記録に頼らずに走らせる
@@ -103,6 +106,7 @@
   - _Boundary: runner, rules_
   - _Interfaces: checks.cli.main_
   - _Requirements: 4.1, 4.2, 4.3_
+  - _Reviewed: 000465f_
 - [x] 4.5 本物の検査を起動し、出力とシグナルを正しく扱う
   - 検査を新しいプロセスグループで起動し、受けたシグナルをグループの全部に渡す
   - 検査のプロセスが終わったら、裏に残ったプロセスが出力を開いたままでも、待ち続けない。呼んだ側が出力を読まなくなっても、検査を終わりまで走らせる
@@ -112,6 +116,7 @@
   - _Boundary: process, inputs, bin/kiro-check_
   - _Interfaces: checks.cli.main_
   - _Requirements: 1.5, 2.1, 2.3, 4.4_
+  - _Reviewed: 000465f_
 - [x] 4.6 本物のロックで、同じ検査が重なって走らないようにする
   - 設計の「二重起動は、「決める間のロック」と「走っている間のロック」で見分ける」と「走っている検査は、kiro-check が止まってもロックを持ち続ける」のとおりに、2 種類のロックを作る
   - ロックのフォルダを作れないときは、順番を待たずに走らせ、理由を知らせる
@@ -121,6 +126,7 @@
   - _Boundary: turns, process_
   - _Interfaces: checks.cli.main_
   - _Requirements: 4.1, 4.2, 4.3_
+  - _Reviewed: 000465f_
 - [x] 4.7 入口の関数に本物の部品をつなぎ、`kiro-check` をコマンドとして使えるようにする
   - 部品を渡さずに入口の関数を呼ぶと、本物の git・版のコマンド・検査の起動・順番待ち・時計を使う。本物の時計も、ここで作る
   - マーカー `boundary` を付けたテストで、ラッパーをプロセスとして 1 回起動し、検査が `PYTHONPATH` を引き継がず、`PATH` が呼んだ側と同じであることを見る
@@ -129,6 +135,7 @@
   - _Boundary: cli, bin/kiro-check, backend/setup.cfg_
   - _Interfaces: checks.cli.main_
   - _Requirements: 1.2, 1.5, 2.1, 4.4_
+  - _Reviewed: 000465f_
 
 - [ ] 5. 一覧、片付け、狭めた変更
 - [x] 5.1 スペックごとの回数と時間を出せるようにする
@@ -138,12 +145,14 @@
   - _Boundary: store, cli_
   - _Interfaces: checks.cli.main_
   - _Requirements: 7.1, 8.1_
+  - _Reviewed: 000465f_
 - [x] 5.2 古い記録を消せるようにする
   - 日数(既定は 30)を指定して、それより前に保存した記録を、全部の `area` から消す。スペックごとの起動の控えも、最後の起動がそれより前なら消す。消した件数を出す
   - 古い物だけが消え、新しい記録と控えは残る。ロックのファイルは、古くても残る
   - _Boundary: store, cli_
   - _Interfaces: checks.cli.main_
   - _Requirements: 8.2_
+  - _Reviewed: 000465f_
 - [x] 5.3 入力の範囲を狭めた変更を出せるようにする
   - 指定したコミットの設定と、いまの設定を比べ、設計に並べた種類の変更を 1 行に 1 つ出す
   - 前の設定か検査が無いときは、全部のファイルを入力に含めていたとみなす
@@ -151,6 +160,7 @@
   - _Boundary: settings, cli_
   - _Interfaces: checks.cli.main_
   - _Requirements: 3.4_
+  - _Reviewed: 000465f_
 
 - [ ] 6. Lean のモデルとの差分テスト
 - [x] 6.1 起動したときの決め方と、残る記録を、モデルと比べる
@@ -161,6 +171,7 @@
   - _Depends: 4.4_
   - _Interfaces: checks.cli.main_
   - _Requirements: 1.4, 2.1, 2.2, 2.3, 2.4, 2.5, 3.2, 4.1, 4.3, 6.7_
+  - _Reviewed: 000465f_
 - [x] 6.2 待ったあとの決め方を、モデルと比べる
   - 操作 `resume` のテストを、入口の関数を通して書く。待っている間に起きたことの並びを作って渡す
   - 作った入力で、走る・待つ・記録の結果を返す、の全部の場合が起きる。待っている間に中身が変わる場合も含む
@@ -169,6 +180,7 @@
   - _Depends: 4.4_
   - _Interfaces: checks.cli.main_
   - _Requirements: 4.1, 4.2_
+  - _Reviewed: 000465f_
 - [x] 6.3 範囲を狭めた変更の見つけ方を、モデルと比べる
   - 操作 `narrowings` のテストを、入口の関数を通して書く。作った入力で、モデルの返す種類の変更の全部と、変更が無い場合が起きる
   - Lean が無ければ、飛ばさずに失敗する
@@ -176,6 +188,7 @@
   - _Depends: 5.3_
   - _Interfaces: checks.cli.main_
   - _Requirements: 3.4_
+  - _Reviewed: 000465f_
 
 - [ ] 7. 役の決まりとスキル
 - [x] 7.1 検査の走らせ方と証拠の決まりを、1 つの文書に書く
