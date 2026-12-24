@@ -2,7 +2,7 @@
 # 利用者の操作を待つスペックのモデル: 状態と操作
 
 スペックが承認待ちか、回答待ちかの判定と、画面からの操作(要件の承認、修正の依頼、アーカイブとその取り消し)、
-QA の一覧の並び、端末への通知を出すかどうか、会話の QA のボタンが開く QA を決める規則。
+QA の一覧とスペックの一覧の並び、承認待ちと回答待ちの件数、端末への通知を出すかどうか、会話の QA のボタンが開く QA を決める規則。
 実装は `plugins/kiro/backend/kiro_spec/attention.py`。
 ファイルの読み書き、時刻、通知の送り方、知らせる会話の決め方はモデルの外(`README.md` の「仮定」)。
 -/
@@ -45,6 +45,12 @@ structure Panel where
   revision   : Nat
   deriving DecidableEq, Repr
 
+/-- スペックの一覧の 1 行。`spec` はそのスペック、`changed` はスペックの書類が最後に更新された時刻(`Spec.updated` は QA だけの更新の時刻なので、別に持つ)。 -/
+structure Row where
+  spec    : Spec
+  changed : Nat
+  deriving DecidableEq, Repr
+
 /-- 承認待ちか。要件が書かれていて未承認で、対処の済んでいない修正の依頼が無く、アーカイブ済みでない。 -/
 def awaitingApproval (s : Spec) : Bool :=
   !s.archived && s.written && !s.approved && !s.openRevision
@@ -72,6 +78,26 @@ def qaBefore (a b : Spec) : Bool :=
 /-- QA の一覧。QA があってアーカイブ済みでないスペックを、`qaBefore` の順に並べる。 -/
 def qaList (specs : List Spec) : List Spec :=
   (specs.filter (fun s => s.hasQa && !s.archived)).mergeSort qaBefore
+
+/-- 承認待ちの件数。承認待ちのスペックの数。 -/
+def approvalCount (specs : List Spec) : Nat :=
+  (specs.filter awaitingApproval).length
+
+/-- 回答待ちの件数。利用者の回答を待つ質問の数の、全部のスペックの合計。 -/
+def answerCount (specs : List Spec) : Nat :=
+  (specs.map (fun s => (openQuestions s).length)).sum
+
+/-- 利用者の操作を待っているか。承認待ちか回答待ちのとき。 -/
+def waiting (s : Spec) : Bool :=
+  awaitingApproval s || awaitingAnswer s
+
+/-- スペックの一覧で `a` を `b` より前(か同じ所)に置いてよいか。利用者の操作を待つ方を先に、同じなら書類の更新の新しい方を先に。 -/
+def listBefore (a b : Row) : Bool :=
+  if waiting a.spec = waiting b.spec then decide (b.changed ≤ a.changed) else waiting a.spec
+
+/-- スペックの一覧。渡された行の全部を、`listBefore` の順に並べる。 -/
+def specList (rows : List Row) : List Row :=
+  rows.mergeSort listBefore
 
 /-- 今の待ちを覚える。 -/
 def remember (s : Spec) : Seen :=

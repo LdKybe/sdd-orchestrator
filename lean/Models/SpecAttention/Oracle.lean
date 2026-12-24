@@ -16,6 +16,8 @@ import Models.SpecAttention.Defs
 - `act`: `{"op":"act","spec":<スペック>,"act":"approve"|"revise"|"resolve"|"archive"|"unarchive","rev":<版>}` →
   `{"spec":<スペック>|null}`(断るときは null。`rev` は archive・unarchive でも要り、使わない)。
 - `qa_list`: `{"op":"qa_list","specs":[<スペック>,...]}` → `{"names":[<名前>,...]}`。
+- `counts`: `{"op":"counts","specs":[<スペック>,...]}` → `{"approval":<承認待ちの件数>,"answer":<回答待ちの件数>}`。
+- `spec_list`: `{"op":"spec_list","rows":[{"spec":<スペック>,"changed":<時刻>},...]}` → `{"names":[<名前>,...]}`。
 - `notify`: `{"op":"notify","seen":{"approval":<真偽>,"questions":[<番号>,...]},"spec":<スペック>}` →
   `{"approval":<真偽>,"answer":<真偽>,"next":{"approval":<真偽>,"questions":[...]}}`。
 - `settle`: `notify` と同じ入力 → `{"next":{"approval":<真偽>,"questions":[...]}}`。
@@ -66,6 +68,9 @@ def panelOf (j : Json) : Except String Panel := do
     own := ← j.getObjValAs? Bool "own"
     revision := ← j.getObjValAs? Nat "revision" }
 
+def rowOf (j : Json) : Except String Row := do
+  return { spec := ← specOf (← j.getObjVal? "spec"), changed := ← j.getObjValAs? Nat "changed" }
+
 def handle : OracleLib.Handler Unit := fun _ op j => do
   match op with
   | "waits" =>
@@ -79,6 +84,14 @@ def handle : OracleLib.Handler Unit := fun _ op j => do
     let raw ← j.getObjValAs? (Array Json) "specs"
     let specs ← raw.toList.mapM specOf
     return ((), Json.mkObj [("names", toJson ((qaList specs).map Spec.name).toArray)])
+  | "counts" =>
+    let raw ← j.getObjValAs? (Array Json) "specs"
+    let specs ← raw.toList.mapM specOf
+    return ((), Json.mkObj [("approval", toJson (approvalCount specs)), ("answer", toJson (answerCount specs))])
+  | "spec_list" =>
+    let raw ← j.getObjValAs? (Array Json) "rows"
+    let rows ← raw.toList.mapM rowOf
+    return ((), Json.mkObj [("names", toJson ((specList rows).map (fun r => r.spec.name)).toArray)])
   | "notify" =>
     let seenJson ← j.getObjVal? "seen"
     let seen : Seen := { approval := ← seenJson.getObjValAs? Bool "approval", questions := ← nats seenJson "questions" }

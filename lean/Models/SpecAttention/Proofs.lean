@@ -85,6 +85,76 @@ theorem qaList_order (specs : List Spec) :
   unfold qaBefore at hab
   cases ha : awaitingAnswer a <;> cases hb : awaitingAnswer b <;> simp_all
 
+theorem listBefore_trans (a b c : Row) : listBefore a b = true → listBefore b c = true → listBefore a c = true := by
+  unfold listBefore
+  cases waiting a.spec <;> cases waiting b.spec <;> cases waiting c.spec <;> simp <;> omega
+
+theorem listBefore_total (a b : Row) : (listBefore a b || listBefore b a) = true := by
+  unfold listBefore
+  cases waiting a.spec <;> cases waiting b.spec <;> simp <;> omega
+
+theorem approvalCount_matches_list (rows : List Row) :
+    approvalCount (rows.map Row.spec) = ((specList rows).filter (fun r => awaitingApproval r.spec)).length := by
+  have hp : (specList rows).Perm rows := List.mergeSort_perm rows listBefore
+  rw [(hp.filter _).length_eq]
+  simp [approvalCount, List.filter_map, Function.comp_def]
+
+theorem answerCount_matches_list (rows : List Row) :
+    answerCount (rows.map Row.spec) =
+      (((specList rows).filter (fun r => awaitingAnswer r.spec)).map (fun r => (openQuestions r.spec).length)).sum := by
+  have hp : (specList rows).Perm rows := List.mergeSort_perm rows listBefore
+  rw [((hp.filter _).map _).sum_nat]
+  clear hp
+  induction rows with
+  | nil => rfl
+  | cons r rs ih =>
+    simp only [answerCount, List.map_cons, List.sum_cons, List.filter_cons] at ih ⊢
+    rw [ih]
+    cases h : awaitingAnswer r.spec
+    · have : openQuestions r.spec = [] := by simpa [awaitingAnswer] using h
+      simp [this]
+    · simp
+
+theorem count_zero_iff_none_waits (specs : List Spec) :
+    (approvalCount specs = 0 ↔ ∀ s ∈ specs, awaitingApproval s = false) ∧
+    (answerCount specs = 0 ↔ ∀ s ∈ specs, awaitingAnswer s = false) := by
+  constructor
+  · simp [approvalCount]
+  · induction specs with
+    | nil => simp [answerCount]
+    | cons s ss ih =>
+      simp only [answerCount, List.map_cons, List.sum_cons, Nat.add_eq_zero_iff, List.forall_mem_cons] at ih ⊢
+      rw [ih]
+      simp [awaitingAnswer]
+
+theorem approve_lowers_count (before after : List Spec) (s t : Spec) (r : Nat) (h : act s (.approve r) = some t) :
+    approvalCount (before ++ s :: after) = approvalCount (before ++ t :: after) + 1 ∧
+    answerCount (before ++ s :: after) = answerCount (before ++ t :: after) := by
+  obtain ⟨hs, _, _, ht⟩ := approve_only_what_was_read s t r h
+  have hq : openQuestions t = openQuestions s := by
+    simp only [act] at h
+    split at h
+    · cases h; rfl
+    · cases h
+  constructor
+  · simp [approvalCount, List.filter_append, hs, ht]
+    omega
+  · simp [answerCount, hq]
+
+theorem specList_keeps_rows (rows : List Row) :
+    (specList rows).Perm rows := by
+  exact List.mergeSort_perm rows listBefore
+
+theorem specList_order (rows : List Row) :
+    (specList rows).Pairwise (fun a b =>
+      (waiting b.spec = true → waiting a.spec = true) ∧
+      (waiting a.spec = waiting b.spec → b.changed ≤ a.changed)) := by
+  have h := List.pairwise_mergeSort (le := listBefore) listBefore_trans listBefore_total rows
+  refine List.Pairwise.imp ?_ h
+  intro a b hab
+  unfold listBefore at hab
+  cases ha : waiting a.spec <;> cases hb : waiting b.spec <;> simp_all
+
 theorem no_repeated_notice (s : Spec) :
     notifyApproval (remember s) s = false ∧ notifyAnswer (remember s) s = false := by
   simp [notifyApproval, notifyAnswer, remember]

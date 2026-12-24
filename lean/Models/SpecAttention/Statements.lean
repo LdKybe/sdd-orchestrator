@@ -67,6 +67,47 @@ theorem qaList_order (specs : List Spec) :
       (awaitingAnswer a = awaitingAnswer b → b.updated ≤ a.updated)) := by
   sorry
 
+/-- 承認待ちの件数は、スペックの一覧に出る承認待ちのスペックの数と同じ。
+    一覧の行 `rows` のスペックから数えた件数は、並べたあとの一覧から承認待ちの行だけを残した長さと等しい。 -/
+theorem approvalCount_matches_list (rows : List Row) :
+    approvalCount (rows.map Row.spec) = ((specList rows).filter (fun r => awaitingApproval r.spec)).length := by
+  sorry
+
+/-- 回答待ちの件数は、スペックの一覧に出る回答待ちのスペックの、未回答の質問の数の合計と同じ。
+    一覧の行 `rows` のスペックから数えた件数は、並べたあとの一覧から回答待ちの行だけを残し、質問の数を足した物と等しい。 -/
+theorem answerCount_matches_list (rows : List Row) :
+    answerCount (rows.map Row.spec) =
+      (((specList rows).filter (fun r => awaitingAnswer r.spec)).map (fun r => (openQuestions r.spec).length)).sum := by
+  sorry
+
+/-- 件数が 0 になるのは、待っているスペックが 1 つも無いときだけ。
+    承認待ちの件数が 0 であることと、承認待ちのスペックが無いことは同じ。回答待ちも同じ。 -/
+theorem count_zero_iff_none_waits (specs : List Spec) :
+    (approvalCount specs = 0 ↔ ∀ s ∈ specs, awaitingApproval s = false) ∧
+    (answerCount specs = 0 ↔ ∀ s ∈ specs, awaitingAnswer s = false) := by
+  sorry
+
+/-- 承認待ちのスペックを 1 つ承認すると、承認待ちの件数はちょうど 1 減り、回答待ちの件数は変わらない。
+    並びの中の `s` を、承認を受けたあとの `t` に替えた前後の件数を比べる。 -/
+theorem approve_lowers_count (before after : List Spec) (s t : Spec) (r : Nat) (h : act s (.approve r) = some t) :
+    approvalCount (before ++ s :: after) = approvalCount (before ++ t :: after) + 1 ∧
+    answerCount (before ++ s :: after) = answerCount (before ++ t :: after) := by
+  sorry
+
+/-- スペックの一覧の並べ替えで、スペックが消えたり、2 回出たり、増えたりしない。
+    並べたあとの行は、渡された行の順番だけを変えた物。 -/
+theorem specList_keeps_rows (rows : List Row) :
+    (specList rows).Perm rows := by
+  sorry
+
+/-- スペックの一覧では、承認待ちか回答待ちのスペックが、どちらでもないスペックより必ず先に並び、同じ組の中では更新の新しい物が先に並ぶ。
+    前にある `a` と後ろにある `b` は、`b` が待っていれば `a` も待っていて、待っているかどうかが同じなら `b.changed ≤ a.changed`。 -/
+theorem specList_order (rows : List Row) :
+    (specList rows).Pairwise (fun a b =>
+      (waiting b.spec = true → waiting a.spec = true) ∧
+      (waiting a.spec = waiting b.spec → b.changed ≤ a.changed)) := by
+  sorry
+
 /-- 同じ待ちを 2 回通知しない。
     `s` の待ちを覚えたあと、`s` が変わらなければ、どちらの通知も出さない。 -/
 theorem no_repeated_notice (s : Spec) :
