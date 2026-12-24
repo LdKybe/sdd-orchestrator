@@ -4,7 +4,7 @@
 最終検証が終わったスペック(変更)の要件の差分を、機能ごとの正の要件(`.kiro/baseline/<機能>/requirements.md`)に
 反映する規則。差分は、足す要件、書き換える要件、消す要件の 3 つ。反映は、スペックが始まったあとに別の変更が
 同じ機能を反映していたとき、同じ要件を 2 度触るとき、無い要件を触るときに断り、何も書き換えない。
-実装は `app/plugins/kiro/backend/kiro_spec/baseline.py`(`reflect`)。
+実装は `plugins/kiro/backend/kiro_spec/baseline.py`(`reflect`)。
 
 モデルの仮定(モデルの外に置いたこと)は `README.md` の「仮定」の節に書く。
 -/

@@ -2,7 +2,7 @@
 # QA の回答の保存のモデル: 状態と操作
 
 QA の記録(`.kiro/specs/<名前>/qa/Q-NN.yaml`)の 1 問に、画面から回答を保存する操作の規則。
-今の実装は `app/backend/app/qa.py` の `save_answer` と、`app/backend/app/qa_store.py` の
+今の実装は `plugins/kiro/backend/kiro_spec/qa.py` の `save_answer` と、`plugins/kiro/backend/kiro_spec/qa_store.py` の
 `FileQaStore.put`。分岐の順は実装に合わせる(取り下げ → 版 → 選択 → 中身が同じ → 経緯 → 状況と版)。
 
 モデルの仮定(モデルの外に置いたこと)は `README.md` の「仮定」の節に書く。

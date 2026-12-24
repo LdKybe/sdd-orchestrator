@@ -3,7 +3,7 @@
 
 品質の確かめ(`kiro-quality check`)のミューテーションテストで、範囲が「差分」のときに、
 書き換えて試す関数の集まり(範囲)を決める規則と、範囲の書き換えの結果を数える規則。
-実装は `app/plugins/kiro/backend/kiro_spec/quality/scope.py`。
+実装は `plugins/kiro/backend/kiro_spec/quality/scope.py`。
 
 モデルの仮定(モデルの外に置いたこと)は `README.md` の「仮定」の節に書く。
 -/

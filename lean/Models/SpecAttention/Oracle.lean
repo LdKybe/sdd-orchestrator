@@ -4,7 +4,7 @@ import Models.SpecAttention.Defs
 /-!
 # 利用者の操作を待つスペックのモデル: テストから呼ぶ入口
 
-差分テスト(`app/plugins/kiro/backend/tests/test_kiro_attention_lean.py`)が、実装と同じ入力をこの実行ファイル
+差分テスト(`plugins/kiro/backend/tests/test_kiro_attention_lean.py`)が、実装と同じ入力をこの実行ファイル
 (`spec_attention_oracle`)に送り、返事を実装の結果と比べる。やり取りの形は `OracleLib.lean` の説明のとおり。
 状態は持たない。
 

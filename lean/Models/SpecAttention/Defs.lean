@@ -3,7 +3,7 @@
 
 スペックが承認待ちか、回答待ちかの判定と、画面からの操作(要件の承認、修正の依頼、アーカイブとその取り消し)、
 QA の一覧の並び、端末への通知を出すかどうか、会話の QA のボタンが開く QA を決める規則。
-実装は `app/plugins/kiro/backend/kiro_spec/attention.py`。
+実装は `plugins/kiro/backend/kiro_spec/attention.py`。
 ファイルの読み書き、時刻、通知の送り方、知らせる会話の決め方はモデルの外(`README.md` の「仮定」)。
 -/
 
