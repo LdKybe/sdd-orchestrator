@@ -1,0 +1,33 @@
+{
+  "files": {
+    "brief.md": {
+      "by": "reviewer",
+      "findings": 3,
+      "reviewed": "sha256:6b47721b87108ee83edd0563d3376ec1fd026c424203b57c2180c64b7e87efad",
+      "round": 0,
+      "settled": "sha256:fed1eec6ad0af578ca2ebd667a78ab30472f068863d0a448301e1294512ef450"
+    },
+    "qa/Q-15.yaml": {
+      "by": "reviewer",
+      "findings": 1,
+      "reviewed": "sha256:3134c20f65ba84936869f73be53252585212f609c7540de81a3176d20709ce78",
+      "round": 0,
+      "settled": "sha256:fb3e4f2690c3a0865a17cdb76c3b71f59aaeb24123b648323e9cbaf8c947a808"
+    },
+    "requirements.md": {
+      "by": "reviewer",
+      "findings": 2,
+      "reviewed": "sha256:1466a2d6e0c6d90eac1adf5d8e3418150928f90785d1784aa627007fe91078db",
+      "round": 0,
+      "settled": "sha256:484af2dd105ab28a78b687fa7d8aee921fa5534e3b31cc8daf7df25f8a4d8a34"
+    },
+    "research.md": {
+      "by": "reviewer",
+      "findings": 4,
+      "reviewed": "sha256:f30fe72e21242ee3b0c50fffc74183f128e10d973972e97b48d95ef9ef3b7d3d",
+      "round": 0,
+      "settled": "sha256:d35ba3cc103f94e822f04d267e6c49dac4ebcd54d59d178ded9649d9826c7ab5"
+    }
+  },
+  "version": 1
+}

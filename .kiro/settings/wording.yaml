@@ -1108,3 +1108,31 @@ words:
   instead: 保存するデータの形式に項目を追加する
   why: extend the format を訳したような言い回し
   allow: []
+- word: そのままでは当たらない
+  instead: そのままでは適用できない
+  why: 変更の話だと分からないと、「当てはまらない」とも読める
+  allow: []
+- word: 継ぎ目を変え
+  instead: ほかの機能との取り決めを変え
+  why: seam を訳した言い方で、何の継ぎ目かが分からない
+  allow: []
+- word: 受け口の関数
+  instead: API のリクエストを処理する関数
+  why: 「受け口」は、この意味ではふつう使わない
+  allow: []
+- word: 往復の読み書き
+  instead: コメントや書式を保ったままの読み書き
+  why: round-trip を訳した言い方で、何が往復するのかが分からない
+  allow: []
+- word: 文字のまま残
+  instead: 書かれているとおりに残(す・る)
+  why: ふつうは使わない言い方で、文字列の型で残すとも読める
+  allow: []
+- word: 実装を当て
+  instead: 実装の変更を適用
+  why: 「パッチを当てる」とは言うが、「実装を当てる」とは言わない
+  allow: []
+- word: インタフェースへの試験
+  instead: インタフェースに対するテスト
+  why: test against an interface を訳したような言い回し
+  allow: []

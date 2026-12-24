@@ -1,0 +1,31 @@
+{
+  "feature_name": "quality-settings-screen",
+  "created_at": "2026-12-24T18:03:19Z",
+  "updated_at": "2026-12-24T18:03:19Z",
+  "language": "ja",
+  "phase": "initialized",
+  "requirement_sources": true,
+  "baseline": true,
+  "baseline_start": "88f310b6d268b7e98c6d5faa0d2dc955b1b816f5",
+  "behavior_check": true,
+  "wording_review": true,
+  "change_size": "standard",
+  "change_size_reason": "large のどちらの基準にも当たらない(設定のファイルの形は今ある物をそのまま使い、ほかの機能との取り決めを変えない)。変えるファイルは、API、画面、API と画面で使う型の定義、プラグインの宣言を合わせて、5 つを超える見込み。",
+  "lean_target": false,
+  "lean_target_reason": "足すのは設定の値を選ぶ画面と、その読み書きで、値を確かめる規則は品質検査のコマンドの物を使う。新しい規則を足さない。",
+  "approvals": {
+    "requirements": {
+      "generated": false,
+      "approved": false
+    },
+    "design": {
+      "generated": false,
+      "approved": false
+    },
+    "tasks": {
+      "generated": false,
+      "approved": false
+    }
+  },
+  "ready_for_implementation": false
+}

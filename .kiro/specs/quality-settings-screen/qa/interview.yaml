@@ -10,6 +10,10 @@ how_to_answer: |
   - 分からないときは「分からない」と書いてください。前提が変わって答えられないときも、そう書いてください。
 findings:
 - |
-  このスペックの前の質問(discovery の聞き取り)は、.kiro/specs/test-standard/qa/ にあります。
+  このスペックの前の聞き取りの記録は、移す前のリポジトリ(agent-web-developer)の .kiro/specs/test-standard/qa/ にあります。このリポジトリには無いので、要件の根拠になる質問(Q-03・Q-05・Q-08・Q-09・Q-10)を、同じ番号でここに写しました。
+- |
+  いまの既定は、カバレッジがタスクの検証は「なし」・最終の検証は「全体」、ミューテーションテストがタスクの検証は「なし」・最終の検証は「差分」です。出どころ: plugins/kiro/backend/kiro_spec/quality/model.py の _DEFAULTS、.kiro/baseline/spec-workflow/requirements.md の R-26 の 3。
+- |
+  品質検査のコマンドは、起動したフォルダの .kiro/settings/quality.yaml を読みます。画面が書くのはプロジェクトのフォルダのファイルなので、コミットするまで、作業用フォルダでの検査には使われません。出どころ: plugins/kiro/backend/kiro_spec/quality/runner.py の check、plugins/kiro/rules/project-settings.md の「Not covered」。
 assumptions: []
-version: 1
+version: 2

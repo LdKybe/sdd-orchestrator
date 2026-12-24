@@ -1,14 +1,21 @@
 # Brief: quality-settings-screen
 
+2026-12-17 に、kiro を移す前のリポジトリ(agent-web-developer。以下 web)で書いた brief を、このリポジトリ(sdd-orchestrator。以下 sdd)の今の状態に合わせて直した物である。作る範囲は変えていない。
+
+## 利用者の言葉
+
+最初の依頼の原文は、web の書類に残っていない。このスペックの要件の根拠になる利用者の回答は、原文のまま `qa/`(Q-03・Q-05・Q-08〜Q-14)にある。
+
 ## Problem
 
-カバレッジとミューテーションテストの設定は、プロジェクトごとに選ぶ項目が多い(はかる範囲が 4 つと、合格の基準)。
+カバレッジとミューテーションテストの設定は、プロジェクトごとに選ぶ項目が多い(はかる範囲を選ぶ項目が 4 つと、合格の基準)。
 ファイルだけだと、変えるたびにファイルを直すか、エージェントに頼むことになる。スマホからは変えにくい。
 
 ## Current State
 
-- 実装の流れの設定(誰が実装し、いつレビューするか)は、Web チャットのプロジェクトの設定の画面で選べる(`.kiro/settings/impl-flow.yaml`、`app/plugins/kiro/backend/kiro_spec/impl_flow.py`)。
-- カバレッジとミューテーションテストの設定は、`quality-gate` がプロジェクトごとのファイルとして定める。画面は無い。
+- プロジェクトの設定の画面には、「実装の進め方」(`.kiro/settings/impl-flow.yaml`)と「Lean による証明」(`.kiro/settings/lean.yaml`)の 2 つの欄がある。
+- カバレッジとミューテーションテストの設定は、`.kiro/settings/quality.yaml` に書く。形と既定の値は決まっていて、品質検査のコマンド `kiro-quality` が読む。画面は無い。
+- web では、2026-12-18 に実装まで済んでいた。その変更は、今の kiro にはそのままでは適用できない(`research.md`)。
 
 ## Desired Outcome
 
@@ -17,7 +24,7 @@
 
 ## Approach
 
-実装の流れの設定と同じ画面に、項目を足す。画面は `quality-gate` が定めた設定のファイルを読み書きし、ファイルの形は変えない。
+実装の流れの設定と同じ画面に、項目を足す。画面は今ある設定のファイルを読み書きし、ファイルの形は変えない。
 ファイルを手で直しても、画面から直しても、同じ結果になる。
 
 ## Scope
@@ -25,9 +32,10 @@
 - **In**:
   - カバレッジとミューテーションテストの設定を、Web チャットのプロジェクトの設定の画面(実装の流れの設定と同じ画面)でも選べるようにする(Q-08)
   - 選べるのは、カバレッジとミューテーションテストのそれぞれの、タスクの検証と最終の検証のはかる範囲(全体・差分・なし)と、合格の基準(Q-03、Q-08)
+  - 関数の大きさの上限 4 つも、画面で変えられるようにする(Q-11)
 - **Out**:
-  - 設定のファイルの形と、合否を出すコマンド。`quality-gate` で扱う(Q-10)
-  - トレーサーバレットの作り方と、インタフェースへの試験の決まり。`interface-first-impl` で扱う(Q-10)
+  - 設定のファイルの形と、合否を出すコマンド(Q-10)
+  - トレーサーバレットの作り方と、インタフェースに対するテストの決まり(Q-10)
 
 ## Boundary Candidates
 
@@ -41,31 +49,31 @@
 
 ## Upstream / Downstream
 
-- **Upstream**: `quality-gate`(設定のファイルの形と既定の値)、実装の流れの設定の画面
+- **Upstream**: 品質の設定のファイルの形と既定の値(機能 `spec-workflow`)、プロジェクトの設定の画面(機能 `project-settings`)
 - **Downstream**: なし
 
 ## Existing Spec Touchpoints
 
-- **Adjacent**: `impl-flow-settings`(実装の流れの設定の画面)、`ui-wording`(画面の文言)
+- **Adjacent**: `quality-check-speed`(同じ設定のファイルに項目を足す)、`verification-record`(別の設定のファイルを作る)、web の仕事の frontend-mutation-scope のうち kiro の分(同じ設定のファイルに項目を足す見込み)。重なる所は `research.md` にある
 
 ## Baseline
 
-- **Changes**: プロジェクトの設定の画面(`impl-flow-settings` のスペックが作った機能) -- no baseline yet(gathered from the earlier specs at reflection; `.kiro/settings/rules/baseline.md`)。機能の名前は要件を書くときに決める
+- **Changes**: `project-settings`(プロジェクトの設定の画面)
 - **New features**: なし
 
 ## Constraints
 
-- 設計は、`quality-gate` の設計がコミットされてから書く(設定のファイルの形に従うため)。
 - 画面はスマホ幅(390x844)でも確かめる。画面の文言は自然な日本語にする。
 - 新しいライブラリは足さない。
+- `main` に入れるのは、kiro-plugin-repo-split のタスク 7 のあとにする(引き継ぎ書の見立て。それより先に入れると、組み込みの kiro から、インストールした kiro に切り替える間に出す版に、この変更が混ざる)。
 
 ## Change Size
 - **Size**: standard
-- **Reason**: `large` のどちらの基準にも当たらない(設定のファイルの形は `quality-gate` が定めた物をそのまま使い、継ぎ目を変えない)。変えるファイルは、API・画面・その型で 5 を超える見込み。
+- **Reason**: `large` のどちらの基準にも当たらない(設定のファイルの形は今ある物をそのまま使い、ほかの機能との取り決めを変えない)。変えるファイルは、API、画面、API と画面で使う型の定義、プラグインの宣言を合わせて、5 つを超える見込み。
 
 ## Lean
 - **Target**: no
-- **Reason**: 足すのは設定の値を選ぶ画面と、その読み書きで、値を確かめる規則は `quality-gate` の物を使う。新しい規則を足さない。
+- **Reason**: 足すのは設定の値を選ぶ画面と、その読み書きで、値を確かめる規則は品質検査のコマンドの物を使う。新しい規則を足さない。
 
 ## QA
-- Interview record: `.kiro/specs/test-standard/qa/`
+- Interview record: `.kiro/specs/quality-settings-screen/qa/`(web の聞き取りの記録から、要件の根拠になる質問を写した物)
