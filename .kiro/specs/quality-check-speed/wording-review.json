@@ -10,8 +10,8 @@
     "design.md": {
       "by": "reviewer",
       "findings": 15,
-      "reviewed": "sha256:9936716b6587d6efbe50f548ea0eed5d23d7fe7495bb9ce4c6514cd12ebc7057",
-      "round": 0,
+      "reviewed": "sha256:1d8327d35c49ca19ea8fd5c8fc4a1a8bcc2450c19830353f15f9f5969aca447d",
+      "round": 1,
       "settled": "sha256:c711cc295d84b683090770a603a1bfd06d4741a54e71f9655ccbe6074de6586c"
     },
     "requirements.md": {
@@ -27,6 +27,13 @@
       "reviewed": "sha256:ac5ef8de38a2aa9ec6356ff8c4b24280bc96ab76aab9855869fd7e901d8e4f1b",
       "round": 0,
       "settled": "sha256:ef7472dc86341c55ad74547560db6e648fa8965bbdafa90be623658b8b28268b"
+    },
+    "tasks.md": {
+      "by": "reviewer",
+      "findings": 11,
+      "reviewed": "sha256:d16aada1f5a62cc223d54414d59723dc579351e8d03207494f8b9821cdcec4bc",
+      "round": 1,
+      "settled": null
     }
   },
   "version": 1
