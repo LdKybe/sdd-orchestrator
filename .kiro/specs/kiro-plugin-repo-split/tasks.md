@@ -158,6 +158,7 @@
   - _Boundary: yaml_packages, plugins/kiro/backend/routes.py_
   - _Interfaces: yaml_packages.ensure_
   - _Requirements: 7.1_
+  - _Reviewed: a373749_
 - [x] 3.2 (P) Lean を、無ければインストールする
   - 使える Lean を、決めた順番で探し、無ければプロジェクトが指定する版をインストールする。`install` はそこで終わり、`run` は、使える場所を `PATH` に加えてコマンドを走らせ、その終了コードを返す
   - 取得した elan のハッシュと、インストールした Lean の版を確かめる。違うとき、取得できないとき、対応していない環境のときは、インストールの途中でできたファイルを消して理由を示す
@@ -166,6 +167,7 @@
   - _Boundary: lean_install_
   - _Interfaces: lean_tools.main_
   - _Requirements: 7.1_
+  - _Reviewed: a373749_
 - [x] 3.3 bubblewrap を、無ければインストールする
   - `bwrap` が無ければ、決めた版の Debian のパッケージを取得し、ハッシュを確かめてから、中の `bwrap` だけを取り出す。`install` と `run` のどちらでも行う
   - インストールできないときは、警告を出して続ける。`lean/check` は「検査できなかった」になり、合格にはならない
@@ -173,6 +175,7 @@
   - _Boundary: lean_install_
   - _Interfaces: lean_tools.main_
   - _Requirements: 7.1_
+  - _Reviewed: a373749_
 - [x] 3.4 無ければインストールする動きに合わせて、検査と決まりを直す
   - モデルの検査のコマンドが、自分を `kiro-lean run` の中で走らせ直す。`kiro-lean` が無い環境では、今と同じ動きになる
   - 設計のスキル、Lean の決まり、道具の説明にある `lake` の呼び方を直し、初めはインストールに時間がかかることと、Lean の古い版の消し方を書く
@@ -181,6 +184,7 @@
   - _Boundary: plugins/kiro/lean-tools, plugins/kiro/rules/lean-model.md, plugins/kiro/skills/spec-design_
   - _Interfaces: lean_tools.main_
   - _Requirements: 1.2, 7.1_
+  - _Reviewed: a373749_
 - [ ] 3.5 2 回目の取り込みをする
   - GitHub の web の main にある `cutover.md` から、2 回目の SHA と数(1.6)を読む。まだ無ければ、3.4 までの結果を push し、待っていることを写しの `cutover.md` に書いて push し、止まる
   - `git log <元の SHA>..<2 回目の SHA>` で、移す範囲を変えたコミットを見る。設計の「web で変えてよい物」に当てはまらない変更があれば、写す前に報告する
