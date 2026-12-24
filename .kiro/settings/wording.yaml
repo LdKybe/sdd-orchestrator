@@ -1108,3 +1108,31 @@ words:
   instead: 保存するデータの形式に項目を追加する
   why: extend the format を訳したような言い回し
   allow: []
+- word: 待つ上限
+  instead: 待ち時間の上限
+  why: 上限が何かを待つようにも読める。待つ対象を書いた「〜を待つ上限」は問題ない
+  allow: [を待つ上限]
+- word: 試験が通していた
+  instead: 試験が実行していた
+  why: 試験が合格させていたとも読める
+  allow: []
+- word: ライブラリの待ちが
+  instead: ライブラリの待つ処理が
+  why: 「待ち」だけを名詞として使うと、何が何を待つのかが分からない
+  allow: []
+- word: 短い本物の時間切れ
+  instead: 上限を短い秒数にして、実際に時間切れになるまで待つこと
+  why: 短いのは上限の秒数で、時間切れではない
+  allow: []
+- word: プロセスのまとまり
+  instead: プロセスグループ
+  why: 業界の用語がある
+  allow: []
+- word: 本物の上限
+  instead: 実時間ではかる上限
+  why: 上限の何が本物なのか分からない
+  allow: []
+- word: Python の全体
+  instead: Python のインタプリタ
+  why: 何が止まった状態か分からない
+  allow: []
