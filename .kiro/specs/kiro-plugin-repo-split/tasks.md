@@ -86,6 +86,7 @@
   - `web-import` のコミットと元の SHA を、対応の表で両方向に比べ、ファイルの有無、中身、実行権限の差が 0 である
   - _Boundary: plugins/kiro, lean, .claude-plugin/marketplace.json, .kiro/baseline, .kiro/steering, .kiro/trials, host.json, README.md_
   - _Requirements: 1.1, 1.3, 2.1, 3.1_
+  - _Reviewed: 73835c6_
 - [x] 2.2 新しい関数とコマンドを、まず固定の値を返す形で作る
   - `scripts/host`、`kiro-lean` の `install` と `run`、YAML のパッケージを用意する関数を、固定の値を返す形で作る。YAML を読み書きするファイルを、入口と中身の 2 つに分け、入口からその関数を呼ぶ
   - インストール先のフォルダ(`<tools>`)の場所を返す関数を作り、`lean_install` と `yaml_packages` の両方から使えるようにする
@@ -94,6 +95,7 @@
   - _Boundary: scripts/host, lean_install, yaml_packages_
   - _Interfaces: host.main, lean_tools.main, yaml_packages.ensure_
   - _Requirements: 1.2, 7.1_
+  - _Reviewed: 73835c6_
 - [x] 2.3 決めたコミットの web を用意する道具を作る
   - 指定したコミットを取得し、sdd の kiro へのリンクを張り、依存パッケージをインストールする。もう一度走らせても同じ結果になる
   - 取得に失敗したとき、用意ができていないとき、コミットが違うときは、理由と直し方を示して終了コード 2 を返す
@@ -102,6 +104,7 @@
   - _Boundary: scripts/host_
   - _Interfaces: host.main_
   - _Requirements: 1.2_
+  - _Reviewed: 73835c6_
 - [x] 2.4 サーバーのテストを走らせられるようにする
   - 選んだ部分のテストを走らせ、1 つでも失敗すれば 1 を返す。kiro のコマンドを `PATH` の先頭に加える
   - sdd のプラグインのテストの設定が、`.host/` の共通コードを読み込む。Lean のテストは、sdd の `lean/` に道具を置いてから、そこのモデルを使う
@@ -110,6 +113,7 @@
   - _Boundary: scripts/host, plugins/conftest.py, plugins/kiro/backend/tests, plugins/kiro/scripts_
   - _Interfaces: host.main_
   - _Requirements: 1.1, 1.2, 1.3, 3.1_
+  - _Reviewed: 73835c6_
 - [x] 2.5 画面のテストを走らせられるようにする
   - 画面のテストの設定を作り、シンボリックリンクをリンク先のパスに置き換えずに扱う指定(`preserveSymlinks`)を入れる。web の Lean のモデルのビルドは外す
   - ブラウザのテスト 4 本が、本体の補助のコードを `.host/` から読み込める。`.host/` の開発用のサーバーを動かし、1 本を走らせて確かめる
@@ -117,6 +121,7 @@
   - _Boundary: scripts/host, scripts/vitest.config.ts, plugins/kiro/frontend/e2e_
   - _Interfaces: host.main_
   - _Requirements: 1.1, 1.2, 4.1_
+  - _Reviewed: 73835c6_
 - [x] 2.6 Lean の検査と、スキルを試す道具のテストを走らせられるようにする
   - Lean の部分は、道具を毎回置き直してから、モデルの検査と道具のテストを走らせる。道具のテストは、原本を対象にする
   - スキルを試す道具の中の kiro の場所を直し、記録するコミットを sdd の物にする
@@ -124,6 +129,7 @@
   - _Boundary: scripts/host, lean, .kiro/trials_
   - _Interfaces: host.main_
   - _Requirements: 1.1, 1.2_
+  - _Reviewed: 73835c6_
 - [x] 2.7 lint と型の検査を走らせられるようにする
   - 元の SHA には、行の長さの誤りが 2 件ある(`backend/kiro_spec/attention.py` の 1 行目、`backend/tests/test_kiro_conversation.py` の 235 行目)。`keep-existing-behavior` が直すので、sdd では直さず、検査からも外さず、既知の誤りとして写しの `cutover.md` に記録する
   - ruff、oxlint、画面の文の検査、画面の型の検査を、kiro の実際の場所に対して走らせる。kiro だけの決まりを sdd の設定に入れる
@@ -132,12 +138,14 @@
   - _Boundary: scripts/host, scripts/oxlintrc.json_
   - _Interfaces: host.main_
   - _Requirements: 1.2_
+  - _Reviewed: 73835c6_
 - [x] 2.8 品質検査と、sdd での開発の設定を入れる
   - 品質検査と言葉の一覧の設定を作る。対象と基準は、今の web の kiro の分と同じにする
   - `CLAUDE.md` に、開発の決まり、テストの走らせ方、品質検査の起点を書く
   - `kiro-quality check --phase final` を取り込みのコミットを起点に走らせると、設定が読まれ、カバレッジ、ミューテーションテスト、関数の大きさの 3 つが実際に計測される。インストールの処理をまだ作っていないので、ここでは不合格になってもよい
   - _Boundary: .kiro/settings, CLAUDE.md, plugins/kiro/backend/setup.cfg_
   - _Requirements: 1.2_
+  - _Reviewed: 73835c6_
 
 - [ ] 3. 無ければインストールする動き【sdd】
 - [ ] 3.1 (P) YAML のパッケージを、無ければインストールする
