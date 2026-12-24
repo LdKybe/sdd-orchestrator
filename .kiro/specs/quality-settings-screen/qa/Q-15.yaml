@@ -1,7 +1,7 @@
 id: Q-15
 interview: quality-settings-screen
 title: 画面で保存した値が、いつから品質の検査に使われるか
-status: 未回答
+status: 確定
 select: 1 つだけ
 background: |
   決めたいこと: 画面で保存した品質の設定が、いつから検査に使われるかを決めます。
@@ -30,8 +30,10 @@ recommendation: |
   A。設定を変えた記録が git に必ず残り、進行中の仕事の合否が途中で変わらないからです。
   保存してすぐ効くことが大事なら、B が合います。
 answer:
-  selected: []
+  selected:
+  - B
   text: ''
-conclusion: ''
+conclusion: |
+  画面で保存した品質の設定は、コミットを待たずに、保存した直後の検査から使う。別の作業用フォルダで進行中の仕事の検査にも使い、そのために検査のコマンドも直す。
 history: []
-version: 3
+version: 8
