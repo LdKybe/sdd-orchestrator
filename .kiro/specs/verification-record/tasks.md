@@ -198,6 +198,7 @@
   - 設計の「役の決まり」の表の行と箇条書きの 1 つずつに、対応する文がある
   - _Boundary: rules/check-records.md, templates/settings/checks.yaml, rules/quality-gate.md, rules/lean-model.md, rules/project-settings.md, plugins/kiro/README.md_
   - _Requirements: 3.1, 5.2, 5.3, 5.4, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 7.1, 7.2, 8.1, 8.2_
+  - _Reviewed: 000465f_
 - [x] 7.2 完了を確かめるスキルと、実装のスキルを直す
   - 要件の D-1 のとおり、「前に走らせた結果は証拠として認めない」を「いまの中身に対する証拠だけを認める」に改める。記録の無い「前に通った」と、ほかの役の報告は、これまでどおり認めない
   - 実装のスキルと、実装者・点検役に渡すひな形で、根拠にする検査を `kiro-check` から走らせる。途中の試しの実行は、直接でもよい
@@ -205,6 +206,7 @@
   - 変えた文書を通して読み、いまの中身に対する記録があっても走らせ直しを求める文が残っていない
   - _Boundary: skills/verify-completion, skills/impl, agents/implementer.md_
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 6.1_
+  - _Reviewed: 000465f_
 - [x] 7.3 レビューのスキルと、最終の検証のスキルを直す
   - 設計の Modified Files に挙げた節で、検査を `kiro-check` から走らせる。最終の検証では、テストの全件の 1 回目に `--fresh` を付ける
   - 合格のあとに main を取り込んだときの、検証の手順を書く。検査を減らしてよいのは、要件の D-1 と D-2 の範囲だけである。`kiro-behavior` の手順は変えない
@@ -213,6 +215,7 @@
   - 要件 6 と 7 の受け入れ条件の 1 つずつに、対応する文がある。e2e と起動の確認をいつも走らせる決まりは、7.1 の文書の 1 か所だけにあり、スキルと役の定義はそれを指している
   - _Boundary: skills/review, skills/validate-impl, agents/validator.md_
   - _Requirements: 3.4, 5.1, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 7.1, 7.2_
+  - _Reviewed: 000465f_
 
 - [ ] 8. sdd の設定と、通しの確認
 - [ ] 8.1 sdd の検査と入力の範囲を設定に書き、範囲の漏れが無いことを確かめる
