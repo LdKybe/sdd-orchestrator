@@ -89,6 +89,57 @@ def test_split_specs_are_not_listed(folder, service) -> None:
     assert [r["name"] for r in service.spec_rows(PROJECT)] == ["cart"]
 
 
+def test_rows_waiting_for_the_user_come_first(folder, service) -> None:
+    folder.spec("approval-old", at=100)
+    folder.spec("answer-old", approvals=APPROVED, at=200)
+    folder.question("answer-old", 1, at=200)
+    folder.spec("settled-new", approvals=APPROVED, at=500)
+    # 待ちの種類では分けず、更新の新しい順。アーカイブ済みは、質問が残っていても待たない
+    folder.spec("approval-new", at=300)
+    folder.spec("settled-old", approvals=APPROVED, at=150)
+    folder.question("settled-old", 1, "確定", at=150)
+    folder.spec("archived", archived_at=ARCHIVED, at=400)
+    folder.question("archived", 1, at=400)
+    assert [r["name"] for r in service.spec_rows(PROJECT)] == [
+        "approval-new",
+        "answer-old",
+        "approval-old",
+        "settled-new",
+        "archived",
+        "settled-old",
+    ]
+
+
+def test_rows_updated_at_the_same_time_are_in_name_order(folder, service) -> None:
+    for name in ("d", "b"):
+        folder.spec(name, approvals=APPROVED, at=200)
+    for name in ("c", "a"):
+        folder.spec(name, at=100)
+    assert [r["name"] for r in service.spec_rows(PROJECT)] == ["a", "c", "b", "d"]
+
+
+def test_ordering_keeps_every_row_as_it_is(folder, service) -> None:
+    folder.write("no-json", "requirements.md", "# 要件\n", at=300)
+    folder.spec("no-tasks", approvals=APPROVED, at=200)
+    folder.spec("waiting", at=100)
+    folder.write("waiting", "tasks.md", "- [x] 1. a\n  - [ ] 1.1 b\n", at=100)
+    folder.write("no-count", "tasks.md", "# タスク\n", at=50)
+    rows = service.spec_rows(PROJECT)
+    assert [(r["name"], r["updated_at"], r["phase"], r["tasks"]["state"]) for r in rows] == [
+        ("waiting", 100, "requirements-generated", "counted"),
+        ("no-json", 300, None, "none"),
+        ("no-tasks", 200, "requirements-generated", "none"),
+        ("no-count", 50, None, "unknown"),
+    ]
+    assert rows[0]["tasks"] == {"state": "counted", "done": 1, "total": 2}
+    assert [r["approvals"] for r in rows] == [
+        {"requirements": False, "design": False, "tasks": False},
+        None,
+        {"requirements": True, "design": False, "tasks": False},
+        None,
+    ]
+
+
 # --- 件数 ---
 
 

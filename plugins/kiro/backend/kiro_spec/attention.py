@@ -1,5 +1,5 @@
-"""利用者の操作を待つスペックの決まり: 待ちの判定、操作を受けるか、件数、QA の並び、通知、
-会話の QA のボタンが開く QA の並び。
+"""利用者の操作を待つスペックの決まり: 待ちの判定、操作を受けるか、件数、スペックの一覧と
+QA の並び、通知、会話の QA のボタンが開く QA の並び。
 
 ファイルも時刻も読まない純粋な関数だけを置く。規則は Lean のモデル SpecAttention と同じ
 (tests/test_kiro_attention_lean.py)。
@@ -73,6 +73,14 @@ def count(found: Sequence[Waits]) -> tuple[int, int]:
         sum(waiting["approval"] for waiting in found),
         sum(len(waiting["questions"]) for waiting in found),
     )
+
+
+def list_order(waiting: Waits, updated: float) -> tuple[bool, float]:
+    """スペックの一覧で並べるときの鍵。updated は書類が最後に更新された時刻。
+
+    承認待ちか回答待ちの物を先に、同じ組の中は更新の新しい順。どちらも同じなら、渡された順のまま。
+    """
+    return (not (waiting["approval"] or waiting["questions"]), -updated)
 
 
 def qa_list(states: Sequence[SpecState]) -> list[SpecState]:

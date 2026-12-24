@@ -159,12 +159,14 @@ class ScreenService:
     def spec_rows(self, project: str, agent: str | None = None) -> list[SpecRow]:
         """スペックの一覧。アーカイブ済みの物も含む(分けるのは画面)。
 
+        承認待ちか回答待ちの物を先に、それぞれの中は更新の新しい順、同じ時刻なら名前の順。
         agent を付けると、その作業用フォルダのスペックだけを読む。
         """
-        return [
+        rows: list[SpecRow] = [
             {**row, "archived_at": reading.archived_at, "waits": attention.waits(reading.state)}
             for row, reading in self._readings(project, agent)
         ]
+        return sorted(rows, key=lambda row: attention.list_order(row["waits"], row["updated_at"]))
 
     def counts(self, project: str) -> Counts:
         """承認待ちと回答待ちの件数。一覧に出す待ちの状態から、呼ばれるたびに数える。"""

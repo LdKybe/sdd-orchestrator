@@ -82,6 +82,20 @@ def test_rows_read_the_worktree_of_the_spec_in_progress(main, service) -> None:
     assert [r["name"] for r in service.spec_rows(PROJECT, CHAT)] == ["cart"]
 
 
+def test_waiting_specs_come_first_in_the_project_and_in_the_opened_chat(main, service) -> None:
+    tree = working()
+    main.spec("quiet", approvals=APPROVED, at=300)
+    main.spec("cart", approvals=APPROVED, at=400)
+    tree.spec("cart", at=100)
+    tree.spec("shipping", approvals=APPROVED, at=200)
+    # cart は、作業用フォルダの写しだけが承認待ち
+    assert [(r["name"], r["work"]) for r in service.spec_rows(PROJECT)] == [
+        ("cart", WORK),
+        ("quiet", None),
+    ]
+    assert [r["name"] for r in service.spec_rows(PROJECT, CHAT)] == ["cart", "shipping"]
+
+
 def test_detail_tells_where_the_spec_in_progress_is(main, service) -> None:
     tree = working()
     main.spec("cart", approvals=APPROVED)
