@@ -17,7 +17,9 @@ The boundary terms run through the phases: discovery identifies `Boundary Candid
 
 - **`GO` only when every check passed.** A concrete failure is `NO-GO`. A mandatory validation that could not be completed (no canonical test command, no trustworthy smoke command, runtime environment unavailable) is `MANUAL_VERIFY_REQUIRED`, never `GO`: an unverified feature reported as GO is treated as finished by everything downstream.
 - **Boundary integrity over convenience.** A feature that only works by smearing responsibilities across boundaries is not `GO`, even when the tests pass.
-- Before returning `GO`, apply the `kiro:verify-completion` protocol to the feature-level claim, with fresh evidence for the full suite, runtime liveness, coverage, integration, design alignment, existing behavior, and blocked-task status. Tests alone are not enough.
+- Before returning `GO`, apply the `kiro:verify-completion` protocol to the feature-level claim, with evidence about the current content for the full suite, runtime liveness, coverage, integration, design alignment, existing behavior, and blocked-task status. Tests alone are not enough.
+- **Checks run through `kiro-check`** (`${CLAUDE_PLUGIN_ROOT}/rules/check-records.md`), with `--role 最終検証者 --spec <feature>`: the full test suite, lint, builds, the smoke command, `lean/check`, the differential tests, and the quality gate. That file says when to add `--fresh` and when a recorded result does; follow it, and take no recorded result where it says to run. `kiro-behavior` is started directly, as D.8 says.
+- **What needs judgment is your own work.** Checks E to H, and the reading of D.8, compare the implementation with the requirements and the design. No record and no other role's result stands for them.
 - `NO-GO` carries `REMEDIATION` that names the exact issue and what has to change; vague feedback cannot be acted on.
 - A failure owned upstream is not folded into local remediation for this feature (step 4).
 - `spec.json` is changed only in step 5, only on `GO` with every task done.
@@ -44,9 +46,12 @@ Reuse what the conversation already holds and load only what is missing, for eac
 **A switched spec** (`implementation.md` exists and `change_size` is `standard` or `large`) was started as `small`: the files touched by its `Task: small` commits (found the same way) are feature files too, alongside those of its tasks.
 
 **Discover the canonical validation commands**:
-- Inspect repository-local sources of truth in this order: project scripts/manifests (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, app manifests), task runners (`Makefile`, `justfile`), CI/workflow files, existing e2e/integration configs, then `README*`.
+- Read `.kiro/settings/checks.yaml` first when the project has one: its checks are the project's validation commands, by name, and its comments (or the project's own instructions) say which of them make up the full test suite.
+- For what it does not name, inspect repository-local sources of truth in this order: project scripts/manifests (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, app manifests), task runners (`Makefile`, `justfile`), CI/workflow files, existing e2e/integration configs, then `README*`.
 - Derive the feature-level set: `TEST_COMMANDS`, `BUILD_COMMANDS`, and `SMOKE_COMMANDS`. Prefer commands the repo's automation already uses over ad hoc shell pipelines.
 - For `SMOKE_COMMANDS`, choose the lightest trustworthy runtime-liveness check for the app shape (root URL load, Electron launch, CLI `--help`, service health endpoint, an existing mobile simulator/e2e harness). Among several candidates, take the one with the smallest setup cost that still exercises the real built artifact.
+
+**When the default branch was merged in after the verification passed** ("After the verification passed" in `${CLAUDE_PLUGIN_ROOT}/rules/check-records.md`), validate again: go through every check of step 3, and start every command. Which of them take `--fresh` then is the row for this case in `check-records.md` and the rules under its table; the full test suite takes none, except where they say so. The checks whose input the merge changed run again, and the others return their records, except those that file has you run every time. Read the judgment checks for what the merge changed, and do D.8 as it says.
 
 ### 3. Validate
 
@@ -56,7 +61,7 @@ Reuse what the conversation already holds and load only what is missing, for eac
 - **Design alignment**: verify the implementation against the sections `design.md` contains, report drift and dependency violations
 - **Cross-task integration**: verify data flows, API contracts, shared-state consistency
 
-Decide the decomposition from the feature's scope: split a dimension over several subagents, merge dimensions into one, or run a dimension yourself without a subagent. Every check in the list below is still run by someone; a check that belongs to no dispatched dimension is yours. For a simple feature (few tasks, small scope), run the checks yourself; dispatch would cost more than it saves. Give each subagent the spec paths, the feature's files or change range, the checks of its dimension from the list below, and the commands it needs; ask for a structured findings summary (what was checked, what failed, with evidence). The GO/NO-GO synthesis, the report, and step 5 stay with you.
+Decide the decomposition from the feature's scope: split a dimension over several subagents, merge dimensions into one, or run a dimension yourself without a subagent. Every check in the list below is still run by someone; a check that belongs to no dispatched dimension is yours. For a simple feature (few tasks, small scope), run the checks yourself; dispatch would cost more than it saves. Give each subagent the spec paths, the feature's files or change range, the checks of its dimension from the list below, and the commands it needs in the form `kiro-check run --role 最終検証者 --spec <feature> …`; ask for a structured findings summary (what was checked, what failed, with evidence, and the notice line of `kiro-check` for each command). The GO/NO-GO synthesis, the report, and step 5 stay with you.
 
 If the implementation run skipped task-local review (for example `--review none`), look harder for obvious task-level gaps that surface during these checks, and say in the report that review coverage was reduced.
 
@@ -65,7 +70,7 @@ If the implementation run skipped task-local review (for example `--review none`
 Command output is the primary signal.
 
 **A. Full Test Suite**
-- Run the canonical full-test command and use the exit code.
+- Run the canonical full-test command through `kiro-check` and use the exit code. The first time in this verification, run it yourself: add `--fresh`, whatever records other roles left (the exception is the merge after the verification passed, step 2). When the full suite is made of several checks, that goes for each of them.
 - Tests fail → NO-GO. No judgment needed.
 - The canonical test command cannot be identified → `MANUAL_VERIFY_REQUIRED`; explain which command is missing.
 
@@ -78,13 +83,14 @@ Command output is the primary signal.
 - Matches that are not environment variable references → Critical
 
 **D. Runtime Liveness (Smoke Boot)**
-- Run the canonical smoke command that proves the built artifact starts and reaches its first usable state. Examples: open the root URL in a headless browser and require zero boot-time console errors; launch Electron and wait for the main-process ready signal and the first renderer load; run a CLI with `--help`; start a service and hit its health endpoint.
+- Run, through `kiro-check` (`${CLAUDE_PLUGIN_ROOT}/rules/check-records.md` says how a check that starts what was built is run), the canonical smoke command that proves the built artifact starts and reaches its first usable state. Examples: open the root URL in a headless browser and require zero boot-time console errors; launch Electron and wait for the main-process ready signal and the first renderer load; run a CLI with `--help`; start a service and hit its health endpoint.
+- When the smoke command starts something a build made, build it first; `check-records.md` says when the build needs `--fresh`.
 - A runtime crash, unhandled exception, module-load failure, native ABI mismatch, or missing required env/config at boot → NO-GO.
 - No trustworthy smoke command, or the required runtime environment is unavailable → `MANUAL_VERIFY_REQUIRED`
 
 **D.5 Lean Model** (only for a spec whose `lean_target` in `spec.json` is true; `${CLAUDE_PLUGIN_ROOT}/rules/lean-model.md`, "Review and validation")
-- Run `lean/check` (from `lean/`, `./check`). Only exit code 0 passes. Exit 1 → NO-GO. Exit 2 (the sandboxed comparison did not run) is not a pass → `MANUAL_VERIFY_REQUIRED`, naming the checks that could not run and why.
-- Run the feature's differential tests; a failure → NO-GO.
+- Run `lean/check` through `kiro-check`. Only exit code 0 passes. Exit 1 → NO-GO. Exit 2 (the sandboxed comparison did not run) is not a pass → `MANUAL_VERIFY_REQUIRED`, naming the checks that could not run and why.
+- Run the feature's differential tests through `kiro-check`; a failure → NO-GO.
 - When the spec has a `design.md`, run `lean/formulas check <design.md>`; a non-zero exit → NO-GO.
 - Every condition in the `unproved.txt` of each model named in `lean_models` has an alternative test, and it passes; a missing or failing one → NO-GO.
 - The report names each of these that failed.
@@ -96,10 +102,14 @@ The result of this check is the exit code of `kiro-quality check`. You copy it; 
   1. `S` = the start of the spec: `baseline_start` in `spec.json`; for a spec without it, the parent of the oldest `feat` or `fix` commit of this feature.
   2. `M` = `git merge-base HEAD <default branch>`, where the default branch is the one `origin/HEAD` points to (`git symbolic-ref --short refs/remotes/origin/HEAD`).
   3. If `M` differs from `git rev-parse HEAD` and `git merge-base --is-ancestor <S> <M>` exits 0, the base is `M` (the default branch was merged in after the spec started; the lines it brought in belong to other specs). Otherwise the base is `S`.
-- At the top of the project, run `kiro-quality check --phase final --base <base>`. Keep the JSON it writes to standard output.
+- At the top of the project, run `kiro-quality check --phase final --base <base>` through `kiro-check`. Keep the JSON it writes to standard output.
 - Copy the exit code. 0 → pass. 1 → NO-GO, naming `reasons`. 2 → `MANUAL_VERIFY_REQUIRED`, naming `error`. An exit code other than 0 is never a pass: do not return `GO` because the reasons look harmless, and do not call a failure acceptable.
 - Copy from the JSON into the report: for each target, the status and the numbers of each measurement (`MECHANICAL_RESULTS`); every entry of `exclusions` (`- QUALITY_EXCLUSIONS:`); every entry of `loosened` (`- QUALITY_LOOSENED:`).
 - In `REMEDIATION`, point at `quality-gate.md` ("When the gate fails"): add tests, split a function by responsibility, never lower a threshold to pass, and exclude only what no test can notice, with the reason written.
+
+**D.75 Narrowed Input Ranges** (only when `.kiro/settings/checks.yaml` exists; otherwise `N/A`)
+- Run `kiro-check narrowed --base <base>` with the base commit of D.7, and copy its output into `- CHECK_NARROWED:`. It lists the changes to the settings that let a recorded result stand for more. They are reported, and are not a failure by themselves.
+- Exit code 2 (the settings of one of the two sides cannot be read) → `MANUAL_VERIFY_REQUIRED`, naming the reason.
 
 **D.8 Existing Behavior** (only for a spec whose `spec.json` has `"behavior_check": true`; `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`)
 This check looks for existing behavior that is gone and that the approved requirements do not remove. Its result is two exit codes and the reading of another AI. When the validation covers only some of the tasks, it is `N/A`: it needs the whole change.
@@ -189,6 +199,9 @@ Report in this form:
   - Smoke boot: PASS | FAIL | MANUAL_REQUIRED
   - Lean model: PASS | FAIL | MANUAL_REQUIRED | N/A (lean/check exit code, differential tests, formulas check, alternative tests)
   - Quality gate: PASS | FAIL | MANUAL_REQUIRED (exit code and reasons; per target, the status and numbers of each measurement)
+- CHECK_RECORDS:
+  - <check>: 自分で走らせた(<exit code>) | 記録の結果(<role that made the record>、<when it started>、<exit code>)
+- CHECK_NARROWED: <the output of `kiro-check narrowed --base <base>` | N/A>
 - INTEGRATION:
   - Cross-task contracts: <status>
   - Shared state consistency: <status>
@@ -212,6 +225,8 @@ Report in this form:
 - LEAN_CONDITIONS: <for a Lean target: each condition as `<model>.<name>: <first line of its explanation>`, and where to read them (`lean/Models/<model>/Statements.lean`, the design's `## Lean Model`) | N/A>
 - REMEDIATION: <if NO-GO: specific, actionable steps to fix each issue>
 ```
+
+`- CHECK_RECORDS:` has one line for each check started in this verification, by you or by a subagent, copied from the notice line of `kiro-check` (`${CLAUDE_PLUGIN_ROOT}/rules/check-records.md`, "Reporting"). The checks of the full test suite are `自分で走らせた`, except after a merge as step 2 says.
 
 `- BEHAVIOR:` says what was checked, not more: it does not show that no behavior changed ("What the check cannot see" in `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`). `N/A` is for a spec that does not take part and for a validation of some of the tasks.
 

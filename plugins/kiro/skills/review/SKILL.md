@@ -51,10 +51,10 @@ The implementer's report and the commit messages say what the author believes; t
 
 ## Mechanical Checks
 
-Run these checks and use the result as primary signal.
+Run these checks and use the result as primary signal. Start every command that decides a result here (the test suite, the lint, the quality gate, `lean/check`) through `kiro-check run --role 点検者 --spec <feature> …`, as `${CLAUDE_PLUGIN_ROOT}/rules/check-records.md` says. A recorded result it returns for the same input counts as a run; the implementer's sentence that something passed does not. The judgment checks below are always your own reading.
 
 ### 1. Regression Safety
-- Run the project's canonical test suite using the validation commands discovered by the controller.
+- Run the project's canonical test suite through `kiro-check`, using the validation commands discovered by the controller.
 - If tests fail, reject.
 
 ### 2. No Residual Placeholder Markers
@@ -100,7 +100,7 @@ Run these checks and use the result as primary signal.
 ### 6.5 Quality Gate
 The verdict of this check is the exit code of `kiro-quality check` (`${CLAUDE_PLUGIN_ROOT}/rules/quality-gate.md`). You copy it; you do not recount the result or restate the verdict.
 - Confirm that the command exists: `command -v kiro-quality`. If it does not, the plugin is older than this check: record `NOT_RUN (kiro-quality not found)` and reject.
-- At the top of the project, run `kiro-quality check --phase task --base <base>`, where `<base>` is the start of the change range (the `<base>` of `<base>..HEAD`). Keep the JSON it writes to standard output.
+- At the top of the project, run `kiro-quality check --phase task --base <base>` through `kiro-check`, where `<base>` is the start of the change range (the `<base>` of `<base>..HEAD`). Keep the JSON it writes to standard output.
 - Copy the exit code. 0 → `PASS`. 1 → `FAIL (<the names in reasons>)`; reject. 2 → `NOT_RUN (<error>)`; reject. An exit code other than 0 is never a pass: do not approve because the reasons look harmless, and do not call a failure acceptable.
 - Copy from the JSON into the report: for each target, the status and the numbers of each measurement; every entry of `exclusions` (file, line, kind, reason) and every entry of `loosened`, each as an `FYI` finding.
 - In `REMEDIATION`, point at `quality-gate.md` ("When the gate fails"): add tests, split a function by responsibility, never lower a threshold to pass, and exclude only what no test can notice, with the reason written.
@@ -151,6 +151,7 @@ Checks 10 and 10.5 compare the change with `design.md`. A `small` spec has no de
 
 ### 11.5 A Lean target
 Only for a spec whose `lean_target` in `spec.json` is true (`${CLAUDE_PLUGIN_ROOT}/rules/lean-model.md`, "Review and validation"). For a `small` spec, apply it over the whole change.
+- When you run `lean/check` or the feature's differential tests here, start them through `kiro-check`. Only exit code 0 of `lean/check` is a pass.
 - Every operation of the model in the model folders named in `lean_models` has a differential test, which drives the implementation through the same code path as the user's action.
 - The generated inputs of each differential test reach every kind of result the model returns, and the test fails, not skips, where Lean is not available.
 - The conditions and state definitions have not changed from the approved form without a recorded approval (`_Conditions approved:_`, written after `kiro:designer`, or whoever changed the model, checked the change against the requirements; the user does not approve it): no name has an unapproved change as "Changing conditions" in `lean-model.md` defines it (the names listed by `lean/formulas diff` from the `_Lean baseline:_` and the names in `_Conditions approved:_`, each compared with the commit of its approved form), leaving out the names under `_Conditions pending:_`. A change of explanation only needs no approval.
@@ -195,10 +196,12 @@ Return exactly this block, in the language specified in `spec.json`. The control
   - Test rules: FOLLOWED | <tests and the rule each breaks> | N/A
   - Quality gate: PASS | FAIL (<reason names>) | NOT_RUN (<reason>)
   - Existing behavior: PASS | FAIL | NOT_RUN (<reason>) (only for a task with `_Behavior check:_`; otherwise leave the line out)
+- CHECK_RECORDS:
+  - <check>: 自分で走らせた(<exit code>) | 記録の結果(<role that made the record>、<when it started>、<exit code>)
 - FINDINGS:
   1. <specific finding with exact files/spec refs>
 - REMEDIATION: <mandatory if REJECTED>
 - SUMMARY: <one sentence>
 ```
 
-`RED phase` is `N/A` when the range holds only skeleton, tests-only, and non-behavioral tasks. `Test interfaces` is `N/A` as check 5.5 says. `Test rules` is `N/A` as check 5.6 says. `Quality gate` is the exit code of `kiro-quality check` as check 6.5 says; the new exclusion comments and the loosened settings it lists go under `FINDINGS` as `FYI`. `Existing behavior` is the exit code of `kiro-behavior final` as check 6.7 says; anything but `PASS` is `REJECTED`.
+`CHECK_RECORDS` has one line for each check you started through `kiro-check`, copied from its notice line (`${CLAUDE_PLUGIN_ROOT}/rules/check-records.md`, "Reporting"). `RED phase` is `N/A` when the range holds only skeleton, tests-only, and non-behavioral tasks. `Test interfaces` is `N/A` as check 5.5 says. `Test rules` is `N/A` as check 5.6 says. `Quality gate` is the exit code of `kiro-quality check` as check 6.5 says; the new exclusion comments and the loosened settings it lists go under `FINDINGS` as `FYI`. `Existing behavior` is the exit code of `kiro-behavior final` as check 6.7 says; anything but `PASS` is `REJECTED`.

@@ -192,7 +192,7 @@
   - 変えた文書を通して読み、いまの中身に対する記録があっても走らせ直しを求める文が残っていない
   - _Boundary: skills/verify-completion, skills/impl, agents/implementer.md_
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 6.1_
-- [ ] 7.3 レビューのスキルと、最終の検証のスキルを直す
+- [x] 7.3 レビューのスキルと、最終の検証のスキルを直す
   - 設計の Modified Files に挙げた節で、検査を `kiro-check` から走らせる。最終の検証では、テストの全件の 1 回目に `--fresh` を付ける
   - 合格のあとに main を取り込んだときの、検証の手順を書く。検査を減らしてよいのは、要件の D-1 と D-2 の範囲だけである。`kiro-behavior` の手順は変えない
   - 報告に `CHECK_RECORDS` を足し、最終の検証の報告には `CHECK_NARROWED` も足す
