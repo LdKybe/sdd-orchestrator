@@ -189,6 +189,8 @@ The card adds a free-text "Other" option by itself. Never add one yourself.
 
 When a fact you found yourself matters for a later decision, record it as one item of `findings` in `interview.yaml`, with its source (file path or URL) in the same item, kept separate from the questions. Use `findings: []` if there is nothing to record. Premises you proceed on without asking go into `assumptions` the same way.
 
+A removal of existing behavior is never such a premise. If neither the user's own words nor a settled answer asks for it, keep the behavior, or ask when it cannot be kept (the plugin's `rules/behavior.md`).
+
 ## Statuses
 
 `status` is one of these exact values:
@@ -305,6 +307,15 @@ Write only what helps the user answer. Leave out:
 - the story of an earlier question (when it matters, one sentence with its conclusion).
 
 When you find such text in a question, delete it; do not move it to another field or another question. If a later phase needs the fact, record it in `findings` of `interview.yaml` (see Facts you looked up).
+
+### Asking about a removal
+
+Ask whether to remove existing behavior only when it cannot be kept together with what the user asked for (the plugin's `rules/behavior.md`, "When it cannot be kept"). In such a question:
+
+- `now` says what the user can do today, and what they will no longer be able to do if it is removed: the screen, the action, and what happens instead. The name of a feature or a part alone does not tell the user what is lost.
+- It says in one sentence why it cannot be kept together with the request.
+- One choice keeps the behavior and says what keeping it costs. The choice that removes it names everything that goes with it: what the choice does not name is not removed.
+- Until the answer is settled, the behavior is kept.
 
 ### Example
 

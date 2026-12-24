@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# 既存の動きが勝手に消えていないかの検査のコマンド。kiro のプラグインの純粋なパッケージ kiro_spec の
+# behavior_check を、libexec/run-python が見つけた Python で動かす(本体の app は読み込まない)。
+# イメージはプラグインの bin/ の物を /usr/local/bin にリンクする(app/plugins/README.md)。
+#
+#   kiro-behavior requirements <スペック>   要件の段階の検査(承認を求める前)
+#   kiro-behavior tests <スペック>          書き換えたテストの前の版を、今のソースに対して走らせて記録する
+#   kiro-behavior final <スペック>          最終の段階の検査(スペック開始時点のコミットと今を比べる)
+#   kiro-behavior hook                      書き込みの前のフック(標準入力にフックの JSON)
+#
+# 決まりはプラグインの rules/behavior.md。カレントディレクトリは変えない(プロジェクトとして読む)。
+#
+# KIRO_BEHAVIOR_BACKEND / KIRO_BEHAVIOR_PYTHON は、開発やテストでリポジトリを指すための上書き。
+# 指定が無ければ、自分の実体の場所から見つける(libexec/run-python)。
+self=${BASH_SOURCE[0]}
+[[ $self == */* ]] || self=./$self
+while [[ -L $self ]]; do # /usr/local/bin などからのリンクを、実体までたどる
+  link=$(readlink "$self")
+  if [[ $link == /* ]]; then self=$link; else self=${self%/*}/$link; fi
+done
+RUN_BACKEND=${KIRO_BEHAVIOR_BACKEND:-} RUN_PYTHON=${KIRO_BEHAVIOR_PYTHON:-} \
+  exec "${self%/*}/../libexec/run-python" --clean-env kiro_spec.behavior_check "$@"

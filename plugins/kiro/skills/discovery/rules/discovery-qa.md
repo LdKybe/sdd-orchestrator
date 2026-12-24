@@ -11,6 +11,8 @@ Rules for the discovery interview (Step 4). Read it before the first round and a
 - The interview's questions and answers live in the QA record of the work name chosen in Step 2, the folder `.kiro/specs/<work-name>/qa/`, not in the conversation. This is the interview's record; the "Where to write" list of `qa-record.md` does not move it.
 - The interview is not over while any question is unsettled. Do not move on to Step 5 until every question is `確定` or `取り下げ` (see Ending the interview).
 
+- Existing behavior the request does not mention is kept, and that is not a question. Whether to remove it is one only when it cannot be kept together with the request. Never write a removal that neither the user's words nor an answer covers into `assumptions`, even when you were told to go on without asking about what can be read from the request (the plugin's `rules/behavior.md`, "What may remove existing behavior"; how to write the question: `qa-record.md`, "Asking about a removal").
+
 ## Relation to grilling
 
 Run the interview the way the plugin's `skills/grilling/SKILL.md` says: map the design tree, ask the whole frontier in rounds, recommend an answer for every question, look up facts yourself, leave decisions to the user, and finish when the frontier is empty. The rules below and in `qa-record.md` override grilling on four points; on these points, this file and `qa-record.md` take precedence over grilling:

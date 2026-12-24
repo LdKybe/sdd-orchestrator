@@ -22,6 +22,8 @@
 | `Models/ChildStopReport` | 子の会話が返事を終えるときに続けさせるかと、親の会話への知らせ。実装は `app/backend/app/stop_rules.py` | `Models/ChildStopReport/README.md` |
 | `Models/WorkRecords` | 仕事の記録(出来事の並びから状態を決める規則)。実装は `app/backend/app/work_model.py` | `Models/WorkRecords/README.md` |
 | `Models/PluginVersions` | git からインストールしたプラグインの版(インストール・更新・前の版に戻す・外す操作での記録の変わり方と、組み込みの物とインストールした物のどちらを使うかの規則)。実装は `app/backend/app/plugin_version_rules.py` | `Models/PluginVersions/README.md` |
+| `Models/BehaviorKeep` | 既存の動きの確かめ(無くなった要件・テスト・ファイル・消えた行のまとまりの数え方と、行き先と根拠から決まる不合格の理由)。実装は `app/plugins/kiro/backend/kiro_spec/behavior.py` | `Models/BehaviorKeep/README.md` |
+| `Models/NotificationHistory` | 通知の履歴(通知を残す、一覧を開いて既読にする、未読の数、続きの読み込み、3 か月を過ぎた通知を外す規則)。実装は `app/backend/app/notification_rules.py` | `Models/NotificationHistory/README.md` |
 | `Models/ComposerDraft` | 会話の入力欄の書きかけ(送れなかった文と画像、未読から戻した文と画像の入れ方と、入力欄が出ていない間の受け取り待ち)。実装は `app/frontend/src/lib/composer-drafts.ts` | `Models/ComposerDraft/README.md` |
 
 ## 版と置き場

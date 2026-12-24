@@ -21,6 +21,8 @@ The entry point for new work. Decide from the project's current state which acti
 - Path B has no interview and creates no QA record.
 - **Every request that needs a spec gets a new spec.** A request that changes what an existing feature does (an extension, enhancement, or fix of behavior an earlier spec built) is a new spec that changes that feature's baseline (`${CLAUDE_PLUGIN_ROOT}/rules/baseline.md`). A completed spec is never extended or rewritten, so it stays the record of the change it was.
 
+- **Existing behavior stays unless the user asked to remove it.** A spec is a request to change what exists. Only the user's own words or a settled answer remove existing behavior; your inference does not (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`, "What may remove existing behavior"). Do not write a removal nobody asked for into the scope, the approach, or an assumption, and do not add one when splitting the work into specs. Behavior that cannot be kept together with the request is a question of the interview.
+
 ## Steps
 
 ### Step 1: Lightweight scan
@@ -127,12 +129,20 @@ If it finds issues, present them and revisit the approach as a changed answer or
 
 **Scope sources (Path C/D/E)**: in every brief written in this step, each item of `## Scope` (`In` and `Out`) comes from the user's request or from a settled answer in the QA record, and ends with its source mark in parentheses, in the form the requirements use: `(依頼)` for the request (`(request)` in a brief written in English), `(Q-03)` for an answer, `(依頼、Q-03)` for several. Write one item per line so that each carries its own mark. An item that neither the request nor an answer covers is not written into the scope: if the work needs it, ask it as a question of the interview before this step. The brief becomes the source the requirements are checked against, and the user reads it to see what was asked for; an item you added yourself would be inherited by the requirements as if it had been requested. No automated check and no reviewer compares the brief's scope with its sources; the marks are what lets the user check it by eye. (Its Japanese is reviewed, as Wording review below says.)
 
+**The user's words (Path C/D/E)**: every brief written in this step has the section `## 利用者の言葉` (`## User's Words` in a brief written in English): the sentences the user wrote about this spec, the first request and every later instruction, quoted as written with the date, not reworded, shortened, or put together (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`, "The records"). `kiro-behavior` later compares the quotes in the requirements with this section character for character, so a sentence you changed or left out cannot be the ground of a removal. Answers stay in the QA record and are not copied here. For Path D/E, each brief gets the user's sentences that bear on its spec; a sentence that bears on several goes into each.
+
+**Removals in the scope (Path C/D/E)**: an item of `## Scope` that removes existing behavior says what the user will no longer be able to do, not only the name of the part that goes. Behavior that is only tied to it is not part of the item: if the user's words or an answer do not name it, it is kept, and the brief does not say otherwise. When the work is split, the removals of all the briefs together are the ones the user asked for and no more: moving a part between specs, or giving it a spec of its own, is not a reason to remove it.
+
 **For Path C (single spec)**:
 
 Write `.kiro/specs/<feature-name>/brief.md` with this structure:
 
 ```
 # Brief: <feature-name>
+
+## 利用者の言葉
+- [the first request, YYYY-MM-DD]: 「[the user's sentences, exactly as written]」
+- [each later instruction that bears on this spec, the same way]
 
 ## Problem
 [who has the problem, what pain it causes]

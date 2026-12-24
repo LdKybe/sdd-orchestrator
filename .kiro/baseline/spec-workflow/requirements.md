@@ -479,6 +479,62 @@ _From: mutation-scope-review 要件 3_
 #### Acceptance Criteria
 1. The このプロジェクト(agent-web-developer)の品質の設定 shall カバレッジを、タスクの検証でははからず、最終の検証だけではかる (Q-03)
 
+## R-54: 既存の動きを消す判断の出どころ
+_From: keep-existing-behavior 要件 1_
+**Objective:** As a 利用者, I want 既存の動きを消すかどうかを自分だけが決めること, so that エージェントの思い込みで、使っている動きが消えない
+
+#### Acceptance Criteria
+1. The kiro のスキル shall スペックに書かれていない既存の動きを、残す物として扱う。(brief、Q-01)
+2. The kiro のスキル shall 既存の動きを消すと決める根拠を、利用者の言葉か回答だけにする。(brief、Q-01)
+3. The kiro のスキル shall 利用者が消すと言った物と実装の上で結び付いていることを、ほかの既存の動きを消す理由にしない。(brief)
+4. The kiro のスキル shall 代わりの物があることや、その動きを使う機能が無くなることを、既存の動きを消す理由にしない。(brief)
+5. The kiro のスキル shall 今の環境では使えないという推測や、設計が簡単になることを、既存の動きを消す理由にしない。(brief)
+6. The kiro のスキル shall 利用者の言葉にも回答にも無い削除を、質問せずに進める前提として記録しない。(brief)
+
+## R-55: 残せない動きがあるときの質問
+_From: keep-existing-behavior 要件 2_
+**Objective:** As a 利用者, I want 既存の動きを残せないときに、消す前に尋ねてもらうこと, so that 何ができなくなるかを知ったうえで決められる
+
+#### Acceptance Criteria
+1. If 既存の動きを消さないと利用者の依頼をかなえられない, then the kiro のスキル shall 消す前に利用者に質問する。(Q-01)
+2. When 既存の動きを消すかどうかを利用者に尋ねる, the kiro のスキル shall 消すと利用者から見て何ができなくなるかを質問に書く。(brief)
+3. While 既存の動きを消すかどうかの質問に答えが出ていない, the kiro のスキル shall その動きを消さない。(Q-01)
+
+## R-56: 設計とタスクで決めてよい削除
+_From: keep-existing-behavior 要件 3_
+**Objective:** As a 利用者, I want 要件で見ていない削除が、あとの段階で決まらないこと, so that 承認した要件に書かれた物のほかは、何も消えない
+
+#### Acceptance Criteria
+1. The 設計のスキル shall 承認された要件に無い、既存の動きの削除を、設計で決めない。(brief)
+2. The タスクのスキル shall 承認された要件に無い、既存の動きの削除を、タスクに入れない。(brief)
+
+## R-57: 要件を書くときの確認
+_From: keep-existing-behavior 要件 4_
+**Objective:** As a 利用者, I want 頼んでいない削除が、承認を求められる前に見つかること, so that 見落としたまま承認しなくて済む
+
+#### Acceptance Criteria
+1. When 要件を書く, the 要件のスキル shall 承認を求める前に、そのスペックで消える既存の動きを洗い出す。(brief、Q-01)
+2. When 要件が現行仕様の要件を書き換える, the 要件のスキル shall 書き換える前にあって、書き換えたあとに無くなる条件を、消える既存の動きとして洗い出す。(brief、Q-01)
+3. Where 変える機能に現行仕様の書類が無い, the 要件のスキル shall その機能についても、消える既存の動きを洗い出す。(brief、Q-01)
+4. The 要件のスキル shall 洗い出した動きの 1 つずつを、brief の要約ではなく、利用者の言葉か回答と照らし合わせる。(brief)
+5. If 洗い出した動きに、消すと決めた利用者の言葉も回答も無い, then the 要件のスキル shall その動きを残す要件にするか、消す前に利用者に質問する。(brief、Q-01)
+6. When 要件の承認を求める, the 要件のスキル shall 消える既存の動きの一覧を、利用者から見て何ができなくなるかで示す。(brief)
+
+## R-58: 最終の検証での確認
+_From: keep-existing-behavior 要件 5_
+**Objective:** As a 利用者, I want 設計や実装の途中で消えた動きも、完了の前に見つかること, so that 消えたまま使い始めなくて済む
+
+#### Acceptance Criteria
+1. When 最終の検証をする, the 検証のスキル shall スペックを始める前と実装したあとを比べ、消えた既存の動きを洗い出す。(brief、Q-01)
+2. If 承認された要件で消すと決めていない既存の動きが消えている, then the 検証のスキル shall 検証を合格にせず、消えた動きを示す。(brief、Q-01)
+
+## R-59: 実装の途中の点検での確認
+_From: keep-existing-behavior 要件 6_
+**Objective:** As a 利用者, I want 途中で確かめないと消えてしまうときだけ、途中でも確かめること, so that 余計な時間や AI の使用量を増やさずに、既存の動きを守れる
+
+#### Acceptance Criteria
+1. Where 途中で確かめないと既存の動きが消えてしまうと設計で分かっている, the 点検のスキル shall 実装の途中の点検でも、既存の動きが勝手に消えていないかを確かめる。(brief、Q-01)
+
 ## 変えたスペック
 
 | 回数 | スペック | 足した | 書き換えた | 消した |
@@ -495,3 +551,4 @@ _From: mutation-scope-review 要件 3_
 | 10 | mutation-scope-review | R-53 | R-44, R-26 | R-46 |
 | 11 | wording-status-early | — | R-50 | — |
 | 12 | baseline-source-sync | — | R-1, R-3, R-5, R-6, R-10, R-11, R-12, R-23, R-41, R-42, R-52, R-14, R-15, R-16, R-19, R-22, R-27, R-30, R-39, R-40, R-43, R-47, R-48, R-49, R-50 | R-2, R-4 |
+| 13 | keep-existing-behavior | R-54, R-55, R-56, R-57, R-58, R-59 | — | — |

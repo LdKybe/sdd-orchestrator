@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# PreToolUse フック (Write / Edit / MultiEdit / Bash の直前) の入口。設定は hooks/hooks.json。
+# スペックの spec.json への書き込み・コミット・現行仕様への取り込みの前に、既存の動きの検査のコマンド
+# (kiro-behavior hook) を動かす。合格でなければ、道具の呼び出しを断る。
+# 判定は backend/kiro_spec にあり、ここは絞り込みだけを持つ。
+#
+# 絞り込みは bash だけで行い、ほとんどの呼び出しで Python を起動しない(待ち時間を増やさないため)。
+# 渡すのは次の 2 つだけ。正確な判定は kiro-behavior hook がやり直す。
+#   1. "file_path" の値が spec.json で終わる書き込み。
+#   2. "command" の値に、git と commit の両方があるか、kiro-baseline のある Bash のコマンド。
+
+command=${BASH_SOURCE[0]%/*}/../bin/kiro-behavior
+input=$(cat)
+
+# 書いた内容 (content) の中の文字列は引用符がエスケープされるので、名前のとおりの値だけに当たる。
+value='[[:space:]]*:[[:space:]]*"'
+file="\"file_path\"$value[^\"]*spec\\.json\""
+bash="\"tool_name\"${value}Bash\""
+if [[ $input =~ $bash ]]; then
+  [[ $input == *git*commit* || $input == *kiro-baseline* ]] || exit 0
+elif ! [[ $input =~ $file ]]; then
+  exit 0
+fi
+
+# 検査を動かせなかったときも、通さない。PreToolUse の終了コード 2 は道具の呼び出しを断り、
+# 標準エラーの文面がエージェントに届く (2 以外の失敗では、断られずに進む)。
+# $1: 動かせなかったわけ (「…、止めました。」の前に入る)
+cannot_check() {
+  cat >&2 <<EOM
+既存の動きの検査のコマンド(kiro-behavior)$1、止めました。spec.json への記録・コミット・取り込みの前には、検査が要ります。
+プロジェクトの直下で \`kiro-behavior requirements <スペックの名前>\` を走らせて、動かない理由を確かめてください。直せなければ、呼び出し元か利用者に伝えてください。
+EOM
+  exit 2
+}
+
+if [[ ! -x $command ]]; then
+  cannot_check "が見つからないので"
+fi
+
+"$command" hook <<<"$input"
+code=$?
+case $code in
+  0 | 2) exit "$code" ;;
+  *) cannot_check "が終了コード $code で終わったので" ;;
+esac

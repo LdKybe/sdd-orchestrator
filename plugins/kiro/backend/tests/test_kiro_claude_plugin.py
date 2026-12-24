@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 import pytest
-from kiro_spec import files
+from kiro_spec import behavior_check, files
 from ruamel.yaml import YAML
 
 from app import handoff_tools
@@ -159,6 +159,19 @@ GUARDED = [
 ]
 
 
+def hook_seconds(name: str) -> int:
+    """登録した時間の上限(書いていなければ、道具の既定の 60 秒)。"""
+    entries = read_json(PLUGIN / "hooks" / "hooks.json")["hooks"].values()
+    [found] = [
+        hook.get("timeout", 60)
+        for entry in entries
+        for one in entry
+        for hook in one["hooks"]
+        if command_file(hook["command"]).name == name
+    ]
+    return found
+
+
 def hooks(event: str) -> list[tuple[str, str]]:
     """そのできごとのフック(掛かる道具の書き方、起こすコマンド)。"""
     return [
@@ -176,10 +189,22 @@ def command_file(command: str) -> Path:
 
 
 def test_the_guard_runs_before_writes_commands_and_spawns():
-    ((matcher, command),) = hooks("PreToolUse")
+    checks = {
+        command_file(command).name: (matcher, command) for matcher, command in hooks("PreToolUse")
+    }
+    assert checks.keys() == {"kiro-guard", "behavior-check"}
+    matcher, command = checks["kiro-guard"]
     assert set(matcher.split("|")) == set(GUARDED)
     assert command_file(command) == PLUGIN / "bin" / "kiro-guard"
     assert command.endswith(" hook")
+
+
+def test_the_behavior_check_runs_before_records_are_written():
+    [(matcher, command)] = [one for one in hooks("PreToolUse") if "behavior-check" in one[1]]
+    assert set(matcher.split("|")) == {"Write", "Edit", "MultiEdit", "Bash"}
+    assert command_file(command) == PLUGIN / "hooks" / "behavior-check"
+    # 検査が自分の上限で断る前に、時間切れで通らないようにする
+    assert hook_seconds("behavior-check") > behavior_check.LIMIT_SECONDS
 
 
 def test_the_checks_run_after_writes():

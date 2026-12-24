@@ -105,6 +105,14 @@ The verdict of this check is the exit code of `kiro-quality check` (`${CLAUDE_PL
 - Copy from the JSON into the report: for each target, the status and the numbers of each measurement; every entry of `exclusions` (file, line, kind, reason) and every entry of `loosened`, each as an `FYI` finding.
 - In `REMEDIATION`, point at `quality-gate.md` ("When the gate fails"): add tests, split a function by responsibility, never lower a threshold to pass, and exclude only what no test can notice, with the reason written.
 
+### 6.7 Existing Behavior Before Work That Cannot Be Undone
+Only when a target task carries `_Behavior check: <reason>_`; for any other task, skip this check and leave its line out of the report. The mark says that the next task destroys or converts something git cannot bring back, so what is lost has to be found now (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`, "In the middle of the implementation").
+- The implementer ran `kiro-behavior tests` before asking for this review; you do not run the tests. When the range rewrote tests, its record `.kiro/specs/<feature>/behavior-tests.json` is committed. With no rewritten test there is no record, and that is not a finding: `final` exits 2 when a record is needed and missing.
+- At the top of the project, run `kiro-behavior final <feature>`. Copy the exit code: 0 → `PASS`. 1 → `FAIL`; reject, naming each thing without an account. 2 → `NOT_RUN (<reason>)`; reject. You do not judge a failure acceptable.
+- Read what it lists under `読む物:` against the diff, and reject an account that is not true or behavior that is gone with no item of `## Behavior Removals`.
+- Read the text of the next task and compare what it destroys with the Design Decision that says what cannot be brought back. Reject when the task destroys more than the decision names, or when the user's words or an answer do not cover it.
+- Say in `SUMMARY` that the next task may not start unless this review is `APPROVED`.
+
 ## Judgment Checks
 
 Passing tests do not prove spec compliance; these checks, together with the boundary check above, do.
@@ -186,10 +194,11 @@ Return exactly this block, in the language specified in `spec.json`. The control
   - Test interfaces: ONLY | <tests that call internals> | N/A
   - Test rules: FOLLOWED | <tests and the rule each breaks> | N/A
   - Quality gate: PASS | FAIL (<reason names>) | NOT_RUN (<reason>)
+  - Existing behavior: PASS | FAIL | NOT_RUN (<reason>) (only for a task with `_Behavior check:_`; otherwise leave the line out)
 - FINDINGS:
   1. <specific finding with exact files/spec refs>
 - REMEDIATION: <mandatory if REJECTED>
 - SUMMARY: <one sentence>
 ```
 
-`RED phase` is `N/A` when the range holds only skeleton, tests-only, and non-behavioral tasks. `Test interfaces` is `N/A` as check 5.5 says. `Test rules` is `N/A` as check 5.6 says. `Quality gate` is the exit code of `kiro-quality check` as check 6.5 says; the new exclusion comments and the loosened settings it lists go under `FINDINGS` as `FYI`.
+`RED phase` is `N/A` when the range holds only skeleton, tests-only, and non-behavioral tasks. `Test interfaces` is `N/A` as check 5.5 says. `Test rules` is `N/A` as check 5.6 says. `Quality gate` is the exit code of `kiro-quality check` as check 6.5 says; the new exclusion comments and the loosened settings it lists go under `FINDINGS` as `FYI`. `Existing behavior` is the exit code of `kiro-behavior final` as check 6.7 says; anything but `PASS` is `REJECTED`.

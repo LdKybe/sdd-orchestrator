@@ -35,6 +35,11 @@ _Baseline: {{FEATURE}} R-{{NUMBER}}_
 
 <!-- Additional requirements follow the same pattern -->
 
+<!-- Required. What the user will no longer be able to do, one item each, in words the user understands, ending with its ground: the user's own words quoted from the brief's `## 利用者の言葉`, or the number of a settled question. Nothing else is a ground (the plugin's rules/behavior.md). Write `- なし` when the spec removes nothing. `kiro-behavior requirements` checks it. -->
+## Behavior Removals
+- D-1: {{WHAT_THE_USER_CAN_NO_LONGER_DO}}(利用者「{{QUOTE}}」)
+- D-2: {{WHAT_THE_USER_CAN_NO_LONGER_DO}}(Q-01)
+
 <!-- Current requirements this spec removes, one line each: `- <feature> R-<number>: <reason>`. Leave the section out when the spec removes none. -->
 ## Baseline Removals
 - {{FEATURE}} R-{{NUMBER}}: {{REASON}}

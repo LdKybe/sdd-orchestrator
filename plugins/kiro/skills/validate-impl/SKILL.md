@@ -17,7 +17,7 @@ The boundary terms run through the phases: discovery identifies `Boundary Candid
 
 - **`GO` only when every check passed.** A concrete failure is `NO-GO`. A mandatory validation that could not be completed (no canonical test command, no trustworthy smoke command, runtime environment unavailable) is `MANUAL_VERIFY_REQUIRED`, never `GO`: an unverified feature reported as GO is treated as finished by everything downstream.
 - **Boundary integrity over convenience.** A feature that only works by smearing responsibilities across boundaries is not `GO`, even when the tests pass.
-- Before returning `GO`, apply the `kiro:verify-completion` protocol to the feature-level claim, with fresh evidence for the full suite, runtime liveness, coverage, integration, design alignment, and blocked-task status. Tests alone are not enough.
+- Before returning `GO`, apply the `kiro:verify-completion` protocol to the feature-level claim, with fresh evidence for the full suite, runtime liveness, coverage, integration, design alignment, existing behavior, and blocked-task status. Tests alone are not enough.
 - `NO-GO` carries `REMEDIATION` that names the exact issue and what has to change; vague feedback cannot be acted on.
 - A failure owned upstream is not folded into local remediation for this feature (step 4).
 - `spec.json` is changed only in step 5, only on `GO` with every task done.
@@ -100,6 +100,15 @@ The result of this check is the exit code of `kiro-quality check`. You copy it; 
 - Copy the exit code. 0 → pass. 1 → NO-GO, naming `reasons`. 2 → `MANUAL_VERIFY_REQUIRED`, naming `error`. An exit code other than 0 is never a pass: do not return `GO` because the reasons look harmless, and do not call a failure acceptable.
 - Copy from the JSON into the report: for each target, the status and the numbers of each measurement (`MECHANICAL_RESULTS`); every entry of `exclusions` (`- QUALITY_EXCLUSIONS:`); every entry of `loosened` (`- QUALITY_LOOSENED:`).
 - In `REMEDIATION`, point at `quality-gate.md` ("When the gate fails"): add tests, split a function by responsibility, never lower a threshold to pass, and exclude only what no test can notice, with the reason written.
+
+**D.8 Existing Behavior** (only for a spec whose `spec.json` has `"behavior_check": true`; `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`)
+This check looks for existing behavior that is gone and that the approved requirements do not remove. Its result is two exit codes and the reading of another AI. When the validation covers only some of the tasks, it is `N/A`: it needs the whole change.
+- Confirm that the command exists: `command -v kiro-behavior`. If it does not, the plugin is older than this check → `MANUAL_VERIFY_REQUIRED`, saying so.
+- Do the procedure "`tests`, commit, `final`: one procedure" of `behavior.md` yourself: run `kiro-behavior tests <feature>` in the background and wait for its end (it can take more than 10 minutes), commit the record `.kiro/specs/<feature>/behavior-tests.json` alone as `docs(<feature>): 前の版のテストの結果`, then run `kiro-behavior final <feature>`. Do not use a record that is already there, whoever wrote it. When a commit after that changes the source, do it again.
+- Copy both exit codes. `tests`: 0, or 2 → `MANUAL_VERIFY_REQUIRED`, naming the reason. `final`: 0 → go on. 1 → NO-GO, naming each thing without an account. 2 → `MANUAL_VERIFY_REQUIRED`, naming the reason. Do not return `GO` because a loss looks harmless; you do not write accounts yourself.
+- **Have another AI read**, after `final` exits 0: launch one fresh subagent and give it what "The second AI" → "At the final validation" in `behavior.md` lists: the user's words, the settled answers, `behavior.md`, the complete output of `final`, and the range of commits, with 1 to 8 of "What the check cannot see" as the places to look. Give it no expectation of the result. This reading is not yours, even when you did not implement. If you cannot launch a subagent, ask your caller to have it done, and return `MANUAL_VERIFY_REQUIRED` until it is.
+- For each thing it returns as `FALSE`, `GONE`, or not covered by its item, look at the source it names. Existing behavior that is gone and that no item of `## Behavior Removals` covers → NO-GO; one is enough. Name the behavior, as the user sees it, with the file and line before and after, in `REMEDIATION`: bring it back, or ask the user. When the reader and you disagree, it stays a finding.
+- Copy into the report: the two exit codes, how many old tests ran and how many failed, what the reader returned, and, when the settings say that the old tests cannot be run or leave some out, that they were not checked and why.
 
 #### Judgment checks (read code, compare to the spec)
 
@@ -194,6 +203,7 @@ Report in this form:
   - Design Decisions vs built: <followed/deviations | N/A>
 - TEST_INTERFACES: ONLY | <tests that call internals> | N/A
 - TEST_RULES: FOLLOWED | <tests and the rule each breaks> | N/A
+- BEHAVIOR: PASS | FAIL | MANUAL_REQUIRED | N/A (`tests` exit <code>, `final` exit <code>; old tests: <n> run, <n> failed, <n> not checked and why; second AI: <nothing left | each behavior that is gone or account that is false>)
 - QUALITY_EXCLUSIONS: <each new exclusion comment as `<file>:<line> <marker> (<kind>): <reason | no reason>` | none>
 - QUALITY_LOOSENED: <each loosened setting as `<key>: <old> → <new>` | none>
 - OWNERSHIP: LOCAL | UPSTREAM | UNCLEAR
@@ -202,6 +212,8 @@ Report in this form:
 - LEAN_CONDITIONS: <for a Lean target: each condition as `<model>.<name>: <first line of its explanation>`, and where to read them (`lean/Models/<model>/Statements.lean`, the design's `## Lean Model`) | N/A>
 - REMEDIATION: <if NO-GO: specific, actionable steps to fix each issue>
 ```
+
+`- BEHAVIOR:` says what was checked, not more: it does not show that no behavior changed ("What the check cannot see" in `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`). `N/A` is for a spec that does not take part and for a validation of some of the tasks.
 
 Under `- DESIGN:`, a line is `N/A` when the design does not have its section or its check does not apply to the spec.
 
@@ -214,6 +226,7 @@ No other skill moves `phase` past `tasks-generated`, so without this step a fini
 Only when the decision is `GO` and every task in `tasks.md` is `- [x]` (for a `small` spec, the item `- [x] small:` of `implementation.md`):
 - In `.kiro/specs/<feature>/spec.json`, set `phase` to `"implementation-complete"` and `updated_at` to the current UTC timestamp (ISO 8601). Change nothing else in the file.
 - Say in the report that `phase` was updated.
+- For a spec with `"behavior_check": true`, a hook runs `kiro-behavior final` before this write and before the commit, and refuses it unless the check exits 0. When it refuses, the decision was not `GO`: read what it says and go back to D.8. Do not write the record in another way.
 
 On `NO-GO` or `MANUAL_VERIFY_REQUIRED`, or when the validation covered only some of the tasks, `phase` stays as it is. If `phase` is already `implementation-complete`, leave the file untouched.
 

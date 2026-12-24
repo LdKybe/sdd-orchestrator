@@ -3,7 +3,7 @@
 # 条件の文(Statements)は本体が sorry なので、既定のビルドの対象に入れない(lean/check の比較の段がビルドする)。
 name = "lean_models"
 
-defaultTargets = ["OracleLib", "QaAnswer", "PushSubscriptions", "PartGroups", "AgentMessageCard", "PluginHost", "PluginInstall", "PluginVersions", "SidebarWidth", "BaselineReflect", "QualityGate", "MutationScope", "OrchestrationGuard", "ChatLifecycle", "RoleRemoval", "ProjectIsolation", "SpecHolders", "SkillCommand", "WorkRecords", "AgentRunLimit", "ChildStopReport", "ChildSessions", "SidebarNesting", "ChatSplit", "ComposerDraft", "BackgroundTasks"]
+defaultTargets = ["OracleLib", "QaAnswer", "PushSubscriptions", "PartGroups", "AgentMessageCard", "PluginHost", "PluginInstall", "PluginVersions", "SidebarWidth", "BaselineReflect", "QualityGate", "MutationScope", "OrchestrationGuard", "ChatLifecycle", "RoleRemoval", "ProjectIsolation", "SpecHolders", "SkillCommand", "WorkRecords", "AgentRunLimit", "ChildStopReport", "ChildSessions", "SidebarNesting", "ChatSplit", "BehaviorKeep", "ComposerDraft", "BackgroundTasks", "NotificationHistory"]
 
 [[lean_lib]]
 name = "OracleLib"
@@ -330,6 +330,20 @@ root = "Models.SidebarNesting.Oracle"
 name = "SidebarNestingStatements"
 roots = ["Models.SidebarNesting.Statements"]
 
+# 既存の動きを勝手に消さないための検査のモデル(Models/BehaviorKeep/README.md)
+[[lean_lib]]
+name = "BehaviorKeep"
+roots = ["Models.BehaviorKeep.Defs", "Models.BehaviorKeep.Proofs", "Models.BehaviorKeep.Oracle"]
+
+[[lean_exe]]
+name = "behavior_keep_oracle"
+root = "Models.BehaviorKeep.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "BehaviorKeepStatements"
+roots = ["Models.BehaviorKeep.Statements"]
+
 # 会話の分割表示のモデル(Models/ChatSplit/README.md)
 [[lean_lib]]
 name = "ChatSplit"
@@ -371,3 +385,17 @@ root = "Models.BackgroundTasks.Oracle"
 [[lean_lib]]
 name = "BackgroundTasksStatements"
 roots = ["Models.BackgroundTasks.Statements"]
+
+# 通知の履歴のモデル(Models/NotificationHistory/README.md)
+[[lean_lib]]
+name = "NotificationHistory"
+roots = ["Models.NotificationHistory.Defs", "Models.NotificationHistory.Proofs", "Models.NotificationHistory.Oracle"]
+
+[[lean_exe]]
+name = "notification_history_oracle"
+root = "Models.NotificationHistory.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "NotificationHistoryStatements"
+roots = ["Models.NotificationHistory.Statements"]
