@@ -5,3 +5,11 @@
 - plugins/kiro/backend/tests/test_kiro_boundary_behavior.py::test_command_that_takes_too_long -> plugins/kiro/backend/tests/test_kiro_boundary_behavior.py::test_command_that_times_out_is_stopped_with_its_children
 - plugins/kiro/backend/tests/test_kiro_boundary_behavior.py::test_git_that_takes_too_long -> plugins/kiro/backend/tests/test_kiro_boundary_behavior.py::test_git_that_times_out_cannot_be_checked
 - plugins/kiro/backend/tests/test_kiro_boundary_behavior.py::test_time_limit_of_the_real_clock -> plugins/kiro/backend/tests/test_kiro_behavior.py::test_time_limit
+- plugins/kiro/rules/test-rules.md:14 -> 1.4
+- plugins/kiro/rules/test-rules.md:16 -> D-1
+- plugins/kiro/rules/test-rules.md:52 -> 2.1
+- plugins/kiro/skills/impl/templates/implementer-prompt.md:69 -> 2.2
+- plugins/kiro/skills/review/SKILL.md:89 -> 2.2
+- plugins/kiro/skills/validate-impl/SKILL.md:162 -> 2.2
+- .kiro/steering/roadmap.md:11 -> commit 093623c
+- plugins/kiro/backend/kiro_spec/files.py:297-300 -> plugins/kiro/backend/kiro_spec/files.py「def _thread_lock(」
