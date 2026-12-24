@@ -1,0 +1,57 @@
+interview: 'pending-approval-notice'
+purpose: |
+  利用者の承認や回答を待っているスペックに画面で気づけるようにすることと、届いた通知をあとから読めるようにすることについての面談です。
+  承認待ちや回答待ちの出し方と、2 つの機能をいつ作るかを決めます。
+how_to_answer: |
+  - Web チャットでは、選択肢を選ぶか、選択肢の最後の「その他」に書いて、「回答を送信」を押してください。「複数可」の質問では、両方を使っても構いません。
+  - Claude Code では、表示された質問のカードで選ぶか、会話欄に「Q-01: A」のように番号を添えて書いてください。統括(/kiro:orchestration)で進めている会話は答えを受け取らないので、次のとおり質問のファイルに書いてください。
+  - 質問のファイル(Q-01.yaml など)に直接書いて答えても構いません。選んだ記号を answer.selected に、自由な文章を answer.text に書いてください。状況(status)は書き換えなくて構いません。
+  - 選択肢の記号(A など)、「推奨どおり」、自由な文章のどれでも答えられます。選択肢に無い答えは、「その他」(または会話欄)に書けます。「1 つだけ」の質問で選択肢に補足を添えたいときは、会話欄に書いてください。
+  - 分からないときは「分からない」と書いてください。前提が変わって答えられないときも、そう書いてください。
+findings:
+- |
+  利用者の最初の依頼(原文、2026-12-23):「ユーザが未承認のスペックや未承認のQAがあることに画面上で気付くことが出来ない。これを解決するスペックを検討してほしく思います。」
+- |
+  利用者の追加の文 1(原文、2026-12-23):「ユーザへの通知が行われているが、どんな通知があったかを後から追うことが出来ない。よくベルマークのアイコンメニューに数字のバッチの構成で通知機能が構成されている気がするが。」
+- |
+  利用者の追加の文 2(原文、2026-12-23):「未承認のスペックの件はgitに移した後に、そのgitをプロジェクトとして取り込んだ後とかでもいいかも。」「かも」とあるので、決定とは扱わず、Q-04 で尋ねる。
+- |
+  承認待ちと回答待ちの表示は、今はスペックの一覧の「承認待ち」「回答待ち」のラベルと、QA の一覧の「回答待ち」だけにある。サイドバーの「スペック」「QA」の項目は名前だけを出す(app/plugins/kiro/frontend/pages/specs.tsx、app/frontend/src/components/plugin-sidebar-items.tsx)。
+- |
+  端末への通知は、待ちになったときに 1 回だけ出る。見逃すと、画面には何も残らない(app/plugins/kiro/backend/notices.py)。
+- |
+  スペックの一覧は更新の新しい順に並び、待っているスペックを上に寄せない。QA の一覧は、未回答の質問があるスペックを先に並べる(.kiro/baseline/spec-viewer/requirements.md の R-1 と R-60)。
+- |
+  スマホの幅では、サイドバーは上のバーの左端のボタンを押すまで見えない(app/frontend/src/routes/root.tsx)。
+- |
+  サイドバーの会話の行の「!」は、会話の中の確認のカードを待っていることだけを示し、要件の承認待ちと QA の回答待ちでは出ない(app/frontend/src/lib/session-status.ts)。
+- |
+  2026-12-23 に動いているアプリで確かめたところ、昔の試し用のプロジェクトの 5 つに、未回答の質問が 1 件ずつ残っていた(スペックの一覧の API)。
+- |
+  スペックの一覧の取得には、94 件のスペックがあるプロジェクトで 0.25 秒ほどかかる(同じ API で 1 回測った値)。
+- |
+  似た仕組みの調査(公式の資料): GitLab は、自分の対応が要る物だけの件数を左のサイドバーに常に出し、ほかの人を待つ物は数えない(https://docs.gitlab.com/user/project/merge_requests/homepage/)。数が大事なら件数、数が要らなければ丸を使う(https://carbondesignsystem.com/patterns/status-indicator-pattern/)。件数は名前と並べて出す(https://atlassian.design/components/badge/usage)。
+- |
+  似た仕組みで起きた不満: 読み込み直すまで件数が今の値か分からない(https://gitlab.com/gitlab-org/gitlab/-/issues/526362)。件数と一覧の中身が食い違う(https://support.atlassian.com/bitbucket-data-center/kb/unapproved-pull-requests-notification-shows-an-incorrect-count/)。閉じたメニューのボタンに件数を出すことについての公式の指針は、探したが見つからなかった。
+- |
+  承認待ち・回答待ちの表示の変更は、2 つの側に分かれる。kiro の側は、件数を数えて渡すことと、スペックの一覧の並べ替え(app/plugins/kiro/backend/kiro_spec/attention.py、frontend/pages/specs.tsx)。本体の側は、サイドバーの項目・スマホの左上のボタン・プロジェクトのカードに件数を出すことと、プラグインから件数を受け取る仕組み(app/frontend/src/components/plugin-sidebar-items.tsx、routes/root.tsx、routes/projects.tsx)。今のプラグインの仕組みには、項目に件数を渡す方法が無い(app/frontend/src/plugin-host/types.ts)。
+- |
+  端末への通知は、kiro が出す承認待ち・回答待ちの通知も、統括者が出す仕事の終わりの通知も、本体の 1 つの関数 push.send を通る(app/backend/app/push.py、notify_tool.py、app/plugins/kiro/backend/notices.py)。題・本文・行き先はそこで分かるので、通知の履歴は本体だけの変更で作れる。今は、送った通知の中身をどこにも保存しない。
+- |
+  kiro を別のリポジトリ(sdd-orchestrator)に移すスペック kiro-plugin-repo-split は、plugin-git-install の実装のあとに始める。過去のスペックは移さず、このリポジトリに残すと決まっている(ブランチ agent/kiro-plugin-repo-split の brief.md と requirements.md)。移したあとに作るときは、sdd-orchestrator の側に新しいスペックが要る。
+- |
+  通知の一覧の調査(検索結果の要約だけで、ページは開いていない): SAP Fiori は、ベルを押して一覧を開くと件数を 0 に戻す(https://www.sap.com/design-system/fiori-design-web/v1-145/ui-elements/notification-center/usage)。GitHub は、保存していない通知を 3 か月で消す(https://docs.github.com/en/subscriptions-and-notifications/concepts/about-notifications)。
+assumptions:
+- |
+  承認待ち・回答待ちの表示の対象は、要件の承認待ちと、QA の未回答の質問の 2 つとする。会話の中の確認のカードを待っていることは、今の「!」のままにする。
+- |
+  何を承認待ち・回答待ちとするかの決め方は変えない。
+- |
+  どんなときに端末へ通知するかと、端末への届け方は変えない。届いた通知をあとから読めるようにすることは、この前提と両立する(利用者の追加の文 1 を受けて、「端末への通知は変えない」から書き直した)。
+- |
+  2 つの機能は別のスペックに分ける。承認待ち・回答待ちの表示は pending-approval-notice、通知の履歴は notification-history とする。前者は今残っている用事を示して済めば消え、後者は過去に届いた通知を読む物で、片方だけでも使えるためである。利用者も Q-05 の回答で、別のスペックにするよう求めた。通知の履歴の中身(既読の扱い、残す期間など)は、Q-07 の回答のあとに尋ねる。
+- |
+  承認待ち・回答待ちの表示は sdd-orchestrator が受け持つ(Q-04 の回答)。ただし、サイドバー・スマホの左上のボタン・プロジェクトの一覧は本体の画面で、本体にはプラグインの件数を出す仕組みが無い。実装中のブランチ agent/plugin-git-install にも無いことを確かめた(2026-12-23)。そのため、どのプラグインでも使える、件数を受け取って出す仕組みだけは、本体の変更として残る。
+- |
+  通知の履歴のベルは、利用者の追加の文 1 の「よくある構成」に合わせ、上のバーの右側に置く。端末への通知と同じく、すべてのプロジェクトの通知を 1 つの一覧に並べる。通知の履歴は、作ったあとに出た通知から残す(それより前の通知は、どこにも記録が無い)。
+version: 5

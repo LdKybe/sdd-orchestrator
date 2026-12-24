@@ -1,0 +1,43 @@
+id: Q-06
+interview: pending-approval-notice
+title: 承認待ち・回答待ちの表示を、sdd-orchestrator ができてから作るか、今作るか
+status: 確定
+select: 1 つだけ
+background: |
+  決めたいこと: 承認待ち・回答待ちの件数の表示を、いつ作るかを決めます。
+
+  今の状態:
+  - 件数は、サイドバーとプロジェクトの一覧に出すと決まりました。
+  - この表示は、sdd-orchestrator が受け持ちます。
+  - sdd-orchestrator は、スペックと QA の画面を移す先のリポジトリです。まだありません。
+  - サイドバーとプロジェクトの一覧は、Web チャット本体の画面です。
+  - どちらを選んでも、件数を受け取って出すための小さな変更が、本体に 1 つ要ります。
+question: |
+  承認待ち・回答待ちの表示を、いつ作りますか。
+why: |
+  表示が使えるようになる時期と、スペックの書類が残る場所が変わります。
+choices:
+- id: A
+  recommended: true
+  text: |
+    sdd-orchestrator ができてから作る。スペックの書類もそこに残る。
+    それまで表示は無い。
+- id: B
+  recommended: false
+  text: |
+    今のリポジトリで作り、スペックと QA の画面と一緒に移す。
+    早く使えるが、移す時期は遅れ、書類は移らない。
+recommendation: |
+  A。受け持つリポジトリで、はじめから書類とプログラムをそろえて管理できるからです。
+  早く使いたいときは、B が合います。
+answer:
+  selected:
+  - A
+  text: ''
+conclusion: |
+  承認待ち・回答待ちの表示は、sdd-orchestrator ができてから、そこにスペックの書類を置いて作る。それまで表示は無いままにする。
+history:
+- date: '2026-12-23'
+  note: |
+    Q-04 の出し直し
+version: 5
