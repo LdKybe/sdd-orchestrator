@@ -12,6 +12,14 @@ from kiro_spec.checks.settings import Range, hits
 
 # ファイル 1 つ: パス、種類、中身のハッシュ
 Entry = tuple[str, str, str]
+_LINK, _EXECUTABLE, _FILE = "link", "executable", "file"
+# 検査に渡す標準入力を読まず、検査の標準エラーに何も足さずに、出力だけを受け取る
+_QUIET = {
+    "stdin": subprocess.DEVNULL,
+    "stdout": subprocess.PIPE,
+    "stderr": subprocess.DEVNULL,
+}
+_FAILED = (127, b"")
 # コミットの一覧に出る、サブモジュールの種類
 _SUBMODULE = "160000"
 # 範囲を書いていない検査の入力
@@ -42,12 +50,10 @@ def system_git(root: Path, args: Sequence[str]) -> tuple[int, bytes]:
         done = subprocess.run(
             ["git", *args],
             cwd=root,
-            stdin=subprocess.DEVNULL,  # 検査に渡す標準入力を、git に読ませない
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
+            **_QUIET,
         )
     except OSError:
-        return 127, b""
+        return _FAILED
     return done.returncode, done.stdout
 
 
@@ -128,9 +134,9 @@ def _entry(root: Path, name: str) -> Entry:
     path = root / name
     try:
         if files.is_symlink(path):
-            kind, data = "link", os.fsencode(files.read_link(path))
+            kind, data = _LINK, os.fsencode(files.read_link(path))
         else:
-            kind = "executable" if files.stat(path).mode & 0o100 else "file"
+            kind = _EXECUTABLE if files.stat(path).mode & 0o100 else _FILE
             data = files.read_bytes(path)
     except OSError as error:
         raise Unreadable(f"{name} を読めません({type(error).__name__})") from error
@@ -151,7 +157,7 @@ def _committed(git: Git, root: Path, ranges: Sequence[Range], revision: str) -> 
     found: list[Entry] = []
     for row in _names(listed):
         about, _, path = row.partition("\t")
-        mode, _, sha = about.split(" ")
+        mode, _, sha = about.split()
         if mode == _SUBMODULE:
             _refuse_repository(ranges, path)
         elif _counted(ranges, path):

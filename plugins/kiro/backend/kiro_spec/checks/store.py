@@ -54,7 +54,7 @@ class Store:
             "digest": digest(data),
             "data": data,
         }
-        text = json.dumps(record, ensure_ascii=False)
+        text = json.dumps(record)
         files.write_text_atomic(folder / f"{number}{_SUFFIX}", text, mode=OWNER_ONLY)
         return number
 
@@ -78,7 +78,7 @@ class Store:
 
 def saved_at(number: str) -> int:
     """番号の、保存した時刻(ナノ秒)。"""
-    return int(number.partition("-")[0])
+    return int(number[:20])
 
 
 def _numbers(folder: Path) -> list[str]:

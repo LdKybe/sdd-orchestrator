@@ -119,6 +119,12 @@ def test_a_change_outside_the_range_keeps_the_hash(project):
     assert fingerprint(project) == before
 
 
+def test_only_the_owner_can_make_a_file_executable(project):
+    before = fingerprint(project)
+    project.write("backend/a.py", "a", mode=0o645)
+    assert fingerprint(project) == before
+
+
 def test_the_target_of_a_link_is_its_content(project):
     link = project.root / "backend/link"
     files.make_symlink(link, "a.py")
@@ -210,6 +216,14 @@ def test_the_order_and_the_mode_of_commits_count(project):
     assert fingerprint(project, commits=["c1"]) != fingerprint(project, commits=["c2"])
 
 
+def test_a_name_with_a_tab_counts_in_a_commit(project):
+    project.write("backend/a\tb.py", "1")
+    project.git.commit("c1")
+    project.write("backend/a\tb.py", "2")
+    project.git.commit("c2")
+    assert fingerprint(project, commits=["c1"]) != fingerprint(project, commits=["c2"])
+
+
 def test_a_commit_without_the_files_of_the_range_still_counts(project):
     project.remove("uv.lock")
     project.git.commit("before")
@@ -267,6 +281,7 @@ def test_another_repository_inside_the_range_is_unknown(project, kind):
         ({"include": ["library/**", "uv.lock"]}, False),
         ({"include": ["**/*.py"], "exclude": ["lib/**"]}, False),
         ({"include": ["**/*.py"], "exclude": ["lib/*"]}, True),
+        ({"include": ["**/*.py"], "exclude": ["library/**"]}, True),
     ],
 )
 def test_a_pattern_may_reach_into_another_repository(project, range_, reached):
@@ -350,6 +365,7 @@ MAP = "「キー: 値」の並びで書いてください"
             "checks.c.versions は、コマンドの並び(`[[a, b]]`)で書いてください",
         ),
         (in_check(versions=["a"]), f"checks.c.versions は、{LIST}"),
+        (in_check(commits=[]), f"checks.c.commits は、{LIST}"),
         (
             in_check(commits=["base"]),
             "checks.c.commits は、`--名前` か `--名前=既定` で書いてください: base",

@@ -105,7 +105,7 @@ def parse(text: str) -> Settings:
         raise BadSettings(f"YAML として読めません: {problem.message}") from problem
     except PackagesUnavailable as error:
         raise BadSettings(str(error)) from error
-    read = _fields(data, "", _TOP, ("version",))
+    read = _fields(data, _TOP, ("version",))
     settings = Settings(read.get("inputs", {}), read.get("checks", {}))
     for name, check in settings.checks.items():
         for wanted in check.inputs or ():
@@ -119,7 +119,7 @@ def parse(text: str) -> Settings:
 _Reader = Callable[[Any, str], Any]
 
 
-def _fields(raw: Any, at: str, readers: Mapping[str, _Reader], required: Sequence[str]) -> Any:
+def _fields(raw: Any, readers: Mapping[str, _Reader], required: Sequence[str], at: str = "") -> Any:
     """決まったキーだけを持つ「キー: 値」の並び。"""
     _need(isinstance(raw, dict), f"{at} は、「キー: 値」の並びで書いてください")
     place = f"{at}." if at else ""
@@ -135,25 +135,29 @@ def _need(holds: bool, reason: str) -> None:
         raise BadSettings(reason)
 
 
-def _named(build: _Reader) -> _Reader:
+def _named(raw: Any, at: str, build: _Reader) -> Any:
     """名前ごとの設定。"""
+    _need(isinstance(raw, dict), f"{at} は、「キー: 値」の並びで書いてください")
+    for name in raw:
+        _need(name != "", f"{at} に、空の名前があります")
+    return {name: build(value, f"{at}.{name}") for name, value in raw.items()}
 
-    def read(raw: Any, at: str) -> Any:
-        _need(isinstance(raw, dict), f"{at} は、「キー: 値」の並びで書いてください")
-        for name in raw:
-            _need(name != "", f"{at} に、空の名前があります")
-        return {name: build(value, f"{at}.{name}") for name, value in raw.items()}
 
-    return read
+def _ranges(raw: Any, at: str) -> Any:
+    return _named(raw, at, _range)
+
+
+def _checks(raw: Any, at: str) -> Any:
+    return _named(raw, at, _check)
 
 
 def _range(raw: Any, at: str) -> Range:
-    keys = _fields(raw, at, {"include": _texts, "exclude": _texts}, ("include",))
+    keys = _fields(raw, {"include": _texts, "exclude": _texts}, ("include",), at)
     return Range(at.removeprefix("inputs."), **keys)
 
 
 def _check(raw: Any, at: str) -> Check:
-    return Check(**_fields(raw, at, _CHECK, ("command",)))
+    return Check(**_fields(raw, _CHECK, ("command",), at))
 
 
 def _version(raw: Any, at: str) -> int:
@@ -236,6 +240,6 @@ _CHECK: Mapping[str, _Reader] = {
 }
 _TOP: Mapping[str, _Reader] = {
     "version": _version,
-    "inputs": _named(_range),
-    "checks": _named(_check),
+    "inputs": _ranges,
+    "checks": _checks,
 }
