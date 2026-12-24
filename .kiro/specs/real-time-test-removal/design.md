@@ -6,7 +6,7 @@
 
 kiro の本体(`plugins/kiro/backend/kiro_spec/` と画面の部品)は、1 行も変えない。
 
-この設計は、要件の承認を待たずに書いた。経緯は `requirements.md` の「要件の承認について」にある。承認のときに要件が変わったら、この設計も直す。
+この設計は、要件が承認される前に下書きした。2026-12-24 に利用者が画面で要件を承認したあと、承認された要件と照らし合わせて確定した。`requirements.md` の「要件の承認について」にあるのは、承認される前の経緯である。
 
 ## Boundary Commitments
 
@@ -19,7 +19,7 @@ kiro の本体(`plugins/kiro/backend/kiro_spec/` と画面の部品)は、1 行�
 ### Out of Boundary
 - 本体の動き、上限の秒数、待つ処理の作り
 - web(agent-web-developer)の試験、本体、現行仕様 `project-tests`
-- `.kiro/baseline/` の書き換え(済んだあとの反映で行う)
+- `.kiro/baseline/` の書き換え(このスペックが済んだあとの、今の仕様への反映で行う。時期は「実装を始める時期と、web の試験の作り直しとの前後」にある)
 - 実時間を待つ書き方を、道具で機械的に止める検査
 - `plugins/kiro/frontend/e2e/` の上限
 - レビューと最終の検証のスキルの、5.6 と G.7 のほかの節(verification-record が変える)
@@ -75,7 +75,7 @@ These are the tests named in `Real check`.
 補助の決まり:
 - 替えるのは、試験が指定したコマンドのときだけである。同じ試験の中で動く git などは、本物のまま動かす。
 - 上限が渡されなかったときは、すぐに失敗させる。上限を渡さなくする書き換えに、気づくためである。
-- 本体が止める処理をしなかったときのために、補助の待つ処理と `wait` には、60 秒の上限を付ける。正しい本体は、この上限に達しない。
+- 本体がプロセスを止めなかったときのために、補助の待つ処理と `wait` には、60 秒の上限を付ける。正しい本体は、この上限に達しない。
 - 試験の終わりに、残ったプロセスグループを止める。
 
 ### 子プロセスまで止まったことは、パイプの読む側に EOF が届くことで確かめる
@@ -98,9 +98,9 @@ These are the tests named in `Real check`.
 ### 実時間を待たずには確かめられない動き
 - **Decision**: 次の動きは、確かめられなくなることを許す(3.4)。
 
-  | 動き | 起きる頻度 | 重要度 | 許す理由 |
+  | 動き | 壊れる頻度 | 壊れたときの重要度 | 許す理由 |
   |---|---|---|---|
-  | 標準ライブラリの `communicate` が、渡した秒数で実際に時間切れになること | ごく低い。標準ライブラリの動きである | 低。壊れると、終わらない道具を待ち続ける。利用者が止められる | 渡した秒数と、時間切れのあとの動きは、確かめる |
+  | 標準ライブラリの `communicate` が、渡した秒数で実際に時間切れになること | ごく低い。標準ライブラリの動きである | 低。壊れると、終わらない道具を待ち続ける。そのときは、利用者が自分で止めることができる | 渡した秒数と、時間切れのあとの動きは、確かめる |
   | 既存の動きの検査(`kiro-behavior`)が、本物の時計で 9 分を超えたときに止まること | ごく低い。本物の時計は `time.monotonic` をそのまま使う | 低。同じく、待ち時間が延びるだけである | 上限の前後の判定は、試験の決めた時刻で確かめる |
 
 - **Why**: どちらも、本体のコードの分岐は、実時間を待たない試験で全部実行される。残るのは、標準ライブラリの時間の機能だけである。
@@ -111,18 +111,22 @@ These are the tests named in `Real check`.
   - `quality/adapters/base.py` の `spawn_tool`
   - `behavior_tests.py` の `run`
   - `behavior_check.py` の `git`、`Runner.left`、`time_limit`
-- **Why**: 試験を消したことで気づけなくなる書き換えは、この関数にしか出ない。
-- **Not chosen**: 品質検査の範囲の設定を「全体」に変える。時間がとても長くなり、設定も変わる。
+- **Why**: 試験を消したことで気づけなくなる書き換えは、上に挙げた 5 つの関数にしか出ない。
+- **Not chosen**: 品質検査の範囲の設定を「全体」に変える。時間がとても長くなり、設定も変わる。`behavior_check.main` から呼ばれるほかの関数も、対象に入れない。消した試験はこれらの関数も実行していたが、代わりの試験と `test_time_limit` が同じ経路を実行するので、気づけなくなる書き換えは出ない。
 
-生き残りが出たら、試験を足して気づけるようにする。除外のコメントと、対象から外す設定は使わない。基準の設定(`.kiro/settings/quality.yaml`、`plugins/kiro/backend/setup.cfg`)も変えない(4.1、4.3)。
+生き残りが出たら、試験を足して気づけるようにする。動きが同じになるなど、どんな試験でも気づけない書き換えのときは、スペック管理者に報告する。除外のコメントと、対象から外す設定は使わない。基準の設定(`.kiro/settings/quality.yaml`、`plugins/kiro/backend/setup.cfg`)も変えない(4.1、4.3)。
 
 ### 実装を始める時期と、web の試験の作り直しとの前後
-- **Decision**: 実装は、kiro-plugin-repo-split のタスク 5.2(本番でインストールした kiro の確認)が済んだあとに始める見込みである。決まりの変更は、web の試験の作り直しより先に届けてよい。
-- **Why**: 決まりとスキルの文を読む web の試験は無いので、先に届けても、web の試験の合否は変わらない。レビューと最終の検証が読むのは、そのスペックが足すか変えた試験だけなので、いまある web の試験 10 個は、触らないかぎり指摘されない。先に届けると、例外を根拠にした試験が web で増えない。
+- **Decision**: 実装は、kiro-plugin-repo-split のタスク 5.2(本番でインストールした kiro の確認)が済んだあとに始める見込みである。決まりの変更は、web の試験の作り直しより先に利用者に届けてよい。
+- **Why**: 決まりとスキルの文を読む web の試験は無いので、先に利用者に届けても、web の試験の合否は変わらない。レビューと最終の検証が読むのは、検証を受けるスペックが足した試験と変えた試験だけなので、いまある web の試験のうち、例外に当たる 10 個は、触らないかぎり指摘されない。先に利用者に届けると、例外を根拠にした試験が web で増えない。
 - **Not chosen**: web の試験を先に直す。直す間も、例外の文が残る。
 
+始めるときは、`origin/main` を取り込む。5.2 が済むまでに `main` に増えた kiro の試験も、要件 3 の対象になるためである。始めたあとは、次の 2 つを守る。
+- **`main` に入れる時期**: kiro-plugin-repo-split のタスク 7(kiro を消した web の確認)が済むまで、`main` に入れない。それまでは、ブランチ `agent/real-time-test-removal` の上で進める。切り替えの確認に使う kiro に、このスペックの変更を混ぜないためである。
+- **今の仕様に反映する時期**: `.kiro/baseline/` への反映は、`split_baseline.py finish` が済むまで行わない。`finish` は、`.kiro/baseline/` にある kiro の要件の文書を書き換える。先に反映すると、反映した中身が失われるおそれがある。
+
 気をつける点が 2 つある。
-- 新しい決まりが届いたあと、web のスペックが、例外に当たる試験 10 個のどれかを変えると、そのレビューと最終の検証で不合格になる。そのときは、その試験を新しい形に直す。
+- 新しい決まりを利用者に届けたあと、web のスペックが、例外に当たる試験 10 個のどれかを変えると、そのレビューと最終の検証で不合格になる。そのときは、その試験を新しい形に直す。
 - web の現行仕様 `project-tests` の R-1 の 3 は、web の分のスペックが反映されるまで、新しい決まりと食い違う。決まりの方に従う。
 
 ## File Structure Plan
@@ -131,7 +135,7 @@ These are the tests named in `Real check`.
 ```
 plugins/kiro/
 ├── backend/tests/
-│   └── expired_process.py   # 試験の補助。決めたコマンドの待つ処理だけを時間切れにする (1.3, 3.1, 3.2)
+│   └── expired_process.py   # 試験の補助。決めたコマンドの終わりを待つ処理だけを時間切れにする (1.3, 3.1, 3.2)
 └── frontend/test/
     ├── waits.ts             # 待ち時間の上限の定数と、それを付けて vi.waitFor を呼ぶ関数 (3.3)
     └── setup.ts             # 画面の試験の準備。findBy と waitFor の上限を定数にする (3.3)
@@ -143,7 +147,7 @@ plugins/kiro/
 - `plugins/kiro/skills/validate-impl/SKILL.md` — G.7 の文を書き直す (2.2)
 - `plugins/kiro/skills/impl/templates/implementer-prompt.md` — 試験の決まりの要約を書き直す (2.2)
 - `plugins/kiro/backend/tests/quality_boundary.py` — 終わらない道具の役をするスクリプトが、待ちに入る前に合図の 1 行を出すようにする。スクリプトの動きの説明のコメントも合わせる (3.2)
-- `plugins/kiro/backend/tests/test_kiro_boundary_quality_tools.py` — `test_hung_tool_is_stopped_at_the_timeout` を消し、代わりの試験を書く。ファイルの説明の本物の時間切れについての文も直す (3.1, 3.2)
+- `plugins/kiro/backend/tests/test_kiro_boundary_quality_tools.py` — `test_hung_tool_is_stopped_at_the_timeout` を消し、代わりの試験を書く。ファイルの初めの説明にある、本物の時間切れに触れた文も直す (3.1, 3.2)
 - `plugins/kiro/backend/tests/test_kiro_boundary_behavior.py` — `test_command_that_takes_too_long`・`test_git_that_takes_too_long`・`test_time_limit_of_the_real_clock` を消し、初めの 2 つの代わりの試験を書く (3.1, 3.2)
 - `scripts/vitest.config.ts` — kiro の準備のファイルを足し、`hookTimeout` を 30 秒にする。初めのコメントの「次の 3 つを加える」も合わせる (3.3)
 - `plugins/kiro/frontend/pages/qa.test.tsx`(6 か所)、`plugins/kiro/frontend/pages/spec-actions.test.tsx`(1 か所)、`plugins/kiro/frontend/components/qa-answers.test.tsx`(21 か所) — `vi.waitFor` を、上限の付いた補助の関数に替える (3.3)
@@ -175,7 +179,7 @@ plugins/kiro/
 | プロセスの起動(`behavior_tests.run`) | `test_kiro_boundary_behavior.py` の試験。時間切れは `test_command_that_times_out_is_stopped_with_its_children` | 今ある偽の起動(`behavior_project.FakeTests`) | 3.1, 3.2 |
 | プロセスの起動(`behavior_check.git`) | 同じファイルの試験。時間切れは `test_git_that_times_out_cannot_be_checked` | 今ある偽の git(`behavior_project.FakeGit`) | 3.1, 3.2 |
 | 時計(`behavior_check.clock`) | none(本物の時計は、同じファイルのほかの試験がそのまま使う) | 試験の決めた時刻を返す関数 | 1.2, 3.1 |
-| プロセスの待つ処理(`subprocess.Popen.communicate`) | none(上の「実時間を待たずには確かめられない動き」) | `expired_process.py`。プロセスは本物のまま、時間切れだけを起こす | 1.3, 3.1, 3.2 |
+| プロセスの終わりを待つ処理(`subprocess.Popen.communicate`) | none(上の「実時間を待たずには確かめられない動き」) | `expired_process.py`。プロセスは本物のまま、時間切れだけを起こす | 1.3, 3.1, 3.2 |
 
 ### Items
 
