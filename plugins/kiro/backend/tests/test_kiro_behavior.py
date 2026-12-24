@@ -2403,6 +2403,16 @@ def test_how_the_command_is_started(project: Project, ran: FakeTests, capsys) ->
         assert one.env["PATH"] == os.environ["PATH"]
 
 
+def test_the_shortest_limit_of_a_command_is_one_second(
+    project: Project, ran: FakeTests, capsys
+) -> None:
+    project.write(".kiro/settings/behavior.yaml", SETTINGS.replace("60", "1"))
+    project.begin({"app/a.py": "v = 1\n", A: case("test_x", has("v = 1"))})
+    project.change("feat(demo): 1", {A: case("test_x")})
+    assert results(project, capsys) == {f"{A}::test_x": "passed"}
+    assert [one.timeout for one in ran.calls] == [1, 1]
+
+
 def test_only_rewritten_tests_are_recorded(project: Project, ran: FakeTests, capsys) -> None:
     marked_case = "@pytest.mark.parametrize('n', [{}])\n" + case("test_y")
     old = case("test_x") + marked_case.format("1, 2") + case("test_z")
