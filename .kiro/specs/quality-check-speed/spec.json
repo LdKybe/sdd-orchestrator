@@ -1,7 +1,7 @@
 {
   "feature_name": "quality-check-speed",
   "created_at": "2026-12-24T17:15:03Z",
-  "updated_at": "2026-12-24T17:19:39Z",
+  "updated_at": "2026-12-24T17:21:39Z",
   "language": "ja",
   "phase": "requirements-generated",
   "requirement_sources": true,
@@ -16,7 +16,7 @@
   "approvals": {
     "requirements": {
       "generated": true,
-      "approved": false
+      "approved": true
     },
     "design": {
       "generated": false,
