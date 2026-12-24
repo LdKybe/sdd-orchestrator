@@ -1,8 +1,18 @@
 """同じ作業フォルダの、同じ検査の順番。"""
 
-from collections.abc import Sequence
-from contextlib import AbstractContextManager
+import contextlib
+import fcntl
+import uuid
+from collections.abc import Iterator, Sequence
+from contextlib import AbstractContextManager, contextmanager
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
+
+from kiro_spec import files
+
+# ロックが空くのを待つ間の休み(秒)
+_PAUSE = 0.2
 
 
 class Clock(Protocol):
@@ -37,3 +47,101 @@ class Turns(Protocol):
     def place(self) -> str: ...  # 待ち始めの知らせに出す、ロックのフォルダの場所
     def deciding(self) -> AbstractContextManager[Gate]: ...
     def wait(self, runs: Sequence[str]) -> None: ...  # 実行番号の検査が全部終わるまで待つ
+
+
+class _Held(Exception):
+    """ほかの起動がロックを持っている。"""
+
+
+def _refuse() -> None:
+    raise _Held
+
+
+@dataclass(frozen=True)
+class _File:
+    """走っている検査 1 回の、ロックのファイル `run-<鍵>-<実行番号>.lock`。"""
+
+    path: Path
+
+    @property
+    def key(self) -> str:
+        return self.path.stem.split("-")[1]
+
+    @property
+    def number(self) -> str:
+        return self.path.stem.split("-")[2]
+
+    def held(self) -> bool:
+        """ほかの起動か、その検査が、ロックを持っているか。"""
+        try:
+            with files.lock_polling(self.path, _refuse):
+                return False
+        except _Held:
+            return True
+        except FileNotFoundError:  # 見ている間に終わった
+            return False
+
+
+class _FileRun:
+    """自分が走らせている検査。"""
+
+    def __init__(self, path: Path) -> None:
+        self.number = _File(path).number
+        self._path = path
+        self._holding = files.lock_polling(path, _refuse)
+        self.lock = self._holding.__enter__()
+
+    def end(self) -> None:
+        with contextlib.suppress(OSError):  # 消せなくても、次の起動が消す
+            files.remove(self._path)
+        if self.lock is not None:  # 検査が裏に残したプロセスも、同じロックを持っている
+            fcntl.flock(self.lock, fcntl.LOCK_UN)
+        self._holding.__exit__(None, None, None)
+
+
+class FileTurns:
+    """本物の順番。作業フォルダごとのフォルダに、ロックのファイルを置く。
+
+    `gate.lock` は決める間だけ、`run-*.lock` は検査が走っている間だけ持つ。検査にも引き継がせる
+    ので、kiro-check だけが強制終了しても、検査が終わるまで外れない。
+    """
+
+    def __init__(self, folder: Path, clock: Clock) -> None:
+        self.place = str(folder)
+        self._folder = folder
+        self._clock = clock
+
+    @contextmanager
+    def deciding(self) -> Iterator["FileTurns"]:
+        files.make_dir(self._folder)
+        gate = self._folder / "gate.lock"
+        with contextlib.suppress(FileExistsError):  # 置き換えると、別々のファイルのロックになる
+            files.write_atomic(gate, b"", new=True)
+        with files.lock_polling(gate, self._pause):
+            yield self
+
+    def _pause(self) -> None:
+        self._clock.sleep(_PAUSE)
+
+    def _files(self) -> list[_File]:
+        return [_File(path) for path in files.list_dir(self._folder) if path.match("run-*-*.lock")]
+
+    def running(self, key: str) -> list[str]:
+        """いま走っている同じ検査。強制終了で残ったファイルは、ここで消す。"""
+        found = []
+        for file in self._files():
+            if not file.held():
+                files.remove(file.path, missing_ok=True)
+            elif file.key == key:
+                found.append(file.number)
+        return found
+
+    def begin(self, key: str) -> _FileRun:
+        path = self._folder / f"run-{key}-{uuid.uuid4().hex}.lock"
+        files.write_atomic(path, b"", new=True)
+        return _FileRun(path)
+
+    def wait(self, runs: Sequence[str]) -> None:
+        for file in self._files():
+            while file.number in runs and file.held():
+                self._pause()

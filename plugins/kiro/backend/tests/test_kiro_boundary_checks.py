@@ -4,10 +4,12 @@
 """
 
 import contextlib
+import fcntl
 import os
 import signal
 import subprocess
 import sys
+from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 
@@ -18,6 +20,7 @@ from kiro_spec.checks import cli
 from kiro_spec.checks.inputs import system_git, system_probe
 from kiro_spec.checks.parts import Parts, Unknown, open_parts
 from kiro_spec.checks.process import system_spawn
+from kiro_spec.checks.turns import FileTurns
 
 pytestmark = pytest.mark.boundary
 
@@ -251,26 +254,31 @@ def test_the_check_reads_the_input_and_the_lock_of_the_caller(project, tmp_path,
     assert done.out.decode().splitlines() == ["typed", str(tmp_path / "lock")]
 
 
-def test_a_process_left_behind_is_not_waited_for(project, tmp_path):
-    held = tmp_path / "held"
-    os.mkfifo(held)
+@pytest.fixture
+def held(tmp_path) -> Iterator[int]:
+    """名前付きパイプ `held`。読む側は、このテストが終わるまで待ち続ける。"""
+    os.mkfifo(tmp_path / "held")
+    pipe = os.open(tmp_path / "held", os.O_RDWR)
+    yield pipe
+    os.close(pipe)
+
+
+def test_a_process_left_behind_is_not_waited_for(project, tmp_path, held):
     # 裏に残るプロセスは、出力を開いたまま、合図を待つ
-    done = shell(project, 'exec 3<>"$0"; (read x <&3; echo late) & echo now', str(held))
+    script = '(read x < "$0"; echo late) & echo now'
+    done = shell(project, script, str(tmp_path / "held"))
     assert (done.code, done.out) == (0, b"now\n")
-    held.write_text("go\n")
 
 
 @pytest.mark.parametrize("number", [signal.SIGINT, signal.SIGTERM, signal.SIGHUP])
-def test_a_signal_reaches_the_whole_check_and_leaves_no_record(project, tmp_path, number):
-    held = tmp_path / "held"
-    os.mkfifo(held)
+def test_a_signal_reaches_the_whole_check_and_leaves_no_record(project, tmp_path, held, number):
     before = signal.getsignal(number)
     # 検査の中の bash は、始まったら kiro-check(このテストのプロセス)にシグナルを送る。中の bash も
     # 親の bash も、シグナルを受けるまで終わらない
     inner = f"trap 'echo inner; exit 0' {number}; kill -{number} \\$0; read x <&3"
-    script = f"""exec 3<>"$0"; trap 'echo outer; exit 0' {number}
+    script = f"""exec 3< "$0"; trap 'echo outer; exit 0' {number}
         bash -c "{inner}" $PPID; echo missed"""
-    done = shell(project, script, str(held))
+    done = shell(project, script, str(tmp_path / "held"))
     assert done.code == 128 + number
     assert done.out.split() == [b"inner", b"outer"]
     assert "、記録なし: 途中で止まった" in done.notice
@@ -327,3 +335,185 @@ def test_version_commands_are_really_started(project):
     assert "終了コード 4 で終わりました" in project.run("tests").notice
     project.check(command=["bash", "-c", "true"], versions=[["ない"]])
     assert "`'ない'` が、終了コード 127 で終わりました" in project.run("tests").notice
+
+
+# --- 本物のロック ----------
+
+# 始まったことを出力で知らせ、標準入力が閉じるまで終わらない検査。走った回数を $0 に残す
+HELD = 'echo ran >> "$0"; echo started; cat > /dev/null; echo done'
+# 同じ。標準入力が閉じて終わったあとも、裏に 1 つ残る。残った物は、$1 が閉じるまで終わらない
+LEFT_BEHIND = f'(read x < "$1") & {HELD}'
+
+
+@pytest.fixture
+def locked(project) -> Project:
+    """本物のロックも使う `Project`。時計は偽物。"""
+    turns = FileTurns(project.common / "kiro/records/turns/here", project.clock)
+    project.deps = replace(project.deps, turns=turns)
+    return project
+
+
+@pytest.fixture
+def no_input() -> Iterator[None]:
+    """標準入力を、閉じた物にする。"""
+    saved, nothing = os.dup(0), os.open(os.devnull, os.O_RDONLY)
+    os.dup2(nothing, 0)
+    yield
+    os.dup2(saved, 0)
+    os.close(saved)
+    os.close(nothing)
+
+
+def locks(project: Project) -> list[str]:
+    folder = project.common / "kiro/records/turns/here"
+    return sorted(path.name.split("-")[0] for path in folder.iterdir())
+
+
+class Other:
+    """別のプロセスで走っている kiro-check。検査の最初の出力が届いてから、返る。"""
+
+    def __init__(self, project: Project, *command: str) -> None:
+        given, self._input = os.pipe()
+        self._output, out = os.pipe()
+        self.pid = os.fork()
+        if self.pid == 0:
+            os.dup2(given, 0)
+            os.dup2(out, 1)
+            for fd in (given, self._input, self._output, out):
+                os.close(fd)
+            sys.stdout = sys.stderr = open(1, "w", closefd=False)
+            try:
+                cli.main(["run", "--role", "先の役", "--", *command], project.deps)
+            finally:
+                os._exit(0)
+        os.close(given)
+        os.close(out)
+        assert os.read(self._output, 1), "検査が始まらない"
+
+    def finish(self) -> None:
+        """検査を終わらせ、kiro-check も終わるのを待つ。"""
+        self.close_input()
+        with open(self._output, "rb") as output:
+            output.read()
+        os.waitpid(self.pid, 0)
+
+    def kill(self) -> None:
+        """kiro-check だけを強制終了する。検査は、標準入力が閉じるまで走り続ける。"""
+        os.kill(self.pid, signal.SIGKILL)
+        os.waitpid(self.pid, 0)
+        os.close(self._output)
+
+    def close_input(self) -> None:
+        os.close(self._input)
+
+
+def once(act):
+    """初めの 1 回だけ act を呼ぶ。"""
+    left = [act]
+    return lambda: left.pop()() if left else None
+
+
+def test_a_running_check_is_waited_for_and_its_result_is_used(locked, tmp_path):
+    log = tmp_path / "log"
+    command = ("bash", "-c", HELD, str(log))
+    other = Other(locked, *command)
+    assert locks(locked) == ["gate.lock", "run"]
+    locked.clock.asleep = once(other.finish)
+    done = locked.run("--", *command)
+    assert locked.clock.seconds == 0.2
+    assert (done.code, done.out) == (0, b"started\ndone\n")
+    assert done.notice.startswith("kiro-check: 記録の結果(")
+    place = locked.common / "kiro/records/turns/here"
+    assert done.err.decode().startswith(
+        f"kiro-check: 同じ検査が終わるのを待っています(ロックの場所: {place})\n"
+    )
+    assert log.read_text() == "ran\n"
+    assert locks(locked) == ["gate.lock"]
+
+
+def test_a_check_outlives_the_killed_launcher(locked, tmp_path, no_input):
+    log = tmp_path / "log"
+    command = ("bash", "-c", HELD, str(log))
+    other = Other(locked, *command)
+    other.kill()
+    assert locks(locked) == ["gate.lock", "run"]
+    seen = []
+
+    def end() -> None:
+        seen.append(log.read_text())
+        other.close_input()
+
+    locked.clock.asleep = once(end)
+    done = locked.run("--", *command)
+    assert seen == ["ran\n"]
+    assert log.read_text() == "ran\nran\n"
+    assert done.notice.startswith("kiro-check: 走らせた(")
+    assert locks(locked) == ["gate.lock"]
+
+
+def test_a_lock_left_by_another_check_is_removed(locked):
+    locked.run("--", "true")
+    left = locked.common / "kiro/records/turns/here/run-other-1.lock"
+    left.write_bytes(b"")
+    locked.run("--fresh", "--", "true")
+    assert locks(locked) == ["gate.lock", "run"]  # 必ず走らせる起動は、ほかの物を見ない
+    assert "記録の結果(" in locked.run("--", "true").notice
+    assert locks(locked) == ["gate.lock"]
+    assert locked.clock.seconds == 0
+
+
+def test_a_forced_run_does_not_wait(locked, tmp_path, no_input):
+    log = tmp_path / "log"
+    command = ("bash", "-c", HELD, str(log))
+    other = Other(locked, *command)
+    done = locked.run("--fresh", "--", *command)
+    assert done.notice.startswith("kiro-check: 走らせた(")
+    assert log.read_text() == "ran\nran\n"
+    assert locked.clock.seconds == 0
+    other.finish()
+    assert locks(locked) == ["gate.lock"]
+
+
+def test_a_launch_that_returns_a_record_is_not_waited_for(locked, tmp_path):
+    log = tmp_path / "log"
+    # パイプに入り切らない出力。記録を返す起動は、読むまで終わらない
+    command = ("bash", "-c", 'echo ran >> "$0"; head -c 1000000 /dev/zero', str(log))
+    locked.run("--", *command)
+    other = Other(locked, *command)
+    done = locked.run("--", *command)
+    assert done.notice.startswith("kiro-check: 記録の結果(")
+    assert log.read_text() == "ran\n"
+    assert locked.clock.seconds == 0
+    other.finish()
+
+
+def test_deciding_waits_for_another_launch_that_is_deciding(locked):
+    locked.run("--", "true")
+    gate = os.open(locked.common / "kiro/records/turns/here/gate.lock", os.O_RDONLY)
+    fcntl.flock(gate, fcntl.LOCK_EX)
+    locked.clock.asleep = once(lambda: os.close(gate))
+    assert "記録の結果(" in locked.run("--", "true").notice
+    assert locked.clock.seconds == 0.2
+
+
+def test_a_process_left_by_the_check_does_not_hold_the_lock(locked, tmp_path, held):
+    log = tmp_path / "log"
+    command = ("bash", "-c", LEFT_BEHIND, str(log), str(tmp_path / "held"))
+    other = Other(locked, *command)
+
+    def end() -> None:
+        other.close_input()
+        os.waitpid(other.pid, 0)
+
+    locked.clock.asleep = once(end)
+    assert "記録の結果(" in locked.run("--", *command).notice
+    assert log.read_text() == "ran\n"
+
+
+def test_without_a_place_for_locks_the_check_runs_at_once(locked):
+    files.make_dir(locked.common / "kiro/records")
+    (locked.common / "kiro/records/turns").write_text("ファイル")
+    done = locked.run("--", "true")
+    assert done.code == 0
+    assert "順番を待たずに走らせた: ロックを使えません(NotADirectoryError)" in done.notice
+    assert len(locked.records()) == 1
