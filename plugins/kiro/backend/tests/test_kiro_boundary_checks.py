@@ -145,3 +145,37 @@ def test_records_are_shared_by_work_trees_and_outlive_them(repo, tmp_path):
     repo.git("gc", "-q")
     assert opened(repo.root).load("checks", key) == [{"n": 1}]
     assert repo.git("status", "--porcelain") == ""
+
+
+def test_every_spelling_of_a_link_counts(repo):
+    parts = opened(repo.root)
+    link = repo.root / "src/link"
+    found = []
+    for target in ("a.py", "./a.py", "a.py/", "x//y", "x/y"):
+        link.unlink(missing_ok=True)
+        os.symlink(target, link)
+        found.append(parts.fingerprint(["code"]))
+    assert len(set(found)) == 5
+
+
+@pytest.mark.parametrize("mode", [0o000, 0o444])
+@pytest.mark.parametrize("tracked", [True, False])
+def test_an_unreadable_folder_is_unknown(repo, tracked, mode):
+    parts = opened(repo.root)
+    repo.write("src/shut/b.py", "b")
+    if tracked:
+        repo.commit()
+    folder = repo.root / "src/shut"
+    folder.chmod(mode)
+    try:
+        assert isinstance(parts.fingerprint(["code"]), Unknown)
+    finally:
+        folder.chmod(0o755)
+
+
+def test_a_pipe_in_the_place_of_a_file_is_unknown(repo):
+    (repo.root / "src/a.py").unlink()
+    os.mkfifo(repo.root / "src/a.py")
+    assert opened(repo.root).fingerprint(["code"]) == Unknown(
+        "src/a.py は、ファイルでもリンクでもありません"
+    )

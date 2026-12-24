@@ -89,10 +89,11 @@ class Settings:
 
 def read(root: Path) -> Settings:
     """作業フォルダの、いまの設定。無ければ空の設定。誤りがあれば BadSettings。"""
+    path = root / RELATIVE
     try:
-        return parse(files.read_text(root / RELATIVE))
-    except FileNotFoundError:
-        return Settings()
+        if files.kind(path) == "missing":
+            return Settings()
+        return parse(files.read_text(path))
     except (OSError, UnicodeDecodeError) as error:
         raise BadSettings(f"読めません({type(error).__name__})") from error
 

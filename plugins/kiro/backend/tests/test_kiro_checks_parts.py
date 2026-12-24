@@ -5,6 +5,7 @@ git は偽物(checks_project.FakeGit)で、ファイルはメモリの中にあ�
 """
 
 import json
+import os
 
 import pytest
 from checks_project import SETTINGS, Project
@@ -306,6 +307,12 @@ def test_a_submodule_of_a_commit_inside_the_range_is_unknown(project):
     )
 
 
+def test_an_unreadable_folder_is_unknown(project):
+    project.git.commit("c1")
+    files.chmod(project.root / "backend/sub", 0o000)
+    assert unknown(project) == "backend/sub/b.py を読めません(PermissionError)"
+
+
 def test_an_unreadable_file_is_unknown(project):
     files.chmod(project.root / "backend/a.py", 0o000)
     assert unknown(project) == "backend/a.py を読めません(PermissionError)"
@@ -390,6 +397,7 @@ MAP = "「キー: 値」の並びで書いてください"
 def test_a_mistake_in_the_settings_is_unknown(project, data, reason):
     project.settings(data)
     assert unknown(project) == f"{SETTINGS}: {reason}"
+    assert unknown(project, None) == f"{SETTINGS}: {reason}"
 
 
 def test_every_key_of_the_settings_is_accepted(project):
@@ -416,6 +424,9 @@ def test_unreadable_settings_are_unknown(project):
     files.write_atomic(project.root / SETTINGS, b"\xff")
     assert unknown(project) == f"{SETTINGS}: 読めません(UnicodeDecodeError)"
     project.remove(SETTINGS)
+    files.make_symlink(project.root / SETTINGS, "ない")
+    assert unknown(project) == f"{SETTINGS}: 読めません(FileNotFoundError)"
+    project.remove(SETTINGS)
     files.make_dir(project.root / SETTINGS)
     assert unknown(project) == f"{SETTINGS}: 読めません(IsADirectoryError)"
 
@@ -426,15 +437,10 @@ def test_without_the_settings_every_file_can_be_counted(project):
     assert unknown(project) == f"{SETTINGS}: 入力の範囲「server」がありません"
 
 
-def test_without_the_yaml_package_the_reason_is_unknown(project, monkeypatch):
-    from kiro_spec import yaml_packages
-
-    def refuse(*args, **options):
-        raise yaml_packages.PackagesUnavailable("だめ")
-
-    monkeypatch.setattr(yaml_packages, "ensure", refuse)
+def test_without_the_yaml_package_the_reason_is_unknown(project):
+    # PATH には偽物のコマンドしか無いので、uv は起動できず、インストールは失敗する
     with without_ruamel():
-        assert "YAML のパッケージ" in unknown(project)
+        assert unknown(project).startswith(f"{SETTINGS}: YAML のパッケージ")
 
 
 # --- 記録の置き場 ----------
@@ -583,6 +589,14 @@ def test_other_files_in_the_folder_are_not_records(project):
     files.copy_file(path, path.with_name(f".{path.name}.0.tmp"))
     files.make_dir(path.with_name("0.json"))
     assert parts.load("checks", key) == [{"n": 1}]
+
+
+def test_text_that_is_not_utf8_comes_back(project):
+    parts = opened(project)
+    data = {"command": [os.fsdecode(b"\xff")]}
+    key = parts.key(data)
+    assert parts.save("checks", key, data) is None
+    assert parts.load("checks", key) == [data]
 
 
 def test_a_place_that_cannot_be_written_gives_the_reason(project):

@@ -22,7 +22,7 @@ _LINK, _EXECUTABLE, _FILE = "link", "executable", "file"
 _QUIET = {
     "stdin": subprocess.DEVNULL,
     "stdout": subprocess.PIPE,
-    "stderr": subprocess.DEVNULL,
+    "stderr": subprocess.PIPE,
 }
 _FAILED = (127, b"")
 # コミットの一覧に出る、サブモジュールの種類
@@ -59,6 +59,8 @@ def system_git(root: Path, args: Sequence[str]) -> tuple[int, bytes]:
             **_QUIET,
         )
     except OSError:
+        return _FAILED
+    if args[0] == "ls-files" and done.stderr:  # 開けないフォルダを飛ばしても、終了コードは 0
         return _FAILED
     return done.returncode, done.stdout
 
@@ -118,12 +120,23 @@ def _present(root: Path, names: Sequence[str], ranges: Sequence[Range]) -> list[
     """作業フォルダにあるファイル。管理に残っていても、消えている物は入れない。"""
     found = []
     for name in names:
-        kind = files.kind(root / name)
+        kind = _kind(root, name)
         if kind == "dir":  # git がフォルダとして出すのは、別のリポジトリだけ
             _refuse_repository(ranges, name.removesuffix("/"))
         elif kind != "missing":
             found.append(name)
     return found
+
+
+def _kind(root: Path, name: str) -> files.Kind:
+    try:
+        return files.kind(root / name)
+    except OSError as error:
+        raise _unreadable(name, error) from error
+
+
+def _unreadable(name: str, error: OSError) -> Unreadable:
+    return Unreadable(f"{name} を読めません({type(error).__name__})")
 
 
 def _refuse_empty(ranges: Iterable[Range], present: Sequence[str]) -> None:
@@ -138,6 +151,8 @@ def _refuse_empty(ranges: Iterable[Range], present: Sequence[str]) -> None:
 
 def _entry(root: Path, name: str) -> Entry:
     path = root / name
+    if _kind(root, name) == "other":  # 名前付きパイプなど。読むと、書く側を待ち続ける
+        raise Unreadable(f"{name} は、ファイルでもリンクでもありません")
     try:
         if files.is_symlink(path):
             kind, data = _LINK, os.fsencode(files.read_link(path))
@@ -145,7 +160,7 @@ def _entry(root: Path, name: str) -> Entry:
             kind = _EXECUTABLE if files.stat(path).mode & 0o100 else _FILE
             data = files.read_bytes(path)
     except OSError as error:
-        raise Unreadable(f"{name} を読めません({type(error).__name__})") from error
+        raise _unreadable(name, error) from error
     return name, kind, hashlib.sha256(data).hexdigest()
 
 
@@ -209,7 +224,7 @@ def _executable(name: str, folder: Path, env: Mapping[str, str]) -> bytes:
             try:
                 return files.read_bytes(path)
             except OSError as error:
-                raise Unreadable(f"{path} を読めません({type(error).__name__})") from error
+                raise _unreadable(str(path), error) from error
     raise Unreadable(f"{name} が見つかりません")
 
 

@@ -91,7 +91,7 @@ class FakeGit:
         for path in self._paths():
             place = self.root / path
             if files.is_symlink(place):
-                yield path, ("120000", str(files.read_link(place)).encode())
+                yield path, ("120000", files.read_link(place).encode())
             else:
                 mode = "100755" if files.stat(place).mode & 0o100 else "100644"
                 yield path, (mode, files.read_bytes(place))

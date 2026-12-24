@@ -31,15 +31,17 @@ class Parts:
     ) -> str | Unknown:
         """範囲の中身のハッシュ。names は checks.yaml の範囲の名前で、None なら全部のファイル。"""
         try:
-            ranges = [inputs.EVERYTHING] if names is None else self._ranges(names)
+            ranges = self._ranges(names)
             return digest(inputs.fingerprint(self._git, self._root, ranges, commits))
         except (inputs.Unreadable, settings.BadSettings) as error:
             return Unknown(str(error))
 
-    def _ranges(self, names: Sequence[str]) -> list[settings.Range]:
+    def _ranges(self, names: Sequence[str] | None) -> list[settings.Range]:
+        written = settings.read(self._root).ranges  # 範囲を使わなくても、設定の誤りは見過ごさない
+        if names is None:
+            return [inputs.EVERYTHING]
         if not names:
             raise inputs.Unreadable("入力の範囲の名前がありません")
-        written = settings.read(self._root).ranges
         for name in names:
             if name not in written:
                 raise settings.BadSettings(f"入力の範囲「{name}」がありません")

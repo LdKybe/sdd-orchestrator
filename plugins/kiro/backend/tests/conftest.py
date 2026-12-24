@@ -37,7 +37,7 @@ def read_link(isolated_workspace):
     """本体のインメモリの実装に無い口 read_link を加える。"""
     current = files.FILES
     if not isinstance(current, files.OsFiles):
-        current.read_link = lambda link: current._find(link, follow_last=False)[1].target
+        current.read_link = lambda link: str(current._find(link, follow_last=False)[1].target)
 
 
 @pytest.fixture(autouse=True)
