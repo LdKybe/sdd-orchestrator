@@ -73,9 +73,8 @@ class Repo:
 
 @pytest.fixture
 def repo(tmp_path, monkeypatch) -> Repo:
-    repo = Repo(files.resolve(tmp_path) / "repo")
-    monkeypatch.chdir(repo.root)  # 場所を間違えても、本物のリポジトリに記録を書かない
-    return repo
+    monkeypatch.chdir(tmp_path)  # 場所を間違えても、本物のリポジトリに記録を書かない
+    return Repo(files.resolve(tmp_path) / "repo")
 
 
 def opened(root: Path) -> Parts:
@@ -273,19 +272,29 @@ def test_a_process_left_behind_is_not_waited_for(project, tmp_path, held):
 
 
 @pytest.mark.parametrize("number", [signal.SIGINT, signal.SIGTERM, signal.SIGHUP])
-def test_a_signal_reaches_the_whole_check_and_leaves_no_record(project, tmp_path, held, number):
-    before = signal.getsignal(number)
+def test_a_signal_reaches_the_whole_check_and_leaves_no_record(
+    project, tmp_path, held, number, monkeypatch
+):
+    def unexpected(*_: object) -> None:
+        raise AssertionError("kiro-check が受けなかった")
+
+    # 検査に渡されなかったら、テストのプロセスが終わらずに、このテストが落ちる
+    original = signal.signal(number, unexpected)
     # 検査の中の bash は、始まったら kiro-check(このテストのプロセス)にシグナルを送る。中の bash も
     # 親の bash も、シグナルを受けるまで終わらない
     inner = f"trap 'echo inner; exit 0' {number}; kill -{number} \\$0; read x <&3"
-    script = f"""exec 3< "$0"; trap 'echo outer; exit 0' {number}
+    script = f"""exec 3< "$0"; printf 途中 >&2; trap 'echo outer; exit 0' {number}
         bash -c "{inner}" $PPID; echo missed"""
-    done = shell(project, script, str(tmp_path / "held"))
+    try:
+        done = shell(project, script, str(tmp_path / "held"))
+        assert signal.getsignal(number) is unexpected
+    finally:
+        signal.signal(number, original)
     assert done.code == 128 + number
+    assert done.err.startswith("途中\nkiro-check: ".encode())
     assert done.out.split() == [b"inner", b"outer"]
     assert "、記録なし: 途中で止まった" in done.notice
     assert project.records() == []
-    assert signal.getsignal(number) is before
 
 
 def test_an_ignored_signal_stays_ignored(project):
@@ -297,11 +306,12 @@ def test_an_ignored_signal_stays_ignored(project):
         signal.signal(signal.SIGHUP, before)
 
 
-def test_the_check_runs_to_the_end_when_nobody_reads(project, tmp_path):
+def test_the_check_runs_to_the_end_when_nobody_reads(project, tmp_path, monkeypatch):
     readers, writers = zip(os.pipe(), os.pipe(), strict=True)
     for fd in readers:
         os.close(fd)
     words = ["run", "--role", "a", "--", "bash", "-c", 'echo out; echo err >&2; echo end > "$0"']
+    monkeypatch.chdir(project.root)
     with open(writers[0], "w") as out, open(writers[1], "w") as err:
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             assert cli.main([*words, str(tmp_path / "end")], project.deps) == 0
@@ -327,16 +337,64 @@ def test_a_command_that_cannot_start_ends_with_2(project):
     )
 
 
-def test_version_commands_are_really_started(project):
-    script = "echo out; echo err >&2; pwd; cat; exit $0"
+def test_the_check_runs_in_its_folder_with_its_environment(project, monkeypatch):
+    monkeypatch.setenv("PYTHONPATH", "/plugin")
+    show = 'pwd; echo "$ADDED ${PYTHONPATH-none}"'
+    project.check(command=["bash", "-c", show], cwd="src", env={"ADDED": "1"})
+    assert project.run("tests").out.decode() == f"{project.root}/src\n1 none\n"
+
+
+def test_version_commands_are_really_started(project, monkeypatch):
+    monkeypatch.setenv("PYTHONPATH", "/plugin")
+    script = 'echo out; echo err >&2; pwd; echo "${PYTHONPATH-none}"; cat; exit $0'
     project.check(command=["bash", "-c", "true"], versions=[["bash", "-c", script, "0"]])
     project.run("tests")
     [record] = project.records()
-    assert record["tools"][3] == [f"out\nerr\n{project.root}\n"]
+    assert record["tools"][3] == [f"out\nerr\n{project.root}\nnone\n"]
     project.check(command=["bash", "-c", "true"], versions=[["bash", "-c", script, "4"]])
     assert "終了コード 4 で終わりました" in project.run("tests").notice
     project.check(command=["bash", "-c", "true"], versions=[["ない"]])
     assert "`'ない'` が、終了コード 127 で終わりました" in project.run("tests").notice
+
+
+def test_products_that_cannot_be_reached_never_lose_the_result(project):
+    """作る物の場所に、走る前から入れない、走ったあとに入れなくなった、のどちらでも。"""
+    project.write(".gitignore", "out")
+    script = 'mkdir -p out/k/deep; echo 1 > out/k/deep/f; chmod "$0" "$1"; echo passed'
+    for product, closed in (("out/k/deep/f", "out/k"), ("out/k", "out/k/deep")):
+        project.write("out/k/deep/f", "0")
+        project.check(command=["bash", "-c", script, "000", closed], makes=[product])
+        for _ in range(2):
+            done = project.run("tests")
+            assert (done.code, done.out.splitlines()[-1:]) == (0, [b"passed"])
+            assert done.notice.startswith("kiro-check: 走らせた(")
+            assert "次は使わない: 検査が作る物が無い" in done.notice
+        (project.root / closed).chmod(0o700)
+
+
+def test_output_that_cannot_be_passed_on_is_reported(project, monkeypatch, capfd):
+    monkeypatch.chdir(project.root)
+    words = ["run", "--role", "a", "--fresh", "--", "bash", "-c", "echo out; echo warn >&2"]
+    with open("/dev/full", "w") as full, contextlib.redirect_stdout(full):
+        assert cli.main(words, project.deps) == 0
+    first, second, notice = capfd.readouterr().err.splitlines()
+    assert {first, second} == {
+        "warn",
+        "kiro-check: 検査の出力を流しきれませんでした(No space left on device)",
+    }
+    assert notice.startswith("kiro-check: 走らせた(")
+    with open("/dev/full", "w") as full, contextlib.redirect_stderr(full):
+        assert cli.main(words, project.deps) == 0
+    assert capfd.readouterr().out == "out\n"
+
+
+def test_the_check_runs_without_output_streams(project, monkeypatch):
+    """標準出力と標準エラーを閉じて起動された。"""
+    monkeypatch.chdir(project.root)
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+    words = ["run", "--role", "a", "--", "bash", "-c", "echo out; echo warn >&2; exit 3"]
+    assert cli.main(words, project.deps) == 3
 
 
 # --- 本物のロック ----------
@@ -366,9 +424,18 @@ def no_input() -> Iterator[None]:
     os.close(nothing)
 
 
+def lock_folder(project: Project) -> Path:
+    return project.common / "kiro/records/turns/here"
+
+
 def locks(project: Project) -> list[str]:
-    folder = project.common / "kiro/records/turns/here"
-    return sorted(path.name.split("-")[0] for path in folder.iterdir())
+    return sorted(path.name.split("-")[0] for path in lock_folder(project).iterdir())
+
+
+def key_of(project: Project) -> str:
+    """ただ 1 つの記録の鍵。"""
+    [path] = (project.common / "kiro/records/areas/checks").iterdir()
+    return path.name
 
 
 class Other:
@@ -384,6 +451,7 @@ class Other:
             for fd in (given, self._input, self._output, out):
                 os.close(fd)
             sys.stdout = sys.stderr = open(1, "w", closefd=False)
+            os.chdir(project.root)
             try:
                 cli.main(["run", "--role", "先の役", "--", *command], project.deps)
             finally:
@@ -419,7 +487,7 @@ def test_a_running_check_is_waited_for_and_its_result_is_used(locked, tmp_path):
     log = tmp_path / "log"
     command = ("bash", "-c", HELD, str(log))
     other = Other(locked, *command)
-    assert locks(locked) == ["gate.lock", "run"]
+    [file, _] = sorted(lock_folder(locked).iterdir(), reverse=True)
     locked.clock.asleep = once(other.finish)
     done = locked.run("--", *command)
     assert locked.clock.seconds == 0.2
@@ -431,6 +499,8 @@ def test_a_running_check_is_waited_for_and_its_result_is_used(locked, tmp_path):
     )
     assert log.read_text() == "ran\n"
     assert locks(locked) == ["gate.lock"]
+    [record] = locked.records()
+    assert file.name == f"run-{key_of(locked)}-{record['run']}.lock"
 
 
 def test_a_check_outlives_the_killed_launcher(locked, tmp_path, no_input):
@@ -512,6 +582,22 @@ def test_a_process_left_by_the_check_does_not_hold_the_lock(locked, tmp_path, he
     assert log.read_text() == "ran\n"
 
 
+def test_a_lock_that_cannot_be_removed_is_released(locked, tmp_path, held):
+    """検査が、ロックのフォルダを読むだけにして、裏に 1 つ残した。"""
+    script = 'chmod 500 "$0"; (read x < "$1") &'
+    command = ("bash", "-c", script, str(lock_folder(locked)), str(tmp_path / "held"))
+    assert locked.run("--", *command).code == 0
+    assert locks(locked) == ["gate.lock", "run"]
+    lock_folder(locked).chmod(0o700)
+
+    def waited() -> None:
+        raise AssertionError("終わった検査を待っている")
+
+    locked.clock.asleep = waited
+    assert "記録の結果(" in locked.run("--", *command).notice
+    assert locks(locked) == ["gate.lock"]
+
+
 def test_without_a_place_for_locks_the_check_runs_at_once(locked):
     files.make_dir(locked.common / "kiro/records")
     (locked.common / "kiro/records/turns").write_text("ファイル")
@@ -524,7 +610,8 @@ def test_without_a_place_for_locks_the_check_runs_at_once(locked):
 # --- 本物の一式 ----------
 
 
-def test_the_entry_point_uses_the_real_parts(repo, capfdbinary):
+def test_the_entry_point_uses_the_real_parts(repo, capfdbinary, monkeypatch):
+    monkeypatch.chdir(repo.root)
     words = ["run", "--role", "実装者", "--", "bash", "-c", "echo out"]
     before = time.time_ns()
     assert cli.main(words) == 0
@@ -543,12 +630,13 @@ def test_the_entry_point_uses_the_real_parts(repo, capfdbinary):
 
     # 別の作業フォルダの検査とは、順番を待ち合わない
     repo.git("worktree", "add", "-q", "../other")
-    os.chdir("../other")
+    monkeypatch.chdir("../other")
     assert cli.main(words) == 0
     assert len(list(turns.parent.iterdir())) == 2
 
 
-def test_settings_of_a_commit_are_compared(repo, capfd):
+def test_settings_of_a_commit_are_compared(repo, capfd, monkeypatch):
+    monkeypatch.chdir(repo.root)
     empty = repo.git(
         "commit-tree", "-m", "空", repo.git("hash-object", "-t", "tree", "-w", os.devnull)
     )

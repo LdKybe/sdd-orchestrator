@@ -1,11 +1,9 @@
 """検査を子プロセスとして走らせる。"""
 
-import contextlib
 import fcntl
 import os
 import select
 import signal
-import struct
 import subprocess
 import sys
 import termios
@@ -17,6 +15,7 @@ from typing import Protocol, TextIO
 
 # ラッパー bin/kiro-check が控えた、呼んだ側の値
 _PATH, _VIRTUAL_ENV = "KIRO_CHECK_PATH", "KIRO_CHECK_VIRTUAL_ENV"
+_INT = bytes(4)  # 数を 1 つ受け取る場所
 # 検査に渡さない物
 _OURS = {_PATH, _VIRTUAL_ENV, "PYTHONPATH"}
 # 検査に渡すシグナル
@@ -93,16 +92,27 @@ def _line(text: str) -> bytes:
     return f"{text}\n".encode(errors="backslashreplace")
 
 
-def _pass(stream: TextIO, data: bytes) -> None:
-    """流す。読む側がいなくなっていたら、このあとの出力も捨てて、検査は続ける。"""
+def _pass(stream: TextIO | None, data: bytes) -> None:
+    """流す。流せなくなったら、このあとの出力も捨てて、検査は続ける。"""
+    if stream is None:  # 閉じて起動された
+        return
     try:
         stream.flush()
         stream.buffer.write(data)
         stream.buffer.flush()
-    except OSError:
-        nowhere = os.open(os.devnull, os.O_WRONLY)
-        os.dup2(nowhere, stream.fileno())
-        os.close(nowhere)
+    except BrokenPipeError:  # 読む側がいなくなった
+        _discard(stream)
+    except OSError as error:
+        _discard(stream)
+        if stream is not sys.stderr:
+            say(f"検査の出力を流しきれませんでした({error.strerror})")
+
+
+def _discard(stream: TextIO) -> None:
+    """このあとの出力を捨てる。"""
+    nowhere = os.open(os.devnull, os.O_WRONLY)
+    os.dup2(nowhere, stream.fileno())
+    os.close(nowhere)
 
 
 # --- 本物の検査 ----------
@@ -113,7 +123,7 @@ class _Relay:
 
     def __init__(self) -> None:
         self.received: int | None = None
-        self._group: int | None = None
+        self._groups: list[int] = []
 
     def __enter__(self) -> "_Relay":
         found = {number: signal.getsignal(number) for number in _PASSED}
@@ -131,13 +141,16 @@ class _Relay:
         self._send()
 
     def _send(self) -> None:
-        if self.received is not None and self._group is not None:
-            with contextlib.suppress(ProcessLookupError):  # もう全部終わっている
-                os.killpg(self._group, self.received)
+        if self.received is not None:
+            for group in self._groups:
+                try:
+                    os.killpg(group, self.received)
+                except ProcessLookupError:  # もう全部終わっている
+                    pass
 
     def to(self, group: int) -> None:
         """渡す先を決める。起動している間に受けた物も、ここで渡す。"""
-        self._group = group
+        self._groups.append(group)
         self._send()
 
 
@@ -172,8 +185,8 @@ def _follow(process: subprocess.Popen[bytes]) -> tuple[bytes, bytes]:
 
     終わったあとは、もう届いている分だけを読む。裏に残ったプロセスが出力を開いたままでも、待たない。
     """
-    kept = {process.stdout.fileno(): bytearray(), process.stderr.fileno(): bytearray()}
-    streams = dict(zip(kept, (sys.stdout, sys.stderr), strict=True))
+    streams = {process.stdout.fileno(): sys.stdout, process.stderr.fileno(): sys.stderr}
+    kept = {fd: bytearray() for fd in streams}
     ended, end = os.pipe()
     waiter = threading.Thread(target=_tell_the_end, args=(process, end))
     waiter.start()
@@ -201,4 +214,4 @@ def _tell_the_end(process: subprocess.Popen[bytes], end: int) -> None:
 
 def _arrived(fd: int) -> int:
     """パイプに届いていて、まだ読んでいないバイト数。"""
-    return struct.unpack("i", fcntl.ioctl(fd, termios.FIONREAD, b"\0" * 4))[0]
+    return int.from_bytes(fcntl.ioctl(fd, termios.FIONREAD, _INT), sys.byteorder)

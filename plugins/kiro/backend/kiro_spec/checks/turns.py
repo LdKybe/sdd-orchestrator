@@ -14,6 +14,7 @@ from kiro_spec import files
 
 # ロックが空くのを待つ間の休み(秒)
 _PAUSE = 0.2
+_EMPTY = b""
 
 
 class Clock(Protocol):
@@ -58,6 +59,12 @@ def _refuse() -> None:
     raise _Held
 
 
+def _create(path: Path) -> None:
+    """ロックのファイルを作る。もうあれば、それを使う。置き換えると、別々のファイルのロックになる。"""
+    with contextlib.suppress(FileExistsError):
+        files.write_atomic(path, _EMPTY, new=True)
+
+
 @dataclass(frozen=True)
 class _File:
     """走っている検査 1 回の、ロックのファイル `run-<鍵>-<実行番号>.lock`。"""
@@ -82,6 +89,17 @@ class _File:
         except FileNotFoundError:  # 見ている間に終わった
             return False
 
+    def clear(self) -> bool:
+        """強制終了で残った物なら消す。だれかがロックを持っていれば、消さずに False を返す。"""
+        try:
+            with files.lock_polling(self.path, _refuse):
+                files.remove(self.path)
+        except _Held:
+            return False
+        except FileNotFoundError:  # 見ている間に終わった
+            return True
+        return True
+
 
 class _FileRun:
     """自分が走らせている検査。"""
@@ -89,12 +107,14 @@ class _FileRun:
     def __init__(self, path: Path) -> None:
         self.number = _File(path).number
         self._path = path
-        self._holding = files.lock_polling(path, _refuse)
+        self._holding = files.lock(path)
         self.lock = self._holding.__enter__()
 
     def end(self) -> None:
-        with contextlib.suppress(OSError):  # 消せなくても、次の起動が消す
+        try:
             files.remove(self._path)
+        except OSError:  # 消せなくても、次の起動が消す
+            pass
         if self.lock is not None:  # 検査が裏に残したプロセスも、同じロックを持っている
             fcntl.flock(self.lock, fcntl.LOCK_UN)
         self._holding.__exit__(None, None, None)
@@ -116,8 +136,7 @@ class FileTurns:
     def deciding(self) -> Iterator["FileTurns"]:
         files.make_dir(self._folder)
         gate = self._folder / "gate.lock"
-        with contextlib.suppress(FileExistsError):  # 置き換えると、別々のファイルのロックになる
-            files.write_atomic(gate, b"", new=True)
+        _create(gate)
         with files.lock_polling(gate, self._pause):
             yield self
 
@@ -129,17 +148,12 @@ class FileTurns:
 
     def running(self, key: str) -> list[str]:
         """いま走っている同じ検査。強制終了で残ったファイルは、ここで消す。"""
-        found = []
-        for file in self._files():
-            if not file.held():
-                files.remove(file.path, missing_ok=True)
-            elif file.key == key:
-                found.append(file.number)
-        return found
+        held = [file for file in self._files() if not file.clear()]
+        return [file.number for file in held if file.key == key]
 
     def begin(self, key: str) -> _FileRun:
         path = self._folder / f"run-{key}-{uuid.uuid4().hex}.lock"
-        files.write_atomic(path, b"", new=True)
+        _create(path)
         return _FileRun(path)
 
     def wait(self, runs: Sequence[str]) -> None:

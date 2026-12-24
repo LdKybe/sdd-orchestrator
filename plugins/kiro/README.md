@@ -138,6 +138,7 @@ kiro-check prune [--days <日数>]        # 古い記録を消す(既定は 30 �
 - 入力に数えるのは、範囲の中のファイルの中身(コミットしていない変更も)、検査が読むコミットの中身、コマンドとフォルダと環境変数の指定、道具と環境の版。どれかが違えば走らせる。何が入力か分からないときも走らせ、理由を知らせの行に出す。
 - 検査の名前と入力の範囲は、プロジェクトの `.kiro/settings/checks.yaml` に書く(ひな形は `templates/settings/checks.yaml`)。ファイルが無くても使えるが、git が無視しない全部のファイルを入力に数えるので、書類を変えただけでも検査が走る。
 - 記録の置き場は、git の共有のフォルダの中の `kiro/records/`(ふつうは `.git/kiro/records/`)。どの作業フォルダ(worktree)からも同じ記録が見え、コミットには入らない。検査の出力をそのまま控えるので、持ち主だけが読める権限で置く。
+- 検査は、`kiro-check` とは別のプロセスグループで走る。端末から起動したときに標準入力を読む検査は、止まったままになる。`< /dev/null` を付けるか、入力をパイプで渡す。
 - 片付けは `kiro-check prune` で行う。ほかのコマンドは記録を消さない。消しても、次の起動で検査が走るだけである。
 - 中身は `backend/kiro_spec/checks/`(入口 `cli.py`、1 回の起動の流れ `runner.py`、記録を使う決まり `rules.py`、設定 `settings.py`、入力の中身 `inputs.py`、置き場 `store.py`、順番待ち `turns.py`、検査の起動 `process.py`、ほかのコマンドと共有する部品 `parts.py`)。決まりは Lean のモデル `lean/Models/VerificationRecord` と差分テスト(`backend/tests/test_kiro_checks_lean.py`)で比べる。開発では `KIRO_CHECK_BACKEND`・`KIRO_CHECK_PYTHON` で上書きできる(使い方は上の `kiro-quality` と同じ)。
 

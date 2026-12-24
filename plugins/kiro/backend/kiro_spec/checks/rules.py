@@ -4,13 +4,14 @@ import base64
 import hashlib
 import json
 import re
+import time
 import zlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from pathlib import PurePosixPath
 from typing import Any
 
+_TIME = "%Y-%m-%dT%H:%M:%SZ"
 QUALITY = "kiro-quality"
 # 設定に書いていなくても、kiro-quality はコミットを読む
 QUALITY_COMMITS = ("--base", "--head=HEAD")
@@ -32,8 +33,7 @@ def digest(value: object) -> str:
 
 def timestamp(nanoseconds: int) -> str:
     """時刻(UTC)。秒まで。"""
-    moment = datetime.fromtimestamp(nanoseconds // 1_000_000_000, UTC)
-    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+    return time.strftime(_TIME, time.gmtime(nanoseconds // 1_000_000_000))
 
 
 def packed(output: bytes) -> str:
@@ -178,7 +178,7 @@ def read_past(number: str, data: Mapping[str, Any]) -> Past | None:
 
 
 def _unpacked(text: Any) -> bytes:
-    return zlib.decompress(base64.b64decode(text, validate=True))
+    return zlib.decompress(base64.b64decode(text))
 
 
 @dataclass(frozen=True)

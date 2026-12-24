@@ -26,6 +26,8 @@ _QUIET = {
 }
 _MIXED = {**_QUIET, "stderr": subprocess.STDOUT}
 _FAILED = (127, b"")
+# 実行できるファイルの権限
+_RUNS, _RUNS_BY_OWNER = 0o111, 0o100
 # コミットの一覧に出る、サブモジュールの種類
 _SUBMODULE = "160000"
 _PLUGIN = Path(__file__).resolve().parents[3] / "plugin.json"
@@ -55,8 +57,7 @@ def system_git(root: Path, args: Sequence[str]) -> tuple[int, bytes]:
     """本物の git。"""
     try:
         done = subprocess.run(
-            ["git", *args],
-            cwd=root,
+            ["git", "-C", os.fspath(root), *args],
             **_QUIET,
         )
     except OSError:
@@ -167,7 +168,7 @@ def _entry(root: Path, name: str) -> Entry:
         if files.is_symlink(path):
             kind, data = _LINK, os.fsencode(files.read_link(path))
         else:
-            kind = _EXECUTABLE if files.stat(path).mode & 0o100 else _FILE
+            kind = _EXECUTABLE if files.stat(path).mode & _RUNS_BY_OWNER else _FILE
             data = files.read_bytes(path)
     except OSError as error:
         raise _unreadable(name, error) from error
@@ -230,12 +231,20 @@ def _executable(name: str, folder: Path, env: Mapping[str, str]) -> bytes:
     places = [folder] if "/" in name else [folder / place for place in os.get_exec_path(env)]
     for place in places:
         path = place / name
-        if files.is_file(path) and files.stat(path).mode & 0o111:
+        if _runs(path):
             try:
                 return files.read_bytes(path)
             except OSError as error:
                 raise _unreadable(str(path), error) from error
     raise Unreadable(f"{name} が見つかりません")
+
+
+def _runs(path: Path) -> bool:
+    """起動できるファイルか。入れないフォルダの中は、シェルと同じに、無い物とみなす。"""
+    try:
+        return files.is_file(path) and files.stat(path).mode & _RUNS != 0
+    except OSError:
+        return False
 
 
 def _version(command: Sequence[str], probe: Probe, root: Path, env: Mapping[str, str]) -> str:
@@ -258,16 +267,34 @@ class Made:
 
 
 def made(root: Path, paths: Sequence[str]) -> Made:
-    found = [_product(root / path) for path in paths]
+    """読めない物があれば Unreadable。"""
+    try:
+        found = [_product(root / path) for path in paths]
+    except OSError as error:
+        raise _unreadable("検査が作る物", error) from error
     return Made(digest(found), None not in found)
 
 
 def _product(path: Path) -> list[Entry] | None:
-    """作った物 1 つの中身。フォルダなら、中の全部。無ければ None。"""
+    """作った物 1 つの中身。フォルダなら、中の全部。リンクなら、行き先の中身も。無ければ None。"""
     kind = files.kind(path)
     if kind == "missing":
         return None
-    if kind != "dir":
-        return [_entry(path.parent, path.name)]
-    names = [str(one.relative_to(path)) for one in files.walk(path) if files.kind(one) != "dir"]
-    return [_entry(path, name) for name in names]
+    if kind == "dir":
+        return [_entry(path, str(one.relative_to(path))) for one in _inside(path)]
+    entry = _entry(path.parent, path.name)
+    if kind != "symlink":
+        return [entry]
+    place = files.real_path(path)
+    target = (
+        None if files.is_symlink(place) else _product(place)
+    )  # 輪になったリンクは、行き先が無い
+    return None if target is None else [entry, *target]
+
+
+def _inside(folder: Path) -> list[Path]:
+    """フォルダの中の、フォルダでない物の全部。読めないフォルダがあれば OSError。"""
+    found = []
+    for path, kind in files.scan_dir(folder):
+        found += _inside(path) if kind == "dir" else [path]
+    return found

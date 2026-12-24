@@ -124,6 +124,7 @@ def refused(project: Project, *argv: str) -> str:
             "引数の誤り: 検査の名前か、`--` に続けてコマンドを書いてください",
         ),
         (("run", "--rol", "a", "--", "tool"), "引数の誤り: "),
+        (("--hel",), "引数の誤り: "),
         (("run", "--role", "a", "x", "y"), "引数の誤り: unrecognized arguments: y"),
         (
             ("run", "--role", "a", "--spec", "../x", "--", "tool"),
@@ -233,6 +234,13 @@ def test_a_record_of_a_command_without_a_name(project):
     assert (record["check"], record["command"], record["cwd"]) == (None, ["tool", "a"], ".")
     assert (record["spec"], record["inputs"]) == (None, parts.fingerprint(None))
     assert record["commit"]["uncommitted"] is False
+    [name] = [path.stem for path in files.walk(project.common) if path.suffix == ".json"]
+    assert name.startswith(f"{(START + 5) * SECOND:020}-")  # 保存した時刻
+
+
+def test_the_started_time_is_cut_to_seconds(project):
+    project.clock.seconds = 0.999_999_999
+    assert "、2026-12-24T10:00:00Z、" in project.run().notice
 
 
 def test_a_repository_without_commits_leaves_a_record(project):
@@ -327,6 +335,42 @@ def test_a_place_that_cannot_be_written_only_loses_the_record(project):
         "、終了コード 3、記録なし: 記録を保存できません(PermissionError)"
         "、起動の控えを書けません(PermissionError))"
     )
+
+
+def test_the_note_of_a_lost_record_says_it_is_not_usable(project):
+    files.make_dir(project.common / "kiro/records")
+    files.write_atomic(project.common / "kiro/records/areas", b"")
+    assert not_kept(project, "--spec", "s", "--", "tool").startswith("記録を保存できません(")
+    [launch] = project.usage("s")
+    assert (launch["record"], launch["usable"]) == (None, False)
+    assert launch["usable"] is False
+
+
+def test_a_command_that_cannot_be_read_leaves_no_record(project):
+    files.chmod(project.bin / "tool", 0o111)
+    assert not_kept(project) == f"{project.bin}/tool を読めません(PermissionError)"
+
+
+def test_a_folder_of_the_path_that_cannot_be_entered_is_skipped(project, monkeypatch):
+    """シェルと同じに、次の場所を探す。"""
+    files.make_dir(project.root / "closed")
+    files.write_atomic(project.root / "closed/tool", b"closed", mode=0o755)
+    files.chmod(project.root / "closed", 0)
+    monkeypatch.setenv("PATH", f"{project.root}/closed:{project.bin}")
+    project.check()
+    project.spawn.result = Finished(1, b"out", b"")
+    done = project.run("tests")
+    assert (done.code, done.out) == (1, b"out")
+    [record] = project.records()
+    assert record["tools"][1] == hashlib.sha256(b"#!").hexdigest()
+
+
+def test_a_version_that_is_not_utf8_counts(project):
+    project.check(versions=[["v"]])
+    project.probe.answers[("v",)] = (0, b"\xff")
+    before = key_of(project, "tests")
+    project.probe.answers[("v",)] = (0, b"\xfe")
+    assert key_of(project, "tests") != before
 
 
 def test_without_a_lock_the_check_runs_and_leaves_a_record(project):
@@ -453,9 +497,10 @@ def test_the_command_is_found_as_the_shell_would(project, monkeypatch):
     project.run()
     assert project.records()[0]["tools"][1] == hashlib.sha256(b"yes").hexdigest()
 
-    project.check(cwd="first", command=["./tool"], inputs=None)
+    files.write_atomic(project.root / "first/alone", b"alone", mode=0o755)
+    project.check(cwd="first", command=["./alone"], inputs=None)
     project.run("tests")
-    assert project.records()[1]["tools"][1] == hashlib.sha256(b"yes").hexdigest()
+    assert project.records()[1]["tools"][1] == hashlib.sha256(b"alone").hexdigest()
 
 
 # --- 検査が読むコミット ----------
@@ -537,7 +582,8 @@ HIDDEN = "コミットの指定を読み取れません: "
     ],
 )
 def test_commits_that_cannot_be_seen_leave_no_record(commits, command):
-    assert not_kept(commits, "--", *command).startswith(HIDDEN)
+    word = {"bash": command[-1], "kiro-quality": command[-1 if "=" in command[-1] else -2]}
+    assert not_kept(commits, "--", *command) == HIDDEN + word[command[0]]
 
 
 @pytest.mark.parametrize(
@@ -564,6 +610,10 @@ def test_other_words_are_not_mistaken_for_commit_options(commits):
         "--other=--since",
         "a--since b",
         "-",
+        "--",
+        "-s=c1",
+        "-s",
+        "c1",
         "--since",
         "c1",
     ]
@@ -579,6 +629,7 @@ def test_the_hash_of_what_the_check_makes_is_recorded(project):
     project.check(makes=["dist", "{root}/out.txt"])
 
     def build(text: str) -> None:
+        project.write("dist/deep/x.js", "x")
         project.write("dist/app.js", text)
         project.write("out.txt", "out")
 
@@ -829,6 +880,15 @@ def test_a_link_as_a_product_counts_by_its_target(build):
     build.spawn.during = lambda: link("out")
     assert build.ran("--fresh", "tests")
     assert not build.ran("tests")
+    build.spawn.during = lambda: None
+    build.write("out/x", "変えた")
+    assert build.ran("tests")
+    build.remove("out/x")
+    files.remove_tree(build.root / "out")
+    for target in ("out", "dist"):  # 行き先が無い。輪になっている
+        link(target)
+        done = build.run("--fresh", "tests")
+        assert done.notice.endswith("、次は使わない: 検査が作る物が無い)")
 
 
 def test_a_failure_without_a_product_is_used_while_there_is_none(project):
@@ -1102,6 +1162,13 @@ def test_the_environment_of_the_caller_is_restored(project, monkeypatch):
         assert not {"PYTHONPATH", "KIRO_CHECK_PATH", "KIRO_CHECK_VIRTUAL_ENV"} & set(env)
 
     monkeypatch.delenv("KIRO_CHECK_VIRTUAL_ENV")
+    for env in envs(project):
+        assert "VIRTUAL_ENV" not in env
+
+
+def test_a_caller_without_a_virtual_environment(project, monkeypatch):
+    monkeypatch.setenv("KIRO_CHECK_PATH", str(project.bin))
+    monkeypatch.delenv("VIRTUAL_ENV", raising=False)
     for env in envs(project):
         assert "VIRTUAL_ENV" not in env
 

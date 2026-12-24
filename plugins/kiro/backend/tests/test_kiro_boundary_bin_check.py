@@ -1,7 +1,4 @@
-"""bin/kiro-check を、プロセスとして起動する試験。
-
-別のプロセスで kiro_spec を動かすので、mutmut の写しの中では走らない(setup.cfg で外している)。
-"""
+"""bin/kiro-check を、プロセスとして起動する試験。"""
 
 import os
 import shlex

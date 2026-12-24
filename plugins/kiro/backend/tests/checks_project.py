@@ -71,6 +71,7 @@ class FakeGit:
     broken: str | None = None  # このサブコマンドだけ失敗する
 
     def __call__(self, root: Path, args: Sequence[str]) -> tuple[int, bytes]:
+        assert root.is_relative_to(self.root), "作業フォルダの外で git を呼んだ"
         words = [arg for arg in args if arg not in ("--no-optional-locks", "-z")]
         if not self.repository or words[0] == self.broken:
             return 128, b""
@@ -139,6 +140,7 @@ class FakeGit:
         return 0, b"".join(rows)
 
     def _status(self, args: list[str]) -> tuple[int, bytes]:
+        assert args == ["--porcelain"]
         changed = dict(self._tree()) != self.commits.get("HEAD")
         return 0, b" M x\n" if changed else b""
 

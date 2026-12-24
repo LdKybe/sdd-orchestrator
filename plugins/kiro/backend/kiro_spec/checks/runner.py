@@ -21,6 +21,7 @@ AREA = "checks"
 NO_PRODUCT = "無い"
 # いまの作業フォルダの、検査が作る物が読めない。どの記録の `made` とも違う
 UNREADABLE = "読めない"
+_UNREAD = Unknown(UNREADABLE)
 
 
 class CannotRun(Exception):
@@ -57,7 +58,6 @@ class Request:
 class Outcome:
     """起動 1 回の結果。`role` は、検査を走らせた役。`remarks` は、知らせの行の終わりに並べる文。"""
 
-    ran: bool
     title: str
     role: str
     started_at: str
@@ -65,6 +65,21 @@ class Outcome:
     code: int
     stderr: bytes
     remarks: Sequence[str]
+    ran: bool = False
+
+
+@dataclass(frozen=True)
+class _Values:
+    """鍵に入れる物。1 つでも違えば、別の検査とみなす。"""
+
+    command: Sequence[str]
+    literal: Sequence[str]  # 引数にそのまま書かれた {root}。設定の {root} と分ける
+    cwd: str
+    env: Mapping[str, str]
+    verdicts: Sequence[int]
+    no_verdict: Sequence[str] | None
+    inputs: str
+    tools: Sequence[object]
 
 
 @dataclass(frozen=True)
@@ -80,7 +95,7 @@ class _Seen:
 class _Step:
     """決めたこと。`running` があれば待つ、`past` があれば記録の結果を返す、無ければ走らせる。"""
 
-    seen: _Seen | Unknown
+    seen: _Seen | Unknown | None = None
     past: Past | None = None
     turn: Run | None = None
     running: Sequence[str] = ()
@@ -148,7 +163,7 @@ class _Launch:
         try:
             step = self._settle()
             remarks = []
-        except OSError as error:
+        except OSError as error:  # ロックを使えない。ほかの失敗は、起きた所で扱っている
             step = _Step(self._look())
             remarks = [f"順番を待たずに走らせた: ロックを使えません({type(error).__name__})"]
         if step.past is not None:
@@ -191,7 +206,7 @@ class _Launch:
                 known = frozenset(past.number for past in pasts)
                 before = waited or Waited(frozenset(), known)
                 runs = before.runs.union(running)
-                return _Step(seen, running=running, waited=Waited(runs, before.known))
+                return _Step(running=running, waited=Waited(runs, before.known))
             if waited is not None:
                 pasts = [past for past in pasts if waited.left(past)]
             past = rules.pick(pasts, self._made_now())
@@ -228,7 +243,7 @@ class _Launch:
             "usable": True,
         }
         said = [f"記録 {past.number}", *self._note(launch)]
-        return Outcome(False, self.title, past.role, **facts, stderr=past.stderr, remarks=said)
+        return Outcome(self.title, past.role, **facts, stderr=past.stderr, remarks=said)
 
     # --- 走らせる ----------
 
@@ -266,7 +281,12 @@ class _Launch:
         }
         said = [*saved.remarks, *remarks, *self._note(launch)]
         return Outcome(
-            True, self.title, self.request.role, **facts, stderr=result.stderr, remarks=said
+            self.title,
+            self.request.role,
+            **facts,
+            stderr=result.stderr,
+            remarks=said,
+            ran=True,
         )
 
     def _save(
@@ -333,8 +353,8 @@ class _Launch:
             return None
         try:
             return inputs.made(self.root, [self._expand(path) for path in self.check.makes])
-        except inputs.Unreadable as error:
-            return Unknown(str(error))
+        except inputs.Unreadable:
+            return _UNREAD
 
     def _note(self, launch: Mapping[str, object]) -> Sequence[str]:
         """スペックの起動の控えに書く。"""
@@ -362,21 +382,19 @@ class _Launch:
         try:
             versions = [[self._expand(word) for word in line] for line in self.check.versions]
             tools = inputs.tools(launch, versions, self.deps.probe, self.root, self.caller)
-        except inputs.Unreadable as error:
+        except (inputs.Unreadable, OSError) as error:
             return Unknown(str(error))
-        key = self.parts.key(
-            {
-                "command": commits.words,
-                # 設定の {root} と、引数にそのまま書かれた {root} を分ける
-                "literal": [word for word in self.request.words if "{root}" in word],
-                "cwd": self._cwd(),
-                "env": self.check.env,
-                "verdicts": self.check.verdicts,
-                "no_verdict": self.check.no_verdict,
-                "inputs": counted,
-                "tools": tools,
-            }
+        values = _Values(
+            command=commits.words,
+            literal=[word for word in self.request.words if "{root}" in word],
+            cwd=self._cwd(),
+            env=self.check.env,
+            verdicts=self.check.verdicts,
+            no_verdict=self.check.no_verdict,
+            inputs=counted,
+            tools=tools,
         )
+        key = self.parts.key(vars(values))
         return _Seen(key, counted, tools)
 
     def _cwd(self) -> str:

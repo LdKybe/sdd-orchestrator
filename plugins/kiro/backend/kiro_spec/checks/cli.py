@@ -24,11 +24,12 @@ from kiro_spec.qa_store import SPEC_NAME
 BAD = 2
 INTERRUPTED = 130
 _DAY = 24 * 60 * 60 * 1_000_000_000
+_STRICT = {"allow_abbrev": False}
 _PROGRAM = {
+    **_STRICT,
     "prog": "kiro-check",
     "description": "検査を走らせて記録を残す。入力が同じ検査は、記録の結果を返す",
 }
-_STRICT = {"allow_abbrev": False}
 
 
 class _UsageError(Exception):
@@ -48,23 +49,19 @@ class SystemDeps:
     spawn = staticmethod(process.system_spawn)
     clock = SystemClock()
 
-    def __init__(self, here: Path) -> None:
-        self._here = here
-
     @cached_property
     def turns(self) -> FileTurns:
         """作業フォルダごとの順番。git のリポジトリの中でだけ使う。"""
-        root = inputs.top(self.git, self._here)
+        root = inputs.top(self.git, files.cwd())
         shared = inputs.shared_folder(self.git, root)
         return FileTurns(shared / store.RECORDS / "turns" / digest(str(root)), self.clock)
 
 
-def main(argv: Sequence[str] | None = None, deps: Deps | None = None) -> int:
-    words = list(sys.argv[1:] if argv is None else argv)
+def main(argv: Sequence[str], deps: Deps | None = None) -> int:
     try:
         here = files.resolve(files.cwd())
-        args, rest = _read(words)
-        return args.act(args, rest, deps or SystemDeps(here), here)
+        args, rest = _read(argv)
+        return args.act(args, rest, deps or SystemDeps(), here)
     except _UsageError as error:
         return _refuse(f"引数の誤り: {error}")
     except (BadSettings, CannotRun) as error:
@@ -79,7 +76,7 @@ def _refuse(reason: str) -> int:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = _Parser(**_PROGRAM, **_STRICT)
+    parser = _Parser(**_PROGRAM)
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", **_STRICT)
     run.set_defaults(act=_run)
@@ -240,4 +237,4 @@ def _prune(args: argparse.Namespace, _: Sequence[str], deps: Deps, here: Path) -
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))
