@@ -85,6 +85,7 @@
   - _Boundary: attention, ScreenService_
   - _Interfaces: ScreenService.counts_
   - _Requirements: 1.2, 1.3, 1.4, 1.5_
+  - _Reviewed: 2e0c735_
 
 - [x] 4.2 一覧の並びを、モデルの `spec_list` と比べる
   - 作ったスペックを、更新の時刻を決めてフォルダに書き、`ScreenService.spec_rows` の名前の順を、モデルの順と比べる。一覧の更新の時刻は、QA も含むスペックの全部のファイルのうち、いちばん新しい時刻なので、1 つのスペックの中では、全部のファイルを、そのスペックに決めた同じ時刻にして書く。同じ時刻の物は名前の順にしてからモデルに渡す
@@ -94,6 +95,7 @@
   - _Boundary: attention, ScreenService_
   - _Interfaces: ScreenService.spec_rows_
   - _Requirements: 2.1, 2.3, 2.4, 2.5_
+  - _Reviewed: 2e0c735_
 
 - [ ] 5. kiro だけで済む分の確認と仕上げ
 - [ ] 5.1 件数を受け取る仕組みの無い本体で、今までどおり動くことを確かめる
