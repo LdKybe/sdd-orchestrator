@@ -1,0 +1,272 @@
+# Implementation Plan
+
+始める条件は、設計の「Migration Strategy」にある 4 つで、条件ごとに、いつまでに要るかが違う。1.1〜1.4 は済み、1.5 は今始めてよい。`keep-existing-behavior` は待たずに始め、その分は 1.6 と 3.5 で 1 回だけ写す(以下、2 回目の取り込み)。2.1〜3.4 は、1.6 を待たずに行う。
+
+タスクの初めの【web】と【sdd】は、そのタスクを行うプロジェクトを示す。それぞれ、そのプロジェクトの会話で行い、相手のリポジトリのファイルは直さない。
+
+- 【sdd】の会話は、始めるときにこのスペックのフォルダを sdd の `.kiro/specs/` に写す。終わったタスクにチェックを付け、確認の結果と push したコミットの SHA を、写しの中の `cutover.md` に書いて、sdd の main に push する。
+- 【web】の会話は、GitHub の sdd の main にある `cutover.md` と `tasks.md` を読み、SHA と確認の結果を原本の `cutover.md` に写して、原本のタスクにチェックを付ける。
+- 会話どうしの受け渡しは、`cutover.md` に書いて push する形で行い、利用者には中継を頼まない。例外は、sdd の会話を始めるときの依頼文だけで、書類を取るコミットの SHA を文の中に書く(`HANDOFF.md`)。
+- 5 か 7 で sdd の側の直しが要るときは、【web】の会話が、原本の `cutover.md` に内容を書いて web の main に push し、統括者に報告する。【sdd】の会話は、GitHub の web の main からそれを読む。
+
+本番への反映と利用者の確認は、ふつうはタスクに入れない。このスペックでは、要件 6.2 が「本番で確かめてから外す」順番を求めているので、5 と 7 に入れる。利用者に頼むことは、次のとおりである。
+
+| タスク | 頼むこと |
+|---|---|
+| 5.1、7.1 | プレビューを始める指示。プレビューの画面でのインストールと再起動 |
+| 5.2 | 本番の画面でのインストール、更新、再起動 |
+| 7.2 | 本番に反映する指示 |
+
+今の仕様への反映と、そのあとの仕上げは、最後の検証が `GO` になったあとに行う。手順は設計の「Migration Strategy」にある。
+
+- [ ] 1. 準備【web】: 組み込みの kiro がある間に、テスト用の共通コードと移行の道具を作る
+- [x] 1.1 新しい関数とスクリプトを、まず固定の値を返す形で作る
+  - プラグインのファイルのモジュールを登録する関数と、今の仕様を分けるスクリプトの入口を、固定の値を返す形で作る
+  - Lean の補助は、サーバーと画面の両方で、`OracleLib.lean` か `lake` が無いときだけ、決まった内容のエラーを返す
+  - 規則や処理は実装しない。道具も Lean もある今の環境では、今あるテストがすべて通る
+  - 関数とスクリプトを走らせると固定の値が出る。`lake` を `PATH` から外して Lean のテストを走らせると、決まった内容のエラーが出る
+  - _Boundary: テスト用の共通コードへの登録, Lean の道具の置き方, split_baseline_
+  - _Interfaces: tests.conftest.use_plugin_files, tests.lean_oracle.LeanOracle, buildModels, split_baseline.main_
+  - _Requirements: 1.2, 2.1, 5.1, 5.3_
+  - _Reviewed: c1efb33a_
+- [x] 1.2 外のプラグインが、自分のモジュールとフォルダを登録できるようにする
+  - 登録したモジュールが、テストごとにメモリ上の実装に替わり、終わると元に戻る。登録したフォルダは読めて、書けない
+  - web の共通コードから、kiro のモジュールの読み込みを消す。kiro のテストの設定が、新しい関数で自分を登録する
+  - kiro の Lean の差分テスト(今は 7 個)が、`lean/` の場所を自分で渡すようにする。あとから main に入る物は、1.6 で確かめる
+  - web と kiro のサーバーのテストがすべて通り、もとからあるテストが減っていない
+  - _Boundary: テスト用の共通コードへの登録, app/plugins/kiro/backend/tests_
+  - _Interfaces: tests.conftest.use_plugin_files_
+  - _Requirements: 1.2, 5.1_
+  - _Reviewed: c1efb33a_
+- [x] 1.3 Lean の補助が、道具と Lean を自分で用意するようにする
+  - `OracleLib.lean` が無ければ `kiro-lean init` を呼ぶ。`lake` が無ければ `kiro-lean run` を通してビルドする。どちらもビルドのロックの中で行う
+  - `kiro-lean` も無ければ、どこで走らせればよいかを示して失敗する。飛ばして合格にはしない
+  - サーバーの補助は、テスト用の設定が替える前の `CLAUDE_CONFIG_DIR` を `kiro-lean` に渡す。渡さないと、テストを走らせるたびに、消える一時フォルダに Lean をインストールし直す
+  - サーバーと画面の補助を同じ動きにし、テスト用の偽の `kiro-lean` を使ったテストで確かめる
+  - `OracleLib.lean` を消してから Lean のテストを走らせると、置き直されて通る
+  - _Boundary: Lean の道具の置き方_
+  - _Interfaces: tests.lean_oracle.LeanOracle, buildModels_
+  - _Requirements: 5.1, 5.3_
+  - _Reviewed: c1efb33a_
+- [x] 1.4 今の仕様を、移す物と残す物に分けて書けるようにする
+  - `finish` は、移す要件を、元の番号と本文のまま sdd の文書に書く。書き換えた要件は反映したあとの文にし、web から消えた要件は取り込みのときの写しから取る
+  - `remove` は、残す要件だけを web に残し、4 つの機能のフォルダを消す。`project-tests` に加える 2 つ(`spec-workflow` の R-34 と R-53)には、新しい番号を付ける
+  - 番号が見つからないときは、何も書かずに理由を返す
+  - 小さな見本のフォルダで走らせた結果が、`kiro-baseline check` に通る
+  - 今の仕様の写しでも走らせ、移した要件と残した要件を合わせると、過不足が無い。写しの結果が `kiro-baseline check` に通ることは、まだ確かめられていない。もう無いモデルの式の写しが今の仕様に前から残っていて、終了コード 1 になるためである。この確認は 1.5 で行う
+  - _Boundary: split_baseline_
+  - _Interfaces: split_baseline.main_
+  - _Requirements: 2.1_
+  - _Reviewed: c1efb33a_
+- [x] 1.5 移す前の数を記録する
+  - 1.1〜1.4 は main に入っている。web と kiro のテストと、1.4 のスクリプトのテストを走らせ直す
+  - 1.4 で残した確認をする。main にある「今の仕様」の写しを一時フォルダに作り、このスペックの反映、`finish`、`remove` の順に走らせる。sdd の側と web の側の両方で、`kiro-baseline check` が終了コード 0 になることを確かめる
+  - `cutover.md` を作り、テストなどの数を調べた main のコミットの SHA(以下、元の SHA)、kiro のサーバー・画面・Lean・スキルを試す道具のテストの数、kiro の規則のモデルの名前と数、今の仕様の要件の番号の一覧を書く
+  - `cutover.md` を入れたコミットを main に push し、その SHA を、`HANDOFF.md` にある sdd の会話への依頼文に書く。sdd は、書類をこのコミットから、kiro のプログラムを元の SHA から取る
+  - これより後は、設計の「web と sdd の置き場所の対応」にある移す範囲を、同じ所の「web で変えてよい物」を除いて、web で変えない。`keep-existing-behavior` の変更は、2 回目の取り込みで必ず sdd に写す。このことと、急ぎの直しは sdd で行うことを、`cutover.md` に書く
+  - `cutover.md` に、元の SHA とそれぞれの数がそろい、push されている
+  - _Boundary: cutover.md, split_baseline_
+  - _Requirements: 1.1, 1.2, 2.1, 6.1_
+- [ ] 1.6 2 回目の取り込みに使う SHA と数を記録する
+  - `keep-existing-behavior` が main に入り、今の仕様への反映とアーカイブも済んでから行う
+  - `git log <元の SHA>..<main のコミット>` で、移す範囲を変えたコミットを見る。設計の「web で変えてよい物」に当てはまらない変更があれば、記録する前に統括者に報告する。移す 5 つの機能の今の仕様(`.kiro/baseline/<機能>/`)を変えたスペックの名前は、`cutover.md` に書く
+  - `test_kiro_behavior_lean.py` が、`from kiro_places import LEAN_DIR` で `lean/` の場所を渡しているかを確かめ、結果を `cutover.md` に書く。直っていなければ 3.5 で直す
+  - その main のコミットの SHA(以下、2 回目の SHA)と、その時点の kiro のサーバー・画面・Lean・スキルを試す道具のテストの数、kiro の規則のモデルの名前と数、今の仕様の要件の番号の一覧を、`cutover.md` に書いて web の main に push する
+  - `cutover.md` に、2 回目の SHA とそれぞれの数がそろい、push されている
+  - _Boundary: cutover.md_
+  - _Requirements: 1.1, 6.1_
+
+- [ ] 2. 取り込み【sdd】: kiro を移し、開発の道具を作る
+- [x] 2.1 kiro と、kiro に関わる物を取り込む
+  - 書類は、依頼文にある SHA のコミットから取る。そのあと `.host/` を、`cutover.md` にある元の SHA に切り替える
+  - `web-import` ブランチを作り、設計の「web と sdd の置き場所の対応」の表にある物を、中身を変えずに写して、最初のコミットにする。`lakefile.toml` なども、そのまま写す
+  - 元の SHA をコミットの文に書く。push する前に、鍵や個人の情報が入っていないことを確かめる
+  - `main` をそのコミットから始める。`main` を先に push し、sdd の既定のブランチが `main` になっていることを確かめてから、`web-import` を push する
+  - `main` の次のコミットで、このスペックの書類の写し、`host.json`、git の管理から外すファイルの一覧(`.gitignore`)、プラグインの一覧のファイル、kiro のモデルだけの `lake` の設定、`README.md`、steering を加える。`README.md` には、元の SHA と、品質検査の起点にするコミット(取り込みのコミット)を書く
+  - `web-import` のコミットと元の SHA を、対応の表で両方向に比べ、ファイルの有無、中身、実行権限の差が 0 である
+  - _Boundary: plugins/kiro, lean, .claude-plugin/marketplace.json, .kiro/baseline, .kiro/steering, .kiro/trials, host.json, README.md_
+  - _Requirements: 1.1, 1.3, 2.1, 3.1_
+- [ ] 2.2 新しい関数とコマンドを、まず固定の値を返す形で作る
+  - `scripts/host`、`kiro-lean` の `install` と `run`、YAML のパッケージを用意する関数を、固定の値を返す形で作る。YAML を読み書きするファイルを、入口と中身の 2 つに分け、入口からその関数を呼ぶ
+  - インストール先のフォルダ(`<tools>`)の場所を返す関数を作り、`lean_install` と `yaml_packages` の両方から使えるようにする
+  - インストールの処理は実装しない。`ruamel` がある環境では、今までどおり YAML を読み書きできる
+  - `scripts/host test` と `kiro-lean run true` を走らせると、固定の値が出る
+  - _Boundary: scripts/host, lean_install, yaml_packages_
+  - _Interfaces: host.main, lean_tools.main, yaml_packages.ensure_
+  - _Requirements: 1.2, 7.1_
+- [ ] 2.3 決めたコミットの web を用意する道具を作る
+  - 指定したコミットを取得し、sdd の kiro へのリンクを張り、依存パッケージをインストールする。もう一度走らせても同じ結果になる
+  - 取得に失敗したとき、用意ができていないとき、コミットが違うときは、理由と直し方を示して終了コード 2 を返す
+  - 手元の小さなリポジトリから取得してリンクを張る 1 件を、実際の git で確かめ、`boundary` のマークを付ける
+  - `scripts/host setup` のあと、`.host/app/plugins/kiro` が sdd の kiro を指している
+  - _Boundary: scripts/host_
+  - _Interfaces: host.main_
+  - _Requirements: 1.2_
+- [ ] 2.4 サーバーのテストを走らせられるようにする
+  - 選んだ部分のテストを走らせ、1 つでも失敗すれば 1 を返す。kiro のコマンドを `PATH` の先頭に加える
+  - sdd のプラグインのテストの設定が、`.host/` の共通コードを読み込む。Lean のテストは、sdd の `lean/` に道具を置いてから、そこのモデルを使う
+  - 置き場所に頼るテストを、sdd の場所か見本のファイルを使うように直す。設計の「消すテスト」にある 2 つのファイルと、写しをそろえるスクリプトを消す
+  - `scripts/host test backend` が通り、テストの数が、タスク 1.5 で記録した数から消した数を引いた数と同じである
+  - _Boundary: scripts/host, plugins/conftest.py, plugins/kiro/backend/tests, plugins/kiro/scripts_
+  - _Interfaces: host.main_
+  - _Requirements: 1.1, 1.2, 1.3, 3.1_
+- [ ] 2.5 画面のテストを走らせられるようにする
+  - 画面のテストの設定を作り、シンボリックリンクをリンク先のパスに置き換えずに扱う指定(`preserveSymlinks`)を入れる。web の Lean のモデルのビルドは外す
+  - ブラウザのテスト 4 本が、本体の補助のコードを `.host/` から読み込める。`.host/` の開発用のサーバーを動かし、1 本を走らせて確かめる
+  - `scripts/host test frontend` が通り、テストの数が、タスク 1.5 で記録した数と同じである
+  - _Boundary: scripts/host, scripts/vitest.config.ts, plugins/kiro/frontend/e2e_
+  - _Interfaces: host.main_
+  - _Requirements: 1.1, 1.2, 4.1_
+- [ ] 2.6 Lean の検査と、スキルを試す道具のテストを走らせられるようにする
+  - Lean の部分は、道具を毎回置き直してから、モデルの検査と道具のテストを走らせる。道具のテストは、原本を対象にする
+  - スキルを試す道具の中の kiro の場所を直し、記録するコミットを sdd の物にする
+  - `scripts/host test lean trials` が通る。`skill-size` が数えた kiro のスキルの数が、0 個ではなく、実際の数と一致する
+  - _Boundary: scripts/host, lean, .kiro/trials_
+  - _Interfaces: host.main_
+  - _Requirements: 1.1, 1.2_
+- [ ] 2.7 lint と型の検査を走らせられるようにする
+  - 元の SHA には、行の長さの誤りが 2 件ある(`backend/kiro_spec/attention.py` の 1 行目、`backend/tests/test_kiro_conversation.py` の 235 行目)。`keep-existing-behavior` が直すので、sdd では直さず、検査からも外さず、既知の誤りとして写しの `cutover.md` に記録する
+  - ruff、oxlint、画面の文の検査、画面の型の検査を、kiro の実際の場所に対して走らせる。kiro だけの決まりを sdd の設定に入れる
+  - 対象のファイルが 0 個なら失敗にする
+  - わざと誤りを入れたファイルを、4 つの検査がそれぞれ見つける。誤りを元に戻し、部分を指定せずに `scripts/host test` を走らせると、`lint` は既知の 2 件だけを挙げ、ほかの部分はすべて通る
+  - _Boundary: scripts/host, scripts/oxlintrc.json_
+  - _Interfaces: host.main_
+  - _Requirements: 1.2_
+- [ ] 2.8 品質検査と、sdd での開発の設定を入れる
+  - 品質検査と言葉の一覧の設定を作る。対象と基準は、今の web の kiro の分と同じにする
+  - `CLAUDE.md` に、開発の決まり、テストの走らせ方、品質検査の起点を書く
+  - `kiro-quality check --phase final` を取り込みのコミットを起点に走らせると、設定が読まれ、カバレッジ、ミューテーションテスト、関数の大きさの 3 つが実際に計測される。インストールの処理をまだ作っていないので、ここでは不合格になってもよい
+  - _Boundary: .kiro/settings, CLAUDE.md, plugins/kiro/backend/setup.cfg_
+  - _Requirements: 1.2_
+
+- [ ] 3. 無ければインストールする動き【sdd】
+- [ ] 3.1 (P) YAML のパッケージを、無ければインストールする
+  - YAML を初めて読み書きするときに確かめる。サーバーのコードを読み込むときには行わない
+  - 読み込めれば何もしない。無ければ、版とハッシュを書いた一覧のとおりに、決めた場所へインストールしてから読み込む。C で書かれた読み取り用の拡張モジュールも読み込めることを確かめる
+  - 失敗したら、インストールの途中でできたファイルを残さず、インストールできなかったパッケージの名前と、その理由を示し、次に使うときにやり直す。同時に呼ばれても壊れない
+  - インストールできないとき、サーバーの API は 503 と理由を返し、コマンドとフックは「検査できませんでした」と返す
+  - `ruamel` の無い空の環境で実際にインストールする 1 件に、`boundary` のマークを付ける
+  - その環境で `qa-check` を走らせると、パッケージがインストールされ、検査の結果が返る
+  - _Boundary: yaml_packages, plugins/kiro/backend/routes.py_
+  - _Interfaces: yaml_packages.ensure_
+  - _Requirements: 7.1_
+- [ ] 3.2 (P) Lean を、無ければインストールする
+  - 使える Lean を、決めた順番で探し、無ければプロジェクトが指定する版をインストールする。`install` はそこで終わり、`run` は、使える場所を `PATH` に加えてコマンドを走らせ、その終了コードを返す
+  - 取得した elan のハッシュと、インストールした Lean の版を確かめる。違うとき、取得できないとき、対応していない環境のときは、インストールの途中でできたファイルを消して理由を示す
+  - ロックを取り、同時に 2 つ呼んでも取得が 1 回だけになる
+  - `ELAN_HOME` を消し、ホームと保存先を空の一時フォルダにして実際に 1 回走らせると、`lean --version` が指定の版になり、2 回目は取得しない。結果を実装の記録に書く
+  - _Boundary: lean_install_
+  - _Interfaces: lean_tools.main_
+  - _Requirements: 7.1_
+- [ ] 3.3 bubblewrap を、無ければインストールする
+  - `bwrap` が無ければ、決めた版の Debian のパッケージを取得し、ハッシュを確かめてから、中の `bwrap` だけを取り出す。`install` と `run` のどちらでも行う
+  - インストールできないときは、警告を出して続ける。`lean/check` は「検査できなかった」になり、合格にはならない
+  - `bwrap` を `PATH` から外して実際に 1 回走らせると、取り出した `bwrap` で隔離した環境を作れる
+  - _Boundary: lean_install_
+  - _Interfaces: lean_tools.main_
+  - _Requirements: 7.1_
+- [ ] 3.4 無ければインストールする動きに合わせて、検査と決まりを直す
+  - モデルの検査のコマンドが、自分を `kiro-lean run` の中で走らせ直す。`kiro-lean` が無い環境では、今と同じ動きになる
+  - 設計のスキル、Lean の決まり、道具の説明にある `lake` の呼び方を直し、初めはインストールに時間がかかることと、Lean の古い版の消し方を書く
+  - `lean`・`lake`・`bwrap` を `PATH` から外し、`ELAN_HOME` も消した状態で `lean/check` を走らせると、終了コード 0 になる
+  - 最初の取り込みのコミットを起点にした `kiro-quality check --phase final` が、終了コード 0 になる
+  - _Boundary: plugins/kiro/lean-tools, plugins/kiro/rules/lean-model.md, plugins/kiro/skills/spec-design_
+  - _Interfaces: lean_tools.main_
+  - _Requirements: 1.2, 7.1_
+- [ ] 3.5 2 回目の取り込みをする
+  - GitHub の web の main にある `cutover.md` から、2 回目の SHA と数(1.6)を読む。まだ無ければ、3.4 までの結果を push し、待っていることを写しの `cutover.md` に書いて push し、止まる
+  - `git log <元の SHA>..<2 回目の SHA>` で、移す範囲を変えたコミットを見る。設計の「web で変えてよい物」に当てはまらない変更があれば、写す前に報告する
+  - `web-import` で、移す範囲を 2 回目の SHA の中身に丸ごと置き換え、web で消えたファイルも消して、1 つのコミットにする。push する前に、鍵や個人の情報が入っていないことを確かめる。`web-import` と 2 回目の SHA を対応の表で両方向に比べ、ファイルの有無、中身、実行権限の差が 0 であることを確かめる
+  - `web-import` を `main` に、squash せずにマージコミットで取り込む。衝突は、両方の意図を読んで直す。重なりそうな物は、`skills/spec-design/SKILL.md`・`lean-tools/README.md`・`lean/README.md`・`lakefile.toml` である。`lakefile.toml` の `defaultTargets` が衝突したら、kiro のモデルだけを残す
+  - `host.json` のコミットを 2 回目の SHA に変え、`scripts/host setup` を走らせ直す。1.6 の記録で `test_kiro_behavior_lean.py` が直っていなければ、`main` で直す
+  - `keep-existing-behavior` が移す範囲の外で変えた `.kiro/settings/behavior.yaml`・`.kiro/settings/wording.yaml`・`CLAUDE.md`・`.kiro/steering/structure.md` を読み、sdd に要る分を手で合わせる
+  - README と `CLAUDE.md` に書いた品質検査の起点を、`web-import` の新しいコミットに変える。その起点で `kiro-quality check --phase final` を走らせると、終了コード 0 になる
+  - `scripts/host test` が、`lint` の誤り 0 件を含めて全部通る。テストの数が、2 回目の SHA で数えた数に、sdd で加えた数を足し、消した数を引いた数と同じである。モデルは `BehaviorKeep` を含む 8 個で、`kiro-behavior` コマンドとそのフックがある
+  - _Boundary: plugins/kiro, lean, .kiro/trials, .kiro/baseline, .kiro/settings, .kiro/steering, host.json, README.md, CLAUDE.md, cutover.md_
+  - _Requirements: 1.1, 1.2, 2.1_
+
+- [ ] 4. インストールする版を作る【sdd】
+- [ ] 4.1 最初の版を作り、Claude Code で確かめる
+  - 3.5 が済んでから始める。kiro の版を、`keep-existing-behavior` が上げた 1.17.0 から 1 つ上げる。kiro の決まり・ひな形・コマンドの説明に残る web の場所を、sdd の場所に直す
+  - Claude Code に sdd からインストールし、スキル・エージェント・フックが使えることを確かめて、結果を `cutover.md` に書く
+  - `scripts/host test` が全部通り、kiro のフォルダに web の古い場所を指す文が残っていない。push したコミットの SHA が `cutover.md` にある
+  - _Boundary: plugins/kiro, cutover.md_
+  - _Requirements: 1.1, 1.3, 3.1, 3.2, 3.3_
+- [ ] 4.2 更新を確かめるための、次の版を作る
+  - 版の番号だけをもう 1 つ上げ、別のコミットにする。4.1 の版からこの版に更新しておくと、組み込みの kiro を外したあとも「前の版に戻す」を使える。どちらの版も、無ければインストールする動きを持つ
+  - 5 か 7.1 で問題が見つかって直したときは、その直しを入れた版を更新先にする。7.1 で直したときは、7.2 の前に、本番の kiro もその版に更新する
+  - 2 つの版のコミットの SHA が `cutover.md` にそろい、push されている
+  - _Boundary: plugins/kiro, cutover.md_
+  - _Requirements: 3.2, 6.1_
+
+- [ ] 5. 切り替えの確認【web】: 組み込みの kiro があるうちに、インストールした kiro を使う
+- [ ] 5.1 プレビューでインストールした kiro を確かめる
+  - 始める前に、プレビューの `GET /api/github/status` が `connected: true` を返し、`GET /api/github/repos` に `LdKybe/sdd-orchestrator` があることを確かめる。プレビューの PAT は、本番の PAT を 1 回だけ写した物なので、本番で登録し直したあとは古くなる。無効なら、インストールに進まずに統括者に報告する。PAT の値は出力しない
+  - 利用者の指示を受けてプレビューを始める。4.1 の版をインストールして再起動し、4.2 の版に更新して、もう一度再起動する
+  - 設計の「プレビューと本番で確認する物」を、スキル・エージェント・フック・画面・回答・承認のそれぞれについて確かめる。問題があれば sdd で直し、更新して確かめ直す
+  - 結果が、プレビューの分として `cutover.md` に全部そろっている
+  - _Boundary: cutover.md_
+  - _Requirements: 3.2, 4.1, 6.1_
+- [ ] 5.2 本番でインストールした kiro を確かめる
+  - 利用者に、4.1 の版のインストール、4.2 の版への更新、再起動を頼む。設定の画面に、戻せる前の版が出る
+  - 5.1 と同じ物を確かめる。切り替えの前から進めているスペックの会話の表示が残っていることも見る
+  - 動かなければアンインストールして組み込みの kiro に戻し、sdd で直してからやり直す。本番の結果が全部そろうまで、6 に進まない
+  - 結果が、本番の分として `cutover.md` に全部そろい、コミットされている
+  - _Boundary: cutover.md_
+  - _Requirements: 3.2, 4.1, 6.1, 6.2_
+
+- [ ] 6. 削除【web】: kiro と、kiro だけが使う物を消す
+- [ ] 6.1 本体のテストと設定から、kiro への依存をなくす
+  - 始める前に、`cutover.md` に本番の結果がそろっていることを確かめる。6 のコミットは、7.1 の確認が済むまで main に入れない
+  - kiro を使っていた本体のテストを、見本のプラグインを使うように直す。`kiro_spec.files` を確かめている 3 ファイルからは kiro の分を除き、一時的な補助ファイル `app/backend/tests/kiro_files.py` を消す
+  - lint の設定から kiro だけの決まりを、品質検査の設定から kiro の対象を消す。対象を消したことは、最後の検証の報告に手で書く
+  - kiro のフォルダを一時的に外した状態でも、本体のサーバーと画面のテスト(Lean を除く)が通る
+  - _Boundary: app/backend/tests, .kiro/settings/quality.yaml, app/frontend/.oxlintrc.json_
+  - _Requirements: 5.1, 6.2_
+- [ ] 6.2 kiro のプログラムを消す
+  - kiro のフォルダ、プラグインの一覧、スキルを試す道具を消す
+  - 本体のサーバーと画面のテスト(Lean を除く)、型の検査、lint が通る。カバレッジが 90% を下回ったら、基準を下げずにテストを足す
+  - _Boundary: app/plugins/kiro, .claude-plugin/marketplace.json, .kiro/trials, app/backend/tests_
+  - _Requirements: 5.1, 6.2_
+- [ ] 6.3 kiro のモデルと、Lean の道具を消す
+  - kiro のモデル全部(1.6 で記録した物)、道具の 3 つのファイル、道具のテストを消し、`kiro-lean init` が置く道具を、git の管理の対象外にする。`lake` の設定と `lean/README.md` を、残るモデルと新しい使い方に合わせる
+  - 同じコミットで、4 つの機能の今の設計の文書から、kiro のモデルの式の写しを外す
+  - インストールした kiro のコマンドで、残るモデルの `lean/check` と、サーバーと画面の Lean のテストが通る。5 つの機能の `kiro-baseline check` が終了コード 0 になる
+  - _Boundary: lean, .kiro/baseline_
+  - _Requirements: 5.1, 5.3_
+- [ ] 6.4 イメージから、kiro だけが使う物を消す
+  - イメージのビルドから、Lean、bubblewrap、`ruamel` の確認を消し、サーバーの依存からも `ruamel` を消す。空のフォルダ `/run/user` と、隔離した環境を作る権限の設定は残す
+  - 反映のときの動作確認から Lean の確認を消し、`node` ユーザーが隔離した環境を作れることの確認に替える
+  - ブランチを push し、`scripts/deploy build` でイメージのビルドが通る。できたイメージの中身は、7.1 のプレビューで確かめる
+  - _Boundary: Dockerfile, healthcheck.sh, .dockerignore, app/backend/pyproject.toml, app/backend/uv.lock, infra/seccomp/README.md, compose.yaml_
+  - _Requirements: 5.2_
+- [ ] 6.5 説明の文書と残った参照を直し、全体を確かめる
+  - `README.md`・`app/README.md`・`app/plugins/README.md`・`CLAUDE.md`・steering を、インストールした kiro を使う説明に直す。設定、コメント、外部から写したスキルの出どころの説明(`UPSTREAM.md`)、ほかの機能の今の設計の文書に書かれた kiro の場所も直す
+  - `git ls-files` に、消すと決めた物が無い。設計で除くと決めた物を除いて、`app/plugins/kiro` や `kiro_spec` を指す文が残っていない。過去のスペックのフォルダの数が、消す前と同じである
+  - インストールした kiro のコマンドで `kiro-quality check --phase final` を走らせると、終了コード 0 になる
+  - _Boundary: README.md, app/README.md, app/plugins/README.md, CLAUDE.md, .kiro/steering, app/backend/app/files.py, .kiro/settings/wording.yaml, .claude/skills/grilling, .kiro/baseline_
+  - _Requirements: 2.2, 5.1, 5.3_
+
+- [ ] 7. kiro を消した web の確認【web】
+- [ ] 7.1 プレビューで、組み込みの物が無い状態を確かめる
+  - 利用者の指示を受けて、6 のコミットのプレビューを始める。はじめに、設計で「無い」とした物が、イメージの中に 1 つも無いことを確かめる
+  - kiro をインストールしてから、5.1 と同じ物を確かめる
+  - 質問への回答が記録に書かれる。web の `lean/check` が、Lean と bubblewrap をインストールしてから終了コード 0 で終わり、2 回目と再起動のあとは取得しない
+  - 結果が `cutover.md` にそろっている
+  - _Boundary: cutover.md_
+  - _Requirements: 4.1, 5.2, 5.3, 6.1, 7.1_
+- [ ] 7.2 main に入れて本番に反映し、確かめる
+  - 6 のコミットを main に入れ、利用者の指示を受けて本番に反映する。承認と回答の画面と、スペックの一覧がすぐ使えることを確かめる
+  - kiro が動かなければ、設計の「戻し方」のとおり、前の版に戻すか、`scripts/deploy rollback` で戻す
+  - web のプロジェクトの会話で、インストールした kiro のスキルと `lean/check` が動き、結果が `cutover.md` にそろっている
+  - _Boundary: cutover.md_
+  - _Requirements: 4.1, 5.2, 5.3, 6.1, 7.1_
+
+## Implementation Notes
+
+- 1.2: kiro のテストが使うリポジトリの場所(`PLUGIN`・`REPO`・`LEAN_DIR`)は、`conftest.py` ではなく、隣の `kiro_places.py` に書いた。pytest は複数の `conftest.py` を同じ名前 `conftest` で読み込むので、テストから `conftest` という名前で import すると、走らせ方によっては、別のフォルダの `conftest.py` が読み込まれる。`keep-existing-behavior` で加わる Lean の差分テストも `from kiro_places import LEAN_DIR` を使う。`REPO` は `lean/lakefile.toml` のあるフォルダを上へ探して決めるので、sdd でも直さずに使える見込みである。
+- 1.2: `.claude-plugin/` を読めるようにする指定は、web の `_READ_ONLY_MOUNTS` から kiro の `conftest.py` の登録に移した。この指定を使うのが、kiro のテストだけだからである。
+- 1.2: `kiro_spec.files` を確かめている web のテスト 3 ファイルは、`app/backend/tests/kiro_files.py` から kiro を読む。6.1 で、この 3 ファイルの kiro の分と一緒に消す。
+- 1.3: `kiro-lean init` は、`lean/OracleLib.lean` のほかに `lean/.gitignore` も置く。web の git の管理から道具を外す 6.3 までは、置き直すと `lean/.gitignore` が管理外のファイルとして残るので、消してからコミットする。
+- 1.4: 走らせ方は `PYTHONPATH=<kiro の backend/> uv run --no-project python -m unittest discover -s .kiro/specs/kiro-plugin-repo-split/move`。設計に無い確認を 1 つ加えた。`finish` と `remove` は、このスペックが web の今の仕様に反映される前に走らせると、何も書かずに終了コード 1 を返す。
+- 1.4: 一時フォルダに作った今の仕様の写しで、反映、`finish`、`remove` の順に走らせた。要件に過不足は無いが、`kiro-baseline check` は、前からある誤り(もう無いモデルの式の写し)のために終了コード 1 になった。sdd の側は `spec-viewer`(`SpecOwnership`)、web の側は `agent-role-tools`(`RoleTools`)・`agent-worktrees`(`AgentWorktrees`)・`work-records`(`SpecOwnership`)で、どれも分ける前から同じ誤りが出る。写しの `spec-viewer` から、もう無いモデルの式の写しを外すと、sdd の 5 つの機能の `kiro-baseline check` は、すべて終了コード 0 になった。1.5 で、直ったあとの今の仕様の写しでもう一度確かめる。

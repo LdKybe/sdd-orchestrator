@@ -1,0 +1,89 @@
+{
+  "files": {
+    "brief.md": {
+      "by": "reviewer",
+      "findings": 1,
+      "reviewed": "sha256:e9d8ef4a571906714ff38514fedb1c39f77e6b3927d420e5407bb95012e76bd5",
+      "round": 0,
+      "settled": "sha256:ac169620138a6ab404bbe8ee50f8c2932d47fee5b165a29901006a8e8a584212"
+    },
+    "design.md": {
+      "by": "self",
+      "findings": 0,
+      "reviewed": "sha256:903128be6903fbebcdb08629aa8463dffefc54c40641005d52a0524d4a6297b5",
+      "round": 0,
+      "settled": "sha256:903128be6903fbebcdb08629aa8463dffefc54c40641005d52a0524d4a6297b5"
+    },
+    "qa/Q-01.yaml": {
+      "by": "reviewer",
+      "findings": 2,
+      "reviewed": "sha256:51c78c9f9db0a70cccb2dc732ab3017fabdb2611d3ffb45cfac03941a3a6db91",
+      "round": 0,
+      "settled": "sha256:702a758ae03141746b032c3c0190b9aa99a062a7d02565727605a3c1a544fbc1"
+    },
+    "qa/Q-02.yaml": {
+      "by": "reviewer",
+      "findings": 1,
+      "reviewed": "sha256:0e79acc5473d90d48bc8952c2dc0cfbd0707e8857b2a0c6407aadbf198208b80",
+      "round": 0,
+      "settled": "sha256:b094174a9d627f0fea82f2f475b3709017312b6b0717e9fa8cae06a3658ccc9b"
+    },
+    "qa/Q-03.yaml": {
+      "by": "reviewer",
+      "findings": 2,
+      "reviewed": "sha256:f060d948653f6708a527535c1ccd5d4e8697e71d06b3d18fc941932e322b2037",
+      "round": 0,
+      "settled": "sha256:22ee2f88587900579973b4f0deac6869a8da1454063ad01486203bd7c7a55c90"
+    },
+    "qa/Q-04.yaml": {
+      "by": "reviewer",
+      "findings": 2,
+      "reviewed": "sha256:92bb4e616071af321813eda479c9804faa7f1af3e2270e85a2e37f4622b5e8d0",
+      "round": 0,
+      "settled": "sha256:c1c3dbd69a5273a11e0813c75d3708abff65493ed0bf4c1baf498cf626c590b3"
+    },
+    "qa/Q-05.yaml": {
+      "by": "reviewer",
+      "findings": 1,
+      "reviewed": "sha256:2e6898b6f80fa958c5f744b9586f89d5f2ae59b7613443c5354e990ea761d180",
+      "round": 0,
+      "settled": "sha256:99afbbafb18b237009562ef0b2ad68c1e965791164bd4ed3c95e34a7412b38a8"
+    },
+    "qa/Q-06.yaml": {
+      "by": "reviewer",
+      "findings": 0,
+      "reviewed": "sha256:0595fe8c124cfcd7ac90e39a241d0555b09d7bd8ad3cd17f46eb1cd620df5f0b",
+      "round": 0,
+      "settled": "sha256:0595fe8c124cfcd7ac90e39a241d0555b09d7bd8ad3cd17f46eb1cd620df5f0b"
+    },
+    "qa/Q-07.yaml": {
+      "by": "reviewer",
+      "findings": 0,
+      "reviewed": "sha256:d957b0c7d0f0c3659e6c36e19aa206d4e82f5576f3e3741bd1fc54e77d9e8578",
+      "round": 0,
+      "settled": "sha256:d957b0c7d0f0c3659e6c36e19aa206d4e82f5576f3e3741bd1fc54e77d9e8578"
+    },
+    "requirements.md": {
+      "by": "reviewer",
+      "findings": 1,
+      "reviewed": "sha256:b1ff2db2cdbfab786a5c00b8f51171c5c12049d3e03ae11c4b9e535c260037f1",
+      "round": 0,
+      "settled": "sha256:1624c5c1e139556fe3cb0d441c0d6c4500d31b00c7b6e1deac228b647e94dd0a"
+    },
+    "research.md": {
+      "by": "reviewer",
+      "findings": 3,
+      "reviewed": "sha256:10afcc55276a302919af88395b0528baf19ee14015bbb5e49e9f8036abd0e092",
+      "round": 0,
+      "settled": "sha256:af74083ae0eb88be07c7c5c69fc088231f6b5c27fd9fd6553e2d612a93d3e339"
+    },
+    "tasks.md": {
+      "by": "self",
+      "findings": 0,
+      "reviewed": "sha256:0da637922a91ac225002faebdff5c32ecf76e737a815e19641cfd508d54e77d1",
+      "round": 0,
+      "settled": "sha256:0da637922a91ac225002faebdff5c32ecf76e737a815e19641cfd508d54e77d1"
+    }
+  },
+  "version": 1
+}

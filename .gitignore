@@ -1,0 +1,25 @@
+# scripts/host setup が取得する web(agent-web-developer)と、その依存へのリンク
+/.host/
+node_modules
+
+# kiro-lean init が置く Lean の道具(原本は plugins/kiro/lean-tools/)と、ビルドの生成物
+/lean/check
+/lean/formulas
+/lean/OracleLib.lean
+/lean/.gitignore
+/lean/.lake/
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+
+# 品質検査(kiro-quality)の道具が作る物。走らせるフォルダの直下だけを外す
+# (テストの見本 tests/golden/quality/ の同じ名前の物は、管理に入れる)
+.coverage
+.coverage.*
+/plugins/kiro/backend/coverage.json
+/plugins/kiro/backend/mutants/
+/plugins/kiro/backend-mutants/

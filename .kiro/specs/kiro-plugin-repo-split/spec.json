@@ -1,0 +1,30 @@
+{
+  "feature_name": "kiro-plugin-repo-split",
+  "created_at": "2026-12-23T04:47:36Z",
+  "updated_at": "2026-12-23T07:10:19Z",
+  "language": "ja",
+  "phase": "tasks-generated",
+  "requirement_sources": true,
+  "baseline": true,
+  "baseline_start": "44f633864a0f64ca855f951b4e8730650095f901",
+  "wording_review": true,
+  "change_size": "large",
+  "change_size_reason": "Web チャットに kiro を組み込む方法が変わり、本番に反映する仕組みに関わる。kiro が使う Web チャットの部品とモジュールについて、2 つのリポジトリの間で使い方の取り決めが必要になる。",
+  "lean_target": false,
+  "lean_target_reason": "置き場所を移すだけで、式で書ける規則を加えたり変えたりしない。kiro の今のモデルは、中身を変えずに移す。",
+  "approvals": {
+    "requirements": {
+      "generated": true,
+      "approved": true
+    },
+    "design": {
+      "generated": true,
+      "approved": true
+    },
+    "tasks": {
+      "generated": true,
+      "approved": true
+    }
+  },
+  "ready_for_implementation": false
+}

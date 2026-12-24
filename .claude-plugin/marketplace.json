@@ -1,0 +1,12 @@
+{
+  "name": "sdd-orchestrator",
+  "description": "スペック駆動の開発の進め方 kiro のプラグイン",
+  "owner": { "name": "sdd-orchestrator" },
+  "plugins": [
+    {
+      "name": "kiro",
+      "source": "./plugins/kiro",
+      "description": "スペック駆動の開発の進め方(統括のスキルと、役ごとのエージェント)"
+    }
+  ]
+}
