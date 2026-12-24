@@ -3,7 +3,7 @@
   "created_at": "2026-12-24T16:36:22Z",
   "updated_at": "2026-12-24T16:48:22Z",
   "language": "ja",
-  "phase": "design-generated",
+  "phase": "tasks-generated",
   "requirement_sources": true,
   "baseline": true,
   "baseline_start": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
@@ -23,7 +23,7 @@
       "approved": false
     },
     "tasks": {
-      "generated": false,
+      "generated": true,
       "approved": false
     }
   },
