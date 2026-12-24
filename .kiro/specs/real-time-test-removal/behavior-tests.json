@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "source": "920b2ad3b1ce67265a4c0ba821c2adb1b91f14f815da8525d461f60566fccbb1",
+  "results": [
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/backend/tests/test_kiro_boundary_behavior.py::test_command_gets_only_what_it_is_given",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/backend/tests/test_kiro_boundary_behavior.py::test_command_that_starts_the_tests",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::「確定」の質問で「その他」に書くと、選択なしと文章の組を 1 回送り、「回答済(変更)」になる",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::作業中も送信ボタンを押せ、回答を送る",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::保存していない入力は、送る前に (keepalive なしで) 保存し、取り直した状況で文面に含める",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::保存中に書き足して送信を押し、その保存が返る前に QA ファイルが変わっても、書き足した分は前のファイルへ保存する",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::保存中に送信を押し、その保存が失敗したら送らずに質問を示す",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::保存中に送信を押すと、その保存が終わるまで待ってから 1 回だけ送る",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::入力が消える不具合の再現 (${wide ? '広い幅' : 'スマホ相当'}・${timing}): 未回答に戻った直後に「その他」へ書いて送っても、入力が残り保存されて送られる",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::入力が消える不具合の再現 (取り直しが返る前に書く): 戻される前の画面に書いた入力は、食い違いとして残り、黙って送らない",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::書きかけのまま取り下げになった質問は、送る前に保存しようとせず、ほかの回答を送る",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::送っている間に QA ファイルが変わっても、新しいファイルには「送信中」を出さない",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::送っている間は送信ボタンを押せず「送信中」を出し、終わると戻す",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::送る前の保存が食い違ったら送らず、その質問を示して両方を並べる",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::送る前の保存に失敗したら送らず、保存できなかった質問を示し、入力を残す",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::送る前の読み直しに失敗したら送らず、「QA の記録」の呼び名で知らせる",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::送れなかったら「送れませんでした」を出す",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::送信で、保存し直さずに取り直してから、回答と変更の番号を含む文面で送信の関数を 1 回呼ぶ",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::選んだだけ (自由入力は空) でも書きかけの回答として送信を押せ、送る前に保存して文面に含める",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/components/qa-answers.test.tsx::閉じた質問に保存できていない入力がある状態で「回答を送信」を押すと、その質問を先に保存してから送る",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/pages/qa.test.tsx::$where へ移ると、書きかけは元の記録に保存し、移った先の回答欄には持ち込まない",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/pages/qa.test.tsx::エージェントの作業中も、回答を保存して送信でき、担当の会話に送られる",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/pages/qa.test.tsx::回答を保存できなければ (%i、%j)、書いた回答を残して理由を出す",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/pages/qa.test.tsx::開いたあとに作業の場所が変わっていたら ($from → $to )、回答は保存されず、作業中のスペックへのリンクを出す",
+      "result": "passed"
+    },
+    {
+      "origin": "b3801b634c890cbdf225a7bc38d586af4bc8f0c8",
+      "test": "plugins/kiro/frontend/pages/spec-actions.test.tsx::開いたあとに作業の場所が変わっていたら、QA の回答も断られたあとに、作業中のスペックへのリンクを出す",
+      "result": "passed"
+    }
+  ],
+  "same_text_failed": [],
+  "excluded": []
+}
