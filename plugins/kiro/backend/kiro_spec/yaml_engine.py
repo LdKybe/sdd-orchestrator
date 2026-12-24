@@ -348,8 +348,7 @@ def _check_loaded(path: str, value: object, text: str) -> None:
         f"{where}に、正しく読み戻せない文字(U+{ord(bad.group()):04X})があります。"
         "その文字を削除するか、改行にしてください。"
     )
-    at = text.find(bad.group()) if bad.group() in text else None
-    raise _located(reason, *_line_column(text, at))
+    raise _located(reason, *_line_column(text, text.find(bad.group())))
 
 
 def _describe_key(key: object) -> str:
