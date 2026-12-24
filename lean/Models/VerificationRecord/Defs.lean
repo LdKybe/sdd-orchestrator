@@ -14,22 +14,21 @@ structure File where
   content : String
 deriving DecidableEq, Repr
 
-/-- 検査 1 つの設定。`scope` は入力の範囲に入るパス(`none` は、範囲が書かれていない)、
-    `verdicts` は合否の判定まで進んだことを示す終了コード、`always` はいつも走らせる指定。 -/
+/-- 検査 1 つ。`command` はコマンドと、フォルダや環境変数など、起動の仕方の全部。`scope` はパスを入力に数えるか、
+    `always` はいつも走らせる指定。 -/
 structure Check where
   command : String
-  scope : Option (List String)
-  verdicts : List Nat
+  scope : String → Bool
   always : Bool
-deriving Repr
 
-/-- 起動したときの作業フォルダの様子。`commits` は検査が読むコミットごとのファイル、`tools` は道具と環境の版、
-    `made` は検査が作る物の今の中身。 -/
+/-- 作業フォルダの様子。`commits` は検査が読むコミットごとのファイル、`tools` は道具と環境の版、`made` は検査が作る物の中身、
+    `known` はそれらを全部読み取れたか。 -/
 structure View where
   files : List File
   commits : List (List File)
   tools : String
   made : String
+  known : Bool
 deriving Repr
 
 /-- 記録を探し出す鍵。全部が同じときだけ、同じ検査とみなす。 -/
@@ -40,12 +39,13 @@ structure Key where
   tools : String
 deriving DecidableEq, Repr
 
-/-- 検査を 1 回走らせた記録。`code` は終了コード、`made` は走り終わったときに検査が作っていた物の中身、
-    `id` は記録の番号。 -/
+/-- 検査を 1 回走らせた記録。`id` は記録の番号、`code` は終了コード、`judged` は合否の判定まで進んだか、
+    `made` は走り終わったときに検査が作っていた物の中身。 -/
 structure Record where
   id : Nat
   key : Key
   code : Nat
+  judged : Bool
   made : String
 deriving DecidableEq, Repr
 
@@ -56,11 +56,10 @@ inductive Action where
   | run
 deriving DecidableEq, Repr
 
-/-- 検査の実行に起きること。`finished` は終わりまで走った(始まりと終わりの様子、終了コード)、`killed` は途中で止まった。 -/
+/-- 検査の実行に起きること。`finished` は終わりまで走った(始まりと終わりの様子、終了コード、判定まで進んだか)、`killed` は途中で止まった。 -/
 inductive Event where
-  | finished (id : Nat) (check : Check) (before after : View) (code : Nat)
+  | finished (id : Nat) (check : Check) (before after : View) (code : Nat) (judged : Bool)
   | killed (check : Check) (before : View)
-deriving Repr
 
 /-- 設定に書いた、名前付きの入力の範囲。`takes` は含める物、`drops` は除く物の書き方の並び。 -/
 structure Range where
@@ -78,39 +77,53 @@ inductive Narrowing where
   | moreExclude (name : String)
 deriving DecidableEq, Repr
 
-/-- 検査の入力に数えるファイル。範囲が書かれていなければ全部。 -/
-def inputsOf (scope : Option (List String)) (files : List File) : List File :=
-  match scope with
-  | none => files
-  | some paths => files.filter (fun f => paths.contains f.path)
+/-- 検査の入力に数えるファイル。 -/
+def inputsOf (scope : String → Bool) (files : List File) : List File :=
+  files.filter (fun f => scope f.path)
 
-/-- 検査と作業フォルダの様子から、記録を探し出す鍵を作る。 -/
-def keyOf (c : Check) (v : View) : Key :=
-  { command := c.command, files := inputsOf c.scope v.files, commits := v.commits.map (inputsOf c.scope), tools := v.tools }
+/-- 検査と作業フォルダの様子から、記録を探し出す鍵を作る。読み取れない物があれば、鍵は作れない。 -/
+def keyOf (c : Check) (v : View) : Option Key :=
+  if v.known then
+    some { command := c.command, files := inputsOf c.scope v.files, commits := v.commits.map (inputsOf c.scope), tools := v.tools }
+  else none
 
 /-- 記録の結果を使ってよいか。鍵が同じで、合否の判定まで進んでいて、検査が作った物が作業フォルダに残っている。 -/
 def usable (c : Check) (v : View) (r : Record) : Bool :=
-  decide (r.key = keyOf c v) && c.verdicts.contains r.code && decide (r.made = v.made)
+  decide (keyOf c v = some r.key) && r.judged && decide (r.made = v.made)
 
 /-- 使ってよい記録のうち、いちばん新しい物(記録は古い順に並ぶ)。 -/
 def pick (c : Check) (v : View) (records : List Record) : Option Record :=
   records.reverse.find? (usable c v)
 
+/-- 使ってよい記録があれば返し、無ければ走らせる。 -/
+def reuseOrRun (c : Check) (v : View) (records : List Record) : Action :=
+  match pick c v records with
+  | some r => .reuse r
+  | none => .run
+
 /-- 起動された検査をどうするかを決める。`fresh` は記録を使わない指定、`running` は同じ作業フォルダで走っている検査の鍵。 -/
 def start (c : Check) (fresh : Bool) (v : View) (running : List Key) (records : List Record) : Action :=
   if fresh || c.always then .run
-  else if running.contains (keyOf c v) then .wait
-  else match pick c v records with
-    | some r => .reuse r
-    | none => .run
+  else if running.any (fun k => decide (keyOf c v = some k)) then .wait
+  else reuseOrRun c v records
 
-/-- 検査の実行に起きたことを、記録に写す。終わりまで走り、始まりと終わりで鍵が同じときだけ、1 件足す。 -/
+/-- 待っていた検査が終わったあとに、どうするかを決める。`before`・`after` は待つ前とあとの様子、`seen` は待つ前からあった記録の番号。
+    様子が変わっていれば初めから決め直し、変わっていなければ、待っている間に残った記録だけを使う。 -/
+def resume (c : Check) (before after : View) (seen : List Nat) (running : List Key) (records : List Record) : Action :=
+  if keyOf c before = keyOf c after then
+    reuseOrRun c after (records.filter (fun r => !seen.contains r.id))
+  else start c false after running records
+
+/-- 検査の実行に起きたことを、記録に写す。終わりまで走り、鍵が作れて、始まりと終わりで同じときだけ、1 件足す。 -/
 def record (records : List Record) (e : Event) : List Record :=
   match e with
-  | .finished id c before after code =>
-    if keyOf c before = keyOf c after then
-      records ++ [{ id := id, key := keyOf c before, code := code, made := after.made }]
-    else records
+  | .finished id c before after code judged =>
+    match keyOf c before with
+    | none => records
+    | some k =>
+      if keyOf c after = some k then
+        records ++ [{ id := id, key := k, code := code, judged := judged, made := after.made }]
+      else records
   | .killed _ _ => records
 
 /-- 起きたことの並びから、残っている記録を作る。 -/

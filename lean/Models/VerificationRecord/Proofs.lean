@@ -9,9 +9,23 @@ import Models.VerificationRecord.Defs
 
 namespace VerificationRecord
 
+theorem reuseOrRun_reuse {c : Check} {v : View} {records : List Record} {r : Record}
+    (h : reuseOrRun c v records = .reuse r) :
+    r ∈ records ∧ keyOf c v = some r.key ∧ r.judged = true ∧ r.made = v.made := by
+  unfold reuseOrRun at h
+  split at h
+  · rename_i q hp
+    injection h with h
+    subst h
+    have hu := List.find?_some hp
+    simp only [usable, Bool.and_eq_true, decide_eq_true_eq] at hu
+    exact ⟨List.mem_reverse.mp (List.mem_of_find?_eq_some hp), hu.1.1, hu.1.2, hu.2⟩
+  · cases h
+
 theorem start_reuse {c : Check} {fresh : Bool} {v : View} {running : List Key} {records : List Record} {r : Record}
     (h : start c fresh v running records = .reuse r) :
-    (fresh || c.always) = false ∧ running.contains (keyOf c v) = false ∧ pick c v records = some r := by
+    (fresh || c.always) = false ∧ running.any (fun k => decide (keyOf c v = some k)) = false ∧
+      reuseOrRun c v records = .reuse r := by
   unfold start at h
   split at h
   · cases h
@@ -19,43 +33,42 @@ theorem start_reuse {c : Check} {fresh : Bool} {v : View} {running : List Key} {
     split at h
     · cases h
     · rename_i h2
-      split at h
-      · rename_i r' hp
-        injection h with h
-        subst h
-        exact ⟨by simpa using h1, by simpa using h2, hp⟩
-      · cases h
+      exact ⟨by simpa using h1, by simpa using h2, h⟩
 
-theorem usable_iff {c : Check} {v : View} {r : Record} :
-    usable c v r = true ↔ r.key = keyOf c v ∧ r.code ∈ c.verdicts ∧ r.made = v.made := by
-  simp [usable, and_assoc]
-
-theorem mem_inputsOf {scope : Option (List String)} {files : List File} {f : File}
-    (hs : ∀ ps, scope = some ps → f.path ∈ ps) : f ∈ inputsOf scope files ↔ f ∈ files := by
-  cases scope with
-  | none => rfl
-  | some ps => simp [inputsOf, hs ps rfl]
+theorem mem_key {c : Check} {v : View} {k : Key} {f : File} (hk : keyOf c v = some k) (hs : c.scope f.path = true) :
+    f ∈ k.files ↔ f ∈ v.files := by
+  unfold keyOf at hk
+  split at hk
+  · injection hk with hk
+    rw [← hk]
+    simp [inputsOf, hs]
+  · cases hk
 
 theorem replay_origin (events : List Event) (records : List Record) (r : Record)
     (h : r ∈ events.foldl record records) :
-    r ∈ records ∨ ∃ d before after, Event.finished r.id d before after r.code ∈ events ∧
-      r.key = keyOf d before ∧ r.key = keyOf d after := by
+    r ∈ records ∨ ∃ d before after, Event.finished r.id d before after r.code r.judged ∈ events ∧
+      keyOf d before = some r.key ∧ keyOf d after = some r.key := by
   induction events generalizing records with
   | nil => exact Or.inl h
   | cons e es ih =>
     rcases ih (record records e) h with hr | ⟨d, b, a, he, h1, h2⟩
     · cases e with
       | killed c b => exact Or.inl hr
-      | finished i c b a code =>
-        by_cases hk : keyOf c b = keyOf c a
-        · rw [record, ite_eq_left hk] at hr
-          rcases List.mem_append.mp hr with hr | hr
-          · exact Or.inl hr
-          · have hr := List.mem_singleton.mp hr
-            subst hr
-            exact Or.inr ⟨c, b, a, List.mem_cons_self, rfl, hk⟩
-        · rw [record, ite_eq_right hk] at hr
+      | finished i c b a code judged =>
+        cases hb : keyOf c b with
+        | none =>
+          simp only [record, hb] at hr
           exact Or.inl hr
+        | some k =>
+          by_cases ha : keyOf c a = some k
+          · simp only [record, hb, ha, ite_true] at hr
+            rcases List.mem_append.mp hr with hr | hr
+            · exact Or.inl hr
+            · have hr := List.mem_singleton.mp hr
+              subst hr
+              exact Or.inr ⟨c, b, a, List.mem_cons_self, hb, ha⟩
+          · simp only [record, hb, ha, ite_false] at hr
+            exact Or.inl hr
     · exact Or.inr ⟨d, b, a, List.mem_cons_of_mem _ he, h1, h2⟩
 
 theorem range_kept {hit : String → String → Bool} {old new : List Range} {n path : String}
@@ -82,81 +95,132 @@ theorem range_kept {hit : String → String → Bool} {old new : List Range} {n 
 
 theorem reuse_same_inputs (c : Check) (fresh : Bool) (v : View) (running : List Key) (records : List Record) (r : Record)
     (h : start c fresh v running records = .reuse r) :
-    r ∈ records ∧ r.key = keyOf c v := by
-  obtain ⟨_, _, hp⟩ := start_reuse h
-  have hm := List.mem_reverse.mp (List.mem_of_find?_eq_some hp)
-  have hu := usable_iff.mp (List.find?_some hp)
-  exact ⟨hm, hu.1⟩
+    r ∈ records ∧ keyOf c v = some r.key ∧ r.judged = true ∧ r.made = v.made := by
+  exact reuseOrRun_reuse (start_reuse h).2.2
 
 theorem reuse_every_counted_file (c : Check) (fresh : Bool) (v : View) (running : List Key) (records : List Record) (r : Record) (f : File)
-    (h : start c fresh v running records = .reuse r) (hs : ∀ ps, c.scope = some ps → f.path ∈ ps) :
+    (h : start c fresh v running records = .reuse r) (hs : c.scope f.path = true) :
     f ∈ v.files ↔ f ∈ r.key.files := by
-  have hk := (reuse_same_inputs c fresh v running records r h).2
-  rw [hk]
-  exact (mem_inputsOf hs).symm
+  have hk := (reuse_same_inputs c fresh v running records r h).2.1
+  unfold keyOf at hk
+  split at hk
+  · injection hk with hk
+    rw [← hk]
+    simp [inputsOf, hs]
+  · cases hk
 
-theorem unscoped_counts_every_file (c : Check) (v : View) (h : c.scope = none) :
-    (keyOf c v).files = v.files := by
-  simp [keyOf, inputsOf, h]
-
-theorem reuse_judged (c : Check) (fresh : Bool) (v : View) (running : List Key) (records : List Record) (r : Record)
-    (h : start c fresh v running records = .reuse r) :
-    r.code ∈ c.verdicts := by
-  obtain ⟨_, _, hp⟩ := start_reuse h
-  exact (usable_iff.mp (List.find?_some hp)).2.1
-
-theorem reuse_keeps_made (c : Check) (fresh : Bool) (v : View) (running : List Key) (records : List Record) (r : Record)
-    (h : start c fresh v running records = .reuse r) :
-    r.made = v.made := by
-  obtain ⟨_, _, hp⟩ := start_reuse h
-  exact (usable_iff.mp (List.find?_some hp)).2.2
+theorem unscoped_counts_every_file (hit : String → String → Bool) (ranges : List Range) (c : Check) (v : View) (k : Key)
+    (hs : c.scope = counts hit ranges none) (hk : keyOf c v = some k) :
+    k.files = v.files := by
+  unfold keyOf at hk
+  split at hk
+  · injection hk with hk
+    rw [← hk]
+    simp [inputsOf, hs, counts]
+  · cases hk
 
 theorem forced_runs (c : Check) (fresh : Bool) (v : View) (running : List Key) (records : List Record)
     (h : fresh = true ∨ c.always = true) :
     start c fresh v running records = .run := by
   rcases h with h | h <;> simp [start, h]
 
+theorem unknown_inputs_run (c : Check) (fresh : Bool) (v after : View) (running : List Key) (records : List Record) (id code : Nat) (judged : Bool)
+    (h : v.known = false) :
+    start c fresh v running records = .run ∧ record records (.finished id c v after code judged) = records := by
+  have hk : keyOf c v = none := by simp [keyOf, h]
+  have hp : pick c v records = none := by simp [pick, usable, hk]
+  constructor
+  · simp [start, reuseOrRun, hk, hp]
+  · simp [record, hk]
+
 theorem waits_iff_same_running (c : Check) (fresh : Bool) (v : View) (running : List Key) (records : List Record) :
-    start c fresh v running records = .wait ↔ fresh = false ∧ c.always = false ∧ keyOf c v ∈ running := by
+    start c fresh v running records = .wait ↔ fresh = false ∧ c.always = false ∧ ∃ k ∈ running, keyOf c v = some k := by
   unfold start
   cases fresh <;> cases ha : c.always <;> simp
-  by_cases hr : keyOf c v ∈ running
-  · simp [hr]
-  · simp only [hr]
-    cases pick c v records <;> simp
+  constructor
+  · intro h
+    apply Classical.byContradiction
+    intro hn
+    have hw := h (fun k hk he => hn ⟨k, hk, he⟩)
+    unfold reuseOrRun at hw
+    split at hw <;> cases hw
+  · rintro ⟨k, hk, he⟩ h
+    exact absurd he (h k hk)
 
-theorem finished_is_reused (c : Check) (before after now : View) (running : List Key) (records : List Record) (id code : Nat)
-    (hs : keyOf c before = keyOf c after) (hc : code ∈ c.verdicts) (ha : c.always = false)
-    (hk : keyOf c now = keyOf c before) (hm : now.made = after.made) (hr : keyOf c now ∉ running) :
-    start c false now running (record records (.finished id c before after code)) =
-      .reuse { id := id, key := keyOf c before, code := code, made := after.made } := by
-  have hu : usable c now { id := id, key := keyOf c before, code := code, made := after.made } = true :=
-    usable_iff.mpr ⟨hk.symm, hc, hm.symm⟩
-  simp [start, ha, hr, record, hs, pick]
-  rw [← hs, List.find?_cons, hu]
+theorem waited_result_is_returned (c : Check) (v w b a : View) (seen : List Nat) (running : List Key) (records : List Record) (id code : Nat) (k : Key)
+    (hv : keyOf c v = some k) (hw : keyOf c w = some k) (hb : keyOf c b = some k) (ha : keyOf c a = some k)
+    (hm : a.made = w.made) (hi : id ∉ seen) :
+    resume c v w seen running (record records (.finished id c b a code true)) =
+      .reuse { id := id, key := k, code := code, judged := true, made := a.made } := by
+  have hu : usable c w { id := id, key := k, code := code, judged := true, made := a.made } = true := by
+    simp [usable, hw, hm]
+  have hs : (!seen.contains id) = true := by simpa using hi
+  unfold resume
+  rw [ite_eq_left (hv.trans hw.symm)]
+  simp only [record, hb, ha, ite_true, List.filter_append, List.filter_cons, List.filter_nil, hs]
+  simp [reuseOrRun, pick, hu]
 
-theorem changed_while_running_leaves_nothing (c : Check) (before after : View) (records : List Record) (id code : Nat)
-    (h : keyOf c before ≠ keyOf c after) :
-    record records (.finished id c before after code) = records := by
-  simp [record, h]
+theorem waited_without_result_runs (c : Check) (v w : View) (seen : List Nat) (running : List Key) (records : List Record)
+    (hk : keyOf c v = keyOf c w) (hs : ∀ r ∈ records, r.id ∈ seen ∨ usable c w r = false) :
+    resume c v w seen running records = .run := by
+  have hp : pick c w (records.filter (fun r => !seen.contains r.id)) = none := by
+    unfold pick
+    rw [List.find?_eq_none]
+    intro r hr hu
+    have hr := List.mem_filter.mp (List.mem_reverse.mp hr)
+    rcases hs r hr.1 with h | h
+    · simp [h] at hr
+    · rw [h] at hu
+      cases hu
+  unfold resume reuseOrRun
+  rw [ite_eq_left hk, hp]
+
+theorem finished_is_reused (c : Check) (before after now : View) (running : List Key) (records : List Record) (id code : Nat) (k : Key)
+    (hb : keyOf c before = some k) (he : keyOf c after = some k) (ha : c.always = false)
+    (hk : keyOf c now = some k) (hm : now.made = after.made) (hr : k ∉ running) :
+    start c false now running (record records (.finished id c before after code true)) =
+      .reuse { id := id, key := k, code := code, judged := true, made := after.made } := by
+  have hu : usable c now { id := id, key := k, code := code, judged := true, made := after.made } = true := by
+    simp [usable, hk, hm]
+  have hn : running.any (fun q => decide (keyOf c now = some q)) = false := by
+    simp only [List.any_eq_false, decide_eq_true_eq]
+    intro q hq h
+    rw [hk] at h
+    injection h with h
+    exact hr (h ▸ hq)
+  simp [start, ha, hn, record, hb, he, reuseOrRun, pick, hu]
+
+theorem changed_while_running_leaves_nothing (c : Check) (before after : View) (records : List Record) (id code : Nat) (judged : Bool) (f : File)
+    (hs : c.scope f.path = true) (h : ¬(f ∈ before.files ↔ f ∈ after.files)) :
+    record records (.finished id c before after code judged) = records := by
+  cases hb : keyOf c before with
+  | none => simp [record, hb]
+  | some k =>
+    have hn : keyOf c after ≠ some k := by
+      intro ha
+      have h1 := mem_key hb (f := f) hs
+      have h2 := mem_key ha (f := f) hs
+      exact h (h1.symm.trans h2)
+    simp [record, hb, hn]
 
 theorem reuse_has_real_run (c : Check) (fresh : Bool) (v : View) (running : List Key) (events : List Event) (r : Record)
     (h : start c fresh v running (replay events) = .reuse r) :
-    ∃ d before after, Event.finished r.id d before after r.code ∈ events ∧
+    ∃ d before after, Event.finished r.id d before after r.code true ∈ events ∧
       keyOf d before = keyOf c v ∧ keyOf d after = keyOf c v := by
-  obtain ⟨hm, hk⟩ := reuse_same_inputs c fresh v running _ r h
+  obtain ⟨hm, hk, hj, _⟩ := reuse_same_inputs c fresh v running _ r h
   rcases replay_origin events [] r hm with hn | ⟨d, b, a, he, h1, h2⟩
   · cases hn
-  · exact ⟨d, b, a, he, h1.symm.trans hk, h2.symm.trans hk⟩
+  · rw [hj] at he
+    exact ⟨d, b, a, he, h1.trans hk.symm, h2.trans hk.symm⟩
 
 theorem outside_scope_is_ignored (c : Check) (fresh : Bool) (v w : View) (running : List Key) (records : List Record)
-    (hf : inputsOf c.scope v.files = inputsOf c.scope w.files)
+    (hf : v.files.filter (fun f => c.scope f.path) = w.files.filter (fun f => c.scope f.path))
     (hc : v.commits.map (inputsOf c.scope) = w.commits.map (inputsOf c.scope))
-    (ht : v.tools = w.tools) (hm : v.made = w.made) :
+    (ht : v.tools = w.tools) (hm : v.made = w.made) (hn : v.known = w.known) :
     start c fresh v running records = start c fresh w running records := by
-  have hk : keyOf c v = keyOf c w := by simp [keyOf, hf, hc, ht]
+  have hk : keyOf c v = keyOf c w := by simp [keyOf, inputsOf, hf, hc, ht, hn]
   have hu : usable c v = usable c w := by funext r; simp [usable, hk, hm]
-  simp [start, pick, hk, hu]
+  simp [start, reuseOrRun, pick, hk, hu]
 
 theorem narrowing_is_reported (hit : String → String → Bool) (old new : List Range) (oldNames newNames : Option (List String)) (path : String)
     (h : narrowings old new oldNames newNames = []) (hp : counts hit old oldNames path = true) :

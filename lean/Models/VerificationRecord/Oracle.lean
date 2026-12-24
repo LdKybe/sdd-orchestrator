@@ -13,16 +13,19 @@ import Models.VerificationRecord.Defs
 - `start`: `{"check": 検査, "fresh": 真偽, "view": 様子, "running": [様子, …], "events": [出来事, …]}`
   → `{"action": "reuse", "id": 整数, "code": 整数}` または `{"action": "wait"}`・`{"action": "run"}`。
   記録は `events` から作る。`running` は、同じ検査を起動したときの様子の並び(鍵はモデルが作る)
+- `resume`: `{"check": 検査, "before": 様子, "view": 様子, "running": [様子, …], "waited": [出来事, …], "events": [出来事, …]}`
+  → `start` と同じ形。`events` は待つ前に起きたこと、`waited` は待っている間に起きたこと
 - `record`: `{"events": [出来事, …]}` → `{"ids": [整数, …]}`(残った記録の番号。古い順)
 - `narrowings`: `{"old": [範囲, …], "new": [範囲, …], "old_names": [名前, …] | null, "new_names": [名前, …] | null}`
   → `{"narrowings": [{"kind": "scoped" | "dropped" | "lessInclude" | "moreExclude", "name": 名前 | null}, …]}`
 
 ## 形
 
-- 検査: `{"command": 文字列, "scope": [パス, …] | null, "verdicts": [整数, …], "always": 真偽}`
+- 検査: `{"command": 文字列, "ranges": [範囲, …], "names": [名前, …] | null, "always": 真偽}`。
+  範囲の書き方は、パスそのものか、`フォルダ/**` だけを使う
 - ファイル: `[パス, 中身]`
-- 様子: `{"files": [ファイル, …], "commits": [[ファイル, …], …], "tools": 文字列, "made": 文字列}`
-- 出来事: `{"kind": "finished", "id": 整数, "check": 検査, "before": 様子, "after": 様子, "code": 整数}`・
+- 様子: `{"files": [ファイル, …], "commits": [[ファイル, …], …], "tools": 文字列, "made": 文字列, "known": 真偽}`
+- 出来事: `{"kind": "finished", "id": 整数, "check": 検査, "before": 様子, "after": 様子, "code": 整数, "judged": 真偽}`・
   `{"kind": "killed", "check": 検査, "before": 様子}`
 - 範囲: `{"name": 文字列, "include": [文字列, …], "exclude": [文字列, …]}`
 -/
@@ -43,11 +46,22 @@ def fileOfJson (j : Json) : Except String File := do
 def filesOfJson (j : Json) : Except String (List File) := do
   (← j.getArr?).toList.mapM fileOfJson
 
+def rangeOfJson (j : Json) : Except String Range := do
+  return {
+    name := ← j.getObjValAs? String "name"
+    takes := ← j.getObjValAs? (List String) "include"
+    drops := ← j.getObjValAs? (List String) "exclude" }
+
+/-- 差分テストで使う 2 つの書き方だけの当てはめ。 -/
+def hit (pattern path : String) : Bool :=
+  if pattern.endsWith "/**" then path.startsWith (pattern.dropEnd 2).toString else pattern == path
+
 def checkOfJson (j : Json) : Except String Check := do
+  let ranges ← listOf j "ranges" rangeOfJson
+  let names ← j.getObjValAs? (Option (List String)) "names"
   return {
     command := ← j.getObjValAs? String "command"
-    scope := ← j.getObjValAs? (Option (List String)) "scope"
-    verdicts := ← j.getObjValAs? (List Nat) "verdicts"
+    scope := counts hit ranges names
     always := ← j.getObjValAs? Bool "always" }
 
 def viewOfJson (j : Json) : Except String View := do
@@ -55,7 +69,8 @@ def viewOfJson (j : Json) : Except String View := do
     files := ← listOf j "files" fileOfJson
     commits := ← listOf j "commits" filesOfJson
     tools := ← j.getObjValAs? String "tools"
-    made := ← j.getObjValAs? String "made" }
+    made := ← j.getObjValAs? String "made"
+    known := ← j.getObjValAs? Bool "known" }
 
 def eventOfJson (j : Json) : Except String Event := do
   let c ← checkOfJson (← j.getObjVal? "check")
@@ -63,15 +78,9 @@ def eventOfJson (j : Json) : Except String Event := do
   match ← j.getObjValAs? String "kind" with
   | "finished" =>
     let after ← viewOfJson (← j.getObjVal? "after")
-    return .finished (← j.getObjValAs? Nat "id") c before after (← j.getObjValAs? Nat "code")
+    return .finished (← j.getObjValAs? Nat "id") c before after (← j.getObjValAs? Nat "code") (← j.getObjValAs? Bool "judged")
   | "killed" => return .killed c before
   | s => throw s!"知らない出来事: {s}"
-
-def rangeOfJson (j : Json) : Except String Range := do
-  return {
-    name := ← j.getObjValAs? String "name"
-    takes := ← j.getObjValAs? (List String) "include"
-    drops := ← j.getObjValAs? (List String) "exclude" }
 
 def actionToJson : Action → Json
   | .reuse r => Json.mkObj [("action", Json.str "reuse"), ("id", toJson r.id), ("code", toJson r.code)]
@@ -92,7 +101,15 @@ def handle : OracleLib.Handler Unit := fun _ op j => do
     let v ← viewOfJson (← j.getObjVal? "view")
     let running ← listOf j "running" viewOfJson
     let events ← listOf j "events" eventOfJson
-    return ((), actionToJson (start c fresh v (running.map (keyOf c)) (replay events)))
+    return ((), actionToJson (start c fresh v (running.filterMap (keyOf c)) (replay events)))
+  | "resume" =>
+    let c ← checkOfJson (← j.getObjVal? "check")
+    let before ← viewOfJson (← j.getObjVal? "before")
+    let v ← viewOfJson (← j.getObjVal? "view")
+    let running ← listOf j "running" viewOfJson
+    let old := replay (← listOf j "events" eventOfJson)
+    let records := (← listOf j "waited" eventOfJson).foldl record old
+    return ((), actionToJson (resume c before v (old.map (·.id)) (running.filterMap (keyOf c)) records))
   | "record" =>
     let events ← listOf j "events" eventOfJson
     return ((), Json.mkObj [("ids", toJson ((replay events).map (·.id)))])
