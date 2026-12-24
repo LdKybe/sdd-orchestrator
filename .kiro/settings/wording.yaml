@@ -1136,3 +1136,11 @@ words:
   instead: インタフェースに対するテスト
   why: test against an interface を訳したような言い回し
   allow: []
+- word: 短い時間切れ
+  instead: 短い制限時間
+  why: short timeout を訳した言い方で、「時間切れ」は長さを表さない
+  allow: []
+- word: 書く処理の約束
+  instead: 書く処理が満たす条件
+  why: contract を訳した言い方で、誰と何を約束するのかが分からない
+  allow: []

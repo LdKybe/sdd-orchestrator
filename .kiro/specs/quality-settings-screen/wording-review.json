@@ -23,10 +23,10 @@
     },
     "research.md": {
       "by": "reviewer",
-      "findings": 4,
-      "reviewed": "sha256:f30fe72e21242ee3b0c50fffc74183f128e10d973972e97b48d95ef9ef3b7d3d",
+      "findings": 3,
+      "reviewed": "sha256:35e7c72616a51cff7cf31103addcc70c7f1679510d708989603a32baec6fe2bd",
       "round": 0,
-      "settled": "sha256:d35ba3cc103f94e822f04d267e6c49dac4ebcd54d59d178ded9649d9826c7ab5"
+      "settled": "sha256:a22bcaf5e540b7a0b5796fefe035ede9c94b08bd6177ddf5d4e1cb11128b9b57"
     }
   },
   "version": 1
