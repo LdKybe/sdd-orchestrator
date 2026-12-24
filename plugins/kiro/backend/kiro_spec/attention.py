@@ -1,4 +1,4 @@
-"""利用者の操作を待つスペックの決まり: 待ちの判定、操作を受けるか、QA の並び、通知、
+"""利用者の操作を待つスペックの決まり: 待ちの判定、操作を受けるか、件数、QA の並び、通知、
 会話の QA のボタンが開く QA の並び。
 
 ファイルも時刻も読まない純粋な関数だけを置く。規則は Lean のモデル SpecAttention と同じ
@@ -65,6 +65,14 @@ def waits(state: SpecState) -> Waits:
 def accepts(state: SpecState, rev: str) -> bool:
     """版 rev を読んだ利用者の承認と修正の依頼を受けるか。承認待ちで、版が今と同じときだけ。"""
     return waits(state)["approval"] and rev == state["rev"]
+
+
+def count(found: Sequence[Waits]) -> tuple[int, int]:
+    """(承認待ちのスペックの数, 未回答の質問の数の合計)。"""
+    return (
+        sum(waiting["approval"] for waiting in found),
+        sum(len(waiting["questions"]) for waiting in found),
+    )
 
 
 def qa_list(states: Sequence[SpecState]) -> list[SpecState]:

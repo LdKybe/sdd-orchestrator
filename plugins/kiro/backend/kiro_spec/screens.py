@@ -167,7 +167,9 @@ class ScreenService:
         ]
 
     def counts(self, project: str) -> Counts:
-        return {"specs": 999999, "qa": 999999}
+        """承認待ちと回答待ちの件数。一覧に出す待ちの状態から、呼ばれるたびに数える。"""
+        approvals, questions = attention.count([row["waits"] for row in self.spec_rows(project)])
+        return {"specs": approvals, "qa": questions}
 
     def spec_detail(self, project: str, spec: str, agent: str | None = None) -> SpecDetail:
         detail = self._read(project, agent, lambda place: specs.get_spec(place, spec))

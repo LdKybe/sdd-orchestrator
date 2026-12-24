@@ -89,6 +89,64 @@ def test_split_specs_are_not_listed(folder, service) -> None:
     assert [r["name"] for r in service.spec_rows(PROJECT)] == ["cart"]
 
 
+# --- 件数 ---
+
+
+def test_every_unanswered_question_is_counted(folder, service) -> None:
+    folder.spec("cart", approvals=APPROVED)
+    statuses = ["未回答", "回答済", "未回答", "確定", "取り下げ", "未回答"]
+    for number, status in enumerate(statuses, start=1):
+        folder.question("cart", number, status)
+    assert service.counts(PROJECT) == {"specs": 0, "qa": 3}
+    folder.spec("shipping", approvals=APPROVED)
+    folder.question("shipping", 1)
+    assert service.counts(PROJECT) == {"specs": 0, "qa": 4}
+
+
+def test_only_specs_waiting_for_approval_are_counted(folder, service) -> None:
+    for name in ("cart", "shipping"):
+        folder.spec(name)
+    folder.spec("approved", approvals=APPROVED)
+    # 要件の承認を待っていないスペックでも、未回答の質問は数える
+    folder.spec("revising")
+    folder.write("revising", "revisions/RR-01.yaml", revision(1))
+    folder.question("revising", 1)
+    folder.spec("unwritten", approvals=NOT_WRITTEN)
+    folder.question("unwritten", 1)
+    folder.question("unwritten", 2)
+    assert service.counts(PROJECT) == {"specs": 2, "qa": 3}
+
+
+def test_archived_and_unreadable_specs_are_not_counted(folder, service) -> None:
+    folder.spec("old", archived_at=ARCHIVED)
+    folder.question("old", 1)
+    folder.spec("broken")
+    folder.write("broken", "spec.json", "{")
+    assert service.counts(PROJECT) == {"specs": 0, "qa": 0}
+
+
+def test_counts_agree_with_the_waits_in_the_list(folder, service) -> None:
+    folder.spec("both")
+    folder.question("both", 1)
+    folder.question("both", 2)
+    folder.spec("approval")
+    folder.spec("answer", approvals=APPROVED)
+    folder.question("answer", 1)
+    folder.spec("settled", approvals=APPROVED)
+    folder.spec("old", archived_at=ARCHIVED)
+    folder.question("old", 1)
+    waiting = [row["waits"] for row in service.spec_rows(PROJECT)]
+    counts = service.counts(PROJECT)
+    assert counts == {"specs": 2, "qa": 3}
+    assert counts["specs"] == sum(w["approval"] for w in waiting)
+    assert counts["qa"] == sum(len(w["questions"]) for w in waiting)
+
+
+def test_counts_of_a_missing_project_are_not_found(service) -> None:
+    with pytest.raises(screens.NotFound):
+        service.counts("other")
+
+
 # --- 詳細と待ち ---
 
 
