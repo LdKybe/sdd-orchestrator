@@ -437,3 +437,95 @@ def test_two_at_the_same_time_fetch_once(world, home, mem_dir):
 
     assert codes == [0, 0]
     assert world.names().count("curl") == 1
+
+
+# --- bubblewrap が無いとき --------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("args", [["install"], ["run", *COMMAND]], ids=["install", "run"])
+def test_missing_bwrap_is_taken_from_the_debian_package(world, home, tools, mem_dir, capsys, args):
+    have_lean(home / ".elan")
+
+    assert lean_tools.main(args) == 0
+
+    stage = tools / ".bwrap.part"
+    assert world.commands[:4] == [
+        [
+            "curl",
+            "-fsSL",
+            "--retry",
+            "2",
+            "-o",
+            str(stage / "bubblewrap.deb"),
+            BWRAP_URL,
+        ],
+        ["sha256sum", str(stage / "bubblewrap.deb")],
+        ["dpkg-deb", "-x", str(stage / "bubblewrap.deb"), str(stage)],
+        [str(stage / "usr" / "bin" / "bwrap"), "--version"],
+    ]
+    assert names(tools) == [BWRAP, "install.lock"]
+    assert names(tools / BWRAP) == ["bwrap"]
+    assert capsys.readouterr().err.splitlines() == [
+        f"bubblewrap 0.8.0-2+deb12u1 を {tools / BWRAP} にインストールします",
+        "bubblewrap をインストールしました",
+    ]
+
+    world.commands.clear()
+    assert lean_tools.main(["run", *COMMAND]) == 0
+    assert world.commands == [COMMAND]
+    assert world.envs[-1]["PATH"] == f"{home / '.elan' / 'bin'}:{tools / BWRAP}:{mem_dir / 'bin'}"
+
+
+def wrong_bwrap_hash(world, monkeypatch):
+    world.hashes[BWRAP_URL] = "0" * 64
+
+
+def no_libraries(world, monkeypatch):
+    world.fail["bwrap"] = "libcap.so.2: cannot open shared object file\n"
+
+
+def no_dpkg(world, monkeypatch):
+    world.fail["dpkg-deb"] = "dpkg-deb: error\n"
+
+
+@pytest.mark.parametrize(
+    ("broken", "reason"),
+    [
+        (offline, "curl: (6) Could not resolve host"),
+        (wrong_bwrap_hash, f"(期待 {HASHES[BWRAP_URL]}、実際 {'0' * 64})"),
+        (no_dpkg, "dpkg-deb: error"),
+        (no_libraries, "libcap.so.2: cannot open shared object file"),
+        (
+            other_machine,
+            "この環境(Linux aarch64)では、自動でインストールできません。"
+            "bubblewrap を OS のパッケージでインストールしてください",
+        ),
+    ],
+)
+def test_without_bwrap_it_warns_and_goes_on(
+    world, home, tools, mem_dir, monkeypatch, capsys, broken, reason
+):
+    have_lean(home / ".elan")
+    put(tools / ".bwrap.part" / "half")
+    broken(world, monkeypatch)
+
+    assert lean_tools.main(["run", *COMMAND]) == 0
+
+    warning = capsys.readouterr().err.splitlines()[-1]
+    assert warning.startswith("kiro-lean: 警告: bubblewrap をインストールできませんでした: ")
+    assert reason in warning
+    assert world.commands[-1] == COMMAND
+    assert world.envs[-1]["PATH"] == f"{home / '.elan' / 'bin'}:{mem_dir / 'bin'}"
+    assert BWRAP not in names(tools)
+
+
+def test_an_empty_part_of_the_path_is_not_a_place_to_look(world, home, mem_dir, monkeypatch):
+    # PATH の空の項は、カレントディレクトリを指す。プロジェクトの物を使わない
+    have_lean(home / ".elan")
+    put(mem_dir / "project" / "bwrap")
+    monkeypatch.setenv("PATH", f":{mem_dir / 'bin'}")
+
+    assert lean_tools.main(["run", *COMMAND]) == 0
+
+    assert "dpkg-deb" in world.names()
+    assert not world.envs[-1]["PATH"].endswith(":")

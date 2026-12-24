@@ -1,10 +1,10 @@
 """Lean の道具のコマンド `kiro-lean` の入口。
 
 - `init`: Lean の道具を、プロジェクトの `lean/` に写す。
-- `install`: Lean が使えるかを確かめ、無ければインストールする(lean_install)。
-- `run <コマンド> …`: 同じことをしてから、Lean を `PATH` に加えてコマンドを走らせる。コマンドの
+- `install`: Lean と bubblewrap が使えるかを確かめ、無ければインストールする(lean_install)。
+- `run <コマンド> …`: 同じことをしてから、2 つを `PATH` に加えてコマンドを走らせる。コマンドの
   終了コードを返す(シグナルで止まれば 128 + 番号、コマンドが無ければ 127)。
-  インストールできなければ 1。
+  Lean をインストールできなければ 1。bubblewrap は、警告を出して続ける。
 
 インストールする Lean の版は、プロジェクトの `lean/lean-toolchain`、無ければ写す元の
 `lean-toolchain` に書いた物。

@@ -1,4 +1,4 @@
-"""Lean を探し、無ければインストールする(`kiro-lean install` と `kiro-lean run`)。
+"""Lean と bubblewrap を探し、無ければインストールする(`kiro-lean install` と `kiro-lean run`)。
 
 インストール先は yaml_packages.tools_dir()。一時フォルダに入れ終えて、版を確かめてから、正式な名前に
 変えるので、途中で止まっても、不完全な物を使わない。同時に呼ばれたときは、`install.lock` のロックを
@@ -23,6 +23,12 @@ ELAN_URL: Final = (
     "elan-x86_64-unknown-linux-gnu.tar.gz"
 )
 ELAN_SHA256: Final = "797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4"
+BWRAP_VERSION: Final = "0.8.0-2+deb12u1"
+BWRAP_URL: Final = (
+    "https://snapshot.debian.org/archive/debian/20240816T203754Z/pool/main/b/bubblewrap/"
+    f"bubblewrap_{BWRAP_VERSION}_amd64.deb"
+)
+BWRAP_SHA256: Final = "3cc9134a3286ad01a323dcd924ba123eb634cefaeec82d774257e06308aeaadb"
 
 PLATFORM: Final = ("Linux", "x86_64")
 # 自分でインストールする人への案内
@@ -40,16 +46,26 @@ class InstallError(Exception):
 
 
 def ensure(toolchain: str, *, run: Run = run_to_end) -> dict[str, str]:
-    """Lean を使えるようにし、使うための環境変数(PATH と ELAN_HOME)を返す。
+    """Lean と bubblewrap を使えるようにし、使うための環境変数(PATH と ELAN_HOME)を返す。
 
-    インストールできなければ InstallError。
+    Lean をインストールできなければ InstallError。bubblewrap は、警告を出して続ける。
     """
     elan = _find_elan(toolchain) or _install("Lean", lambda: _lean(toolchain, run))
-    return {"PATH": os.pathsep.join([str(elan / "bin"), *_search_path()]), "ELAN_HOME": str(elan)}
+    places = [str(elan / "bin")]
+    if not _on_path("bwrap"):
+        try:
+            places.append(str(_install("bubblewrap", lambda: _bubblewrap(run))))
+        except InstallError as error:
+            print(f"kiro-lean: 警告: {error}", file=sys.stderr)
+    return {"PATH": os.pathsep.join([*places, *_search_path()]), "ELAN_HOME": str(elan)}
 
 
 def _search_path() -> list[str]:
     return [place for place in os.environ.get("PATH", "").split(os.pathsep) if place]
+
+
+def _on_path(command: str) -> bool:
+    return any(files.is_file(Path(place) / command) for place in _search_path())
 
 
 def _install(name: str, install: Callable[[], Path]) -> Path:
@@ -127,6 +143,33 @@ def _stage_lean(stage: Path, toolchain: str, version: str, run: Run) -> None:
     shown = succeed(run, [lean, "--version"], timeout=CHECK_SECONDS).strip()
     if not shown.startswith(f"Lean (version {version},"):
         raise CommandFailed(f"インストールした Lean の版が {version} ではありません({shown})")
+
+
+# --- bubblewrap -------------------------------------------------------------------------------
+
+
+def _bubblewrap(run: Run) -> Path:
+    """`bwrap` のあるフォルダ。無ければ Debian のパッケージから取り出す。"""
+    folder = tools_dir() / f"bwrap-{BWRAP_VERSION}"
+    if files.is_file(folder / "bwrap"):
+        return folder
+    _check_platform("bubblewrap を OS のパッケージでインストールしてください")
+    print(f"bubblewrap {BWRAP_VERSION} を {folder} にインストールします", file=sys.stderr)
+    stage = folder.with_name(".bwrap.part")
+    package = stage / "bubblewrap.deb"
+    files.remove_tree(stage)
+    try:
+        files.make_dir(stage)
+        _download(BWRAP_URL, BWRAP_SHA256, package, run)
+        succeed(run, ["dpkg-deb", "-x", str(package), str(stage)], timeout=CHECK_SECONDS)
+        programs = stage / "usr" / "bin"  # このパッケージでは、中にあるのは bwrap だけ
+        succeed(run, [str(programs / "bwrap"), "--version"], timeout=CHECK_SECONDS)
+        files.remove_tree(folder)
+        files.rename(programs, folder)
+    finally:
+        files.remove_tree(stage)
+    print("bubblewrap をインストールしました", file=sys.stderr)
+    return folder
 
 
 # --- 共通 -------------------------------------------------------------------------------------

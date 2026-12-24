@@ -166,7 +166,7 @@
   - _Boundary: lean_install_
   - _Interfaces: lean_tools.main_
   - _Requirements: 7.1_
-- [ ] 3.3 bubblewrap を、無ければインストールする
+- [x] 3.3 bubblewrap を、無ければインストールする
   - `bwrap` が無ければ、決めた版の Debian のパッケージを取得し、ハッシュを確かめてから、中の `bwrap` だけを取り出す。`install` と `run` のどちらでも行う
   - インストールできないときは、警告を出して続ける。`lean/check` は「検査できなかった」になり、合格にはならない
   - `bwrap` を `PATH` から外して実際に 1 回走らせると、取り出した `bwrap` で隔離した環境を作れる

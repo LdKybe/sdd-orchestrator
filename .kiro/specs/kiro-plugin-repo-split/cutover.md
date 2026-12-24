@@ -120,6 +120,10 @@ web(agent-web-developer)の会話と sdd(sdd-orchestrator)の会話が、コミ�
 
 保存先は 3.1 GB になり、ホームには何も置かれなかった。
 
+### 本物のインストールの確認(3.3)
+
+`bwrap`・`lean`・`lake` を外した `PATH` と、3.2 と同じ保存先で、`kiro-lean run` を 2 回走らせた。1 回目に bubblewrap 0.8.0-2+deb12u1 を snapshot.debian.org から取得し、2 回目は取得しなかった。どちらも `<保存先>/kiro/tools/bwrap-0.8.0-2+deb12u1/bwrap` で、隔離した環境(`--unshare-all`)を作れた。取り出した `bwrap` は、イメージの `/usr/bin/bwrap` と中身が同じである。
+
 ## インストールする版(タスク 4)
 
 | 版 | コミットの SHA |
