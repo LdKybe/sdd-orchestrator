@@ -7,13 +7,17 @@ import argparse
 import re
 import sys
 from collections.abc import Sequence
+from functools import cached_property
+from pathlib import Path
 from typing import NoReturn
 
 from kiro_spec import files
-from kiro_spec.checks import process, runner
+from kiro_spec.checks import inputs, process, runner, store
 from kiro_spec.checks.process import say
+from kiro_spec.checks.rules import digest
 from kiro_spec.checks.runner import CannotRun, Deps, Outcome, Request
 from kiro_spec.checks.settings import BadSettings
+from kiro_spec.checks.turns import FileTurns, SystemClock
 from kiro_spec.qa_store import SPEC_NAME
 
 BAD = 2
@@ -34,11 +38,30 @@ class _Parser(argparse.ArgumentParser):
         raise _UsageError(message)
 
 
+class SystemDeps:
+    """本物の git・子プロセス・ロック・時計。"""
+
+    git = staticmethod(inputs.system_git)
+    probe = staticmethod(inputs.system_probe)
+    spawn = staticmethod(process.system_spawn)
+    clock = SystemClock()
+
+    def __init__(self, here: Path) -> None:
+        self._here = here
+
+    @cached_property
+    def turns(self) -> FileTurns:
+        """作業フォルダごとの順番。git のリポジトリの中でだけ使う。"""
+        root = inputs.top(self.git, self._here)
+        shared = inputs.shared_folder(self.git, root)
+        return FileTurns(shared / store.RECORDS / "turns" / digest(str(root)), self.clock)
+
+
 def main(argv: Sequence[str] | None = None, deps: Deps | None = None) -> int:
     words = list(sys.argv[1:] if argv is None else argv)
-    assert deps is not None
     try:
-        return _run(_request(words), deps)
+        here = files.resolve(files.cwd())
+        return _run(_request(words), deps or SystemDeps(here), here)
     except _UsageError as error:
         return _refuse(f"引数の誤り: {error}")
     except (BadSettings, CannotRun) as error:
@@ -78,8 +101,8 @@ def _request(words: list[str]) -> Request:
     return Request(args.role, args.spec, args.fresh, args.check, rest)
 
 
-def _run(request: Request, deps: Deps) -> int:
-    done = runner.run(request, deps, files.resolve(files.cwd()))
+def _run(request: Request, deps: Deps, here: Path) -> int:
+    done = runner.run(request, deps, here)
     if done.stderr and not done.stderr.endswith(b"\n"):  # 知らせを、行の始まりから出す
         process.emit(b"", b"\n")
     how, role = (

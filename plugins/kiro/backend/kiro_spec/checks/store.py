@@ -18,6 +18,8 @@ from typing import Any
 from kiro_spec import files
 from kiro_spec.checks.rules import digest
 
+# 置き場。git の共有のフォルダからの相対
+RECORDS = "kiro/records"
 VERSION = 1
 # 出力に秘密が混じることがあるので、持ち主だけが読める
 OWNER_ONLY = 0o600
@@ -38,7 +40,7 @@ class Store:
     """1 つのリポジトリの置き場。"""
 
     def __init__(self, shared: Path, now: Callable[[], int]) -> None:
-        self._folder = shared / "kiro" / "records"
+        self._folder = shared / RECORDS
         self._now = now
 
     def add(self, area: str, key: str, data: object) -> str:

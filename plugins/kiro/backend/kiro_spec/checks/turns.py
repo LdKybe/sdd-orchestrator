@@ -2,6 +2,7 @@
 
 import contextlib
 import fcntl
+import time
 import uuid
 from collections.abc import Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager
@@ -145,3 +146,11 @@ class FileTurns:
         for file in self._files():
             while file.number in runs and file.held():
                 self._pause()
+
+
+class SystemClock:
+    """本物の時計。"""
+
+    now = staticmethod(time.time_ns)
+    elapsed = staticmethod(time.monotonic)
+    sleep = staticmethod(time.sleep)

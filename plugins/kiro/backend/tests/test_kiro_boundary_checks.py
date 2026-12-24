@@ -9,6 +9,7 @@ import os
 import signal
 import subprocess
 import sys
+import time
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -517,3 +518,36 @@ def test_without_a_place_for_locks_the_check_runs_at_once(locked):
     assert done.code == 0
     assert "順番を待たずに走らせた: ロックを使えません(NotADirectoryError)" in done.notice
     assert len(locked.records()) == 1
+
+
+# --- 本物の一式 ----------
+
+
+def test_the_entry_point_uses_the_real_parts(repo, capfdbinary):
+    words = ["run", "--role", "実装者", "--", "bash", "-c", "echo out"]
+    before = time.time_ns()
+    assert cli.main(words) == 0
+    out, err = capfdbinary.readouterr()
+    assert out == b"out\n"
+    assert err.startswith("kiro-check: 走らせた(".encode())
+    [record] = (repo.root / ".git/kiro/records/areas/checks").glob("*/*.json")
+    assert before <= int(record.name.split("-")[0]) <= time.time_ns()
+    [turns] = (repo.root / ".git/kiro/records/turns").iterdir()
+    assert [path.name for path in turns.iterdir()] == ["gate.lock"]
+
+    assert cli.main(words) == 0
+    out, err = capfdbinary.readouterr()
+    assert out == b"out\n"
+    assert err.startswith("kiro-check: 記録の結果(".encode())
+
+    # 別の作業フォルダの検査とは、順番を待ち合わない
+    repo.git("worktree", "add", "-q", "../other")
+    os.chdir("../other")
+    assert cli.main(words) == 0
+    assert len(list(turns.parent.iterdir())) == 2
+
+
+def test_the_entry_point_works_outside_a_repository(tmp_path, monkeypatch, capfdbinary):
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["run", "--fresh", "--role", "a", "--", "true"]) == 0
+    assert "記録なし: git のリポジトリではありません".encode() in capfdbinary.readouterr().err
