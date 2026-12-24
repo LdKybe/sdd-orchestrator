@@ -1,0 +1,624 @@
+{
+    "exit_code_by_key": {
+        "pkg.calc.x_clamp__mutmut_1": 0,
+        "pkg.calc.x_clamp__mutmut_2": 0,
+        "pkg.calc.x_label__mutmut_1": 0,
+        "pkg.calc.x_label__mutmut_2": 0,
+        "pkg.calc.x_label__mutmut_3": 1,
+        "pkg.calc.x_label__mutmut_4": 1,
+        "pkg.calc.x_label__mutmut_5": 1,
+        "pkg.calc.x_label__mutmut_6": 1,
+        "pkg.calc.x_untested__mutmut_1": 33,
+        "pkg.calc.x_countdown__mutmut_1": 1,
+        "pkg.calc.x_countdown__mutmut_2": 1,
+        "pkg.calc.x_countdown__mutmut_3": -24,
+        "pkg.calc.x_countdown__mutmut_4": -24,
+        "pkg.calc.x_countdown__mutmut_5": 1,
+        "pkg.calc.x_startup__mutmut_1": 33,
+        "pkg.calc.x_startup__mutmut_2": 33,
+        "pkg.calc.x_wide__mutmut_1": 1,
+        "pkg.calc.x_wide__mutmut_2": 1,
+        "pkg.calc.x_wide__mutmut_3": 1,
+        "pkg.calc.x_wide__mutmut_4": 1,
+        "pkg.calc.x_wide__mutmut_5": 1,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_1": 1,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_2": 1,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_3": 0,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_4": 1,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_5": 1,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_6": 1,
+        "pkg.calc.x_branchy__mutmut_1": 1,
+        "pkg.calc.x_branchy__mutmut_2": 1,
+        "pkg.calc.x_branchy__mutmut_3": 1,
+        "pkg.calc.x_branchy__mutmut_4": 1,
+        "pkg.calc.x_branchy__mutmut_5": 1,
+        "pkg.calc.x_branchy__mutmut_6": 1,
+        "pkg.calc.x_branchy__mutmut_7": 1,
+        "pkg.calc.x_branchy__mutmut_8": 1,
+        "pkg.calc.x_branchy__mutmut_9": 1,
+        "pkg.calc.x_branchy__mutmut_10": 1,
+        "pkg.calc.x_branchy__mutmut_11": 1,
+        "pkg.calc.x_branchy__mutmut_12": 1,
+        "pkg.calc.x_branchy__mutmut_13": 1,
+        "pkg.calc.x_branchy__mutmut_14": 1,
+        "pkg.calc.x_branchy__mutmut_15": 1,
+        "pkg.calc.x_branchy__mutmut_16": 1,
+        "pkg.calc.x_branchy__mutmut_17": 1,
+        "pkg.calc.x_branchy__mutmut_18": 1,
+        "pkg.calc.x_long__mutmut_1": 1,
+        "pkg.calc.x_long__mutmut_2": 1,
+        "pkg.calc.x_long__mutmut_3": 1,
+        "pkg.calc.x_long__mutmut_4": 1,
+        "pkg.calc.x_long__mutmut_5": 1,
+        "pkg.calc.x_long__mutmut_6": 1,
+        "pkg.calc.x_long__mutmut_7": 1,
+        "pkg.calc.x_long__mutmut_8": 1,
+        "pkg.calc.x_long__mutmut_9": 1,
+        "pkg.calc.x_long__mutmut_10": 1,
+        "pkg.calc.x_long__mutmut_11": 1,
+        "pkg.calc.x_long__mutmut_12": 1,
+        "pkg.calc.x_long__mutmut_13": 1,
+        "pkg.calc.x_long__mutmut_14": 1,
+        "pkg.calc.x_long__mutmut_15": 1,
+        "pkg.calc.x_long__mutmut_16": 1,
+        "pkg.calc.x_long__mutmut_17": 1,
+        "pkg.calc.x_long__mutmut_18": 1
+    },
+    "hash_by_function_name": {
+        "x_clamp": "3b4020eebe5d",
+        "x_label": "4fb47f6b776b",
+        "x_untested": "46ce5101bce4",
+        "x_countdown": "232d5eec9937",
+        "x_startup": "3c7194e61b29",
+        "x_wide": "1ef1d1301214",
+        "x\u01c1Walker\u01c1walk": "0cf7d14fdde8",
+        "x_branchy": "02afb0a9cc58",
+        "x_long": "da7426b86bbb"
+    },
+    "type_check_error_by_key": {},
+    "durations_by_key": {
+        "pkg.calc.x_label__mutmut_1": 0.101594,
+        "pkg.calc.x_label__mutmut_2": 0.107266,
+        "pkg.calc.x_label__mutmut_3": 0.111971,
+        "pkg.calc.x_label__mutmut_4": 0.118812,
+        "pkg.calc.x_label__mutmut_5": 0.123285,
+        "pkg.calc.x_label__mutmut_6": 0.12704,
+        "pkg.calc.x_wide__mutmut_1": 0.131311,
+        "pkg.calc.x_wide__mutmut_2": 0.136941,
+        "pkg.calc.x_wide__mutmut_3": 0.141277,
+        "pkg.calc.x_wide__mutmut_4": 0.144105,
+        "pkg.calc.x_wide__mutmut_5": 0.145893,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_1": 0.148885,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_2": 0.151768,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_3": 0.154876,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_4": 0.1585,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_5": 0.162952,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_6": 0.167228,
+        "pkg.calc.x_branchy__mutmut_1": 0.171539,
+        "pkg.calc.x_branchy__mutmut_2": 0.173726,
+        "pkg.calc.x_branchy__mutmut_3": 0.17847,
+        "pkg.calc.x_branchy__mutmut_4": 0.181176,
+        "pkg.calc.x_branchy__mutmut_5": 0.184138,
+        "pkg.calc.x_branchy__mutmut_6": 0.185731,
+        "pkg.calc.x_branchy__mutmut_7": 0.184903,
+        "pkg.calc.x_branchy__mutmut_8": 0.185609,
+        "pkg.calc.x_branchy__mutmut_9": 0.185757,
+        "pkg.calc.x_branchy__mutmut_10": 0.182158,
+        "pkg.calc.x_branchy__mutmut_11": 0.18048,
+        "pkg.calc.x_branchy__mutmut_12": 0.182682,
+        "pkg.calc.x_branchy__mutmut_13": 0.182738,
+        "pkg.calc.x_branchy__mutmut_14": 0.181134,
+        "pkg.calc.x_branchy__mutmut_15": 0.179137,
+        "pkg.calc.x_branchy__mutmut_16": 0.171853,
+        "pkg.calc.x_branchy__mutmut_17": 0.165989,
+        "pkg.calc.x_branchy__mutmut_18": 0.160055,
+        "pkg.calc.x_long__mutmut_1": 0.153121,
+        "pkg.calc.x_long__mutmut_2": 0.147472,
+        "pkg.calc.x_long__mutmut_3": 0.141139,
+        "pkg.calc.x_long__mutmut_4": 0.134124,
+        "pkg.calc.x_long__mutmut_5": 0.128349,
+        "pkg.calc.x_long__mutmut_6": 0.12418,
+        "pkg.calc.x_long__mutmut_7": 0.120488,
+        "pkg.calc.x_long__mutmut_8": 0.115483,
+        "pkg.calc.x_long__mutmut_9": 0.111629,
+        "pkg.calc.x_long__mutmut_10": 0.106325,
+        "pkg.calc.x_long__mutmut_11": 0.101027,
+        "pkg.calc.x_long__mutmut_12": 0.095371,
+        "pkg.calc.x_long__mutmut_13": 0.089345,
+        "pkg.calc.x_long__mutmut_14": 0.082378,
+        "pkg.calc.x_long__mutmut_15": 0.077256,
+        "pkg.calc.x_long__mutmut_16": 0.070531,
+        "pkg.calc.x_long__mutmut_17": 0.065228,
+        "pkg.calc.x_long__mutmut_18": 0.061244,
+        "pkg.calc.x_countdown__mutmut_1": 0.057251,
+        "pkg.calc.x_countdown__mutmut_2": 0.054043,
+        "pkg.calc.x_countdown__mutmut_5": 0.051353,
+        "pkg.calc.x_clamp__mutmut_1": 0.054358,
+        "pkg.calc.x_clamp__mutmut_2": 0.055189,
+        "pkg.calc.x_countdown__mutmut_3": 15.2913,
+        "pkg.calc.x_countdown__mutmut_4": 15.615951
+    },
+    "estimated_durations_by_key": {
+        "pkg.calc.x_untested__mutmut_1": 0,
+        "pkg.calc.x_startup__mutmut_1": 0,
+        "pkg.calc.x_startup__mutmut_2": 0,
+        "pkg.calc.x_label__mutmut_1": 6.60669757053256e-05,
+        "pkg.calc.x_label__mutmut_2": 6.60669757053256e-05,
+        "pkg.calc.x_label__mutmut_3": 6.60669757053256e-05,
+        "pkg.calc.x_label__mutmut_4": 6.60669757053256e-05,
+        "pkg.calc.x_label__mutmut_5": 6.60669757053256e-05,
+        "pkg.calc.x_label__mutmut_6": 6.60669757053256e-05,
+        "pkg.calc.x_wide__mutmut_1": 8.026097202673554e-05,
+        "pkg.calc.x_wide__mutmut_2": 8.026097202673554e-05,
+        "pkg.calc.x_wide__mutmut_3": 8.026097202673554e-05,
+        "pkg.calc.x_wide__mutmut_4": 8.026097202673554e-05,
+        "pkg.calc.x_wide__mutmut_5": 8.026097202673554e-05,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_1": 8.026097202673554e-05,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_2": 8.026097202673554e-05,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_3": 8.026097202673554e-05,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_4": 8.026097202673554e-05,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_5": 8.026097202673554e-05,
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_6": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_1": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_2": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_3": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_4": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_5": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_6": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_7": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_8": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_9": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_10": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_11": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_12": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_13": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_14": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_15": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_16": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_17": 8.026097202673554e-05,
+        "pkg.calc.x_branchy__mutmut_18": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_1": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_2": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_3": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_4": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_5": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_6": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_7": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_8": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_9": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_10": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_11": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_12": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_13": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_14": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_15": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_16": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_17": 8.026097202673554e-05,
+        "pkg.calc.x_long__mutmut_18": 8.026097202673554e-05,
+        "pkg.calc.x_countdown__mutmut_1": 8.654798148199916e-05,
+        "pkg.calc.x_countdown__mutmut_2": 8.654798148199916e-05,
+        "pkg.calc.x_countdown__mutmut_3": 8.654798148199916e-05,
+        "pkg.calc.x_countdown__mutmut_4": 8.654798148199916e-05,
+        "pkg.calc.x_countdown__mutmut_5": 8.654798148199916e-05,
+        "pkg.calc.x_clamp__mutmut_1": 0.00012301100650802255,
+        "pkg.calc.x_clamp__mutmut_2": 0.00012301100650802255
+    },
+    "source_span_by_key": {
+        "pkg.calc.x_clamp__mutmut_1": [
+            5,
+            12,
+            5,
+            18
+        ],
+        "pkg.calc.x_clamp__mutmut_2": [
+            7,
+            12,
+            7,
+            19
+        ],
+        "pkg.calc.x_label__mutmut_1": [
+            13,
+            8,
+            13,
+            14
+        ],
+        "pkg.calc.x_label__mutmut_2": [
+            13,
+            12,
+            13,
+            14
+        ],
+        "pkg.calc.x_label__mutmut_3": [
+            14,
+            15,
+            14,
+            20
+        ],
+        "pkg.calc.x_label__mutmut_4": [
+            14,
+            15,
+            14,
+            20
+        ],
+        "pkg.calc.x_label__mutmut_5": [
+            15,
+            11,
+            15,
+            18
+        ],
+        "pkg.calc.x_label__mutmut_6": [
+            15,
+            11,
+            15,
+            18
+        ],
+        "pkg.calc.x_untested__mutmut_1": [
+            19,
+            11,
+            19,
+            16
+        ],
+        "pkg.calc.x_countdown__mutmut_1": [
+            23,
+            11,
+            23,
+            15
+        ],
+        "pkg.calc.x_countdown__mutmut_2": [
+            23,
+            14,
+            23,
+            15
+        ],
+        "pkg.calc.x_countdown__mutmut_3": [
+            24,
+            8,
+            24,
+            14
+        ],
+        "pkg.calc.x_countdown__mutmut_4": [
+            24,
+            8,
+            24,
+            14
+        ],
+        "pkg.calc.x_countdown__mutmut_5": [
+            24,
+            13,
+            24,
+            14
+        ],
+        "pkg.calc.x_startup__mutmut_1": [
+            33,
+            11,
+            33,
+            16
+        ],
+        "pkg.calc.x_startup__mutmut_2": [
+            33,
+            15,
+            33,
+            16
+        ],
+        "pkg.calc.x_wide__mutmut_1": [
+            37,
+            11,
+            37,
+            32
+        ],
+        "pkg.calc.x_wide__mutmut_2": [
+            37,
+            11,
+            37,
+            28
+        ],
+        "pkg.calc.x_wide__mutmut_3": [
+            37,
+            11,
+            37,
+            24
+        ],
+        "pkg.calc.x_wide__mutmut_4": [
+            37,
+            11,
+            37,
+            20
+        ],
+        "pkg.calc.x_wide__mutmut_5": [
+            37,
+            11,
+            37,
+            16
+        ],
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_1": [
+            43,
+            12,
+            43,
+            21
+        ],
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_2": [
+            43,
+            20,
+            43,
+            21
+        ],
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_3": [
+            48,
+            28,
+            48,
+            38
+        ],
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_4": [
+            48,
+            28,
+            48,
+            38
+        ],
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_5": [
+            48,
+            37,
+            48,
+            38
+        ],
+        "pkg.calc.x\u01c1Walker\u01c1walk__mutmut_6": [
+            51,
+            16,
+            51,
+            26
+        ],
+        "pkg.calc.x_branchy__mutmut_1": [
+            55,
+            8,
+            55,
+            13
+        ],
+        "pkg.calc.x_branchy__mutmut_2": [
+            55,
+            12,
+            55,
+            13
+        ],
+        "pkg.calc.x_branchy__mutmut_3": [
+            56,
+            15,
+            56,
+            18
+        ],
+        "pkg.calc.x_branchy__mutmut_4": [
+            56,
+            15,
+            56,
+            18
+        ],
+        "pkg.calc.x_branchy__mutmut_5": [
+            57,
+            8,
+            57,
+            13
+        ],
+        "pkg.calc.x_branchy__mutmut_6": [
+            57,
+            12,
+            57,
+            13
+        ],
+        "pkg.calc.x_branchy__mutmut_7": [
+            58,
+            15,
+            58,
+            18
+        ],
+        "pkg.calc.x_branchy__mutmut_8": [
+            58,
+            15,
+            58,
+            18
+        ],
+        "pkg.calc.x_branchy__mutmut_9": [
+            59,
+            8,
+            59,
+            13
+        ],
+        "pkg.calc.x_branchy__mutmut_10": [
+            59,
+            12,
+            59,
+            13
+        ],
+        "pkg.calc.x_branchy__mutmut_11": [
+            60,
+            15,
+            60,
+            18
+        ],
+        "pkg.calc.x_branchy__mutmut_12": [
+            60,
+            15,
+            60,
+            18
+        ],
+        "pkg.calc.x_branchy__mutmut_13": [
+            61,
+            8,
+            61,
+            13
+        ],
+        "pkg.calc.x_branchy__mutmut_14": [
+            61,
+            12,
+            61,
+            13
+        ],
+        "pkg.calc.x_branchy__mutmut_15": [
+            62,
+            15,
+            62,
+            18
+        ],
+        "pkg.calc.x_branchy__mutmut_16": [
+            62,
+            15,
+            62,
+            18
+        ],
+        "pkg.calc.x_branchy__mutmut_17": [
+            63,
+            11,
+            63,
+            14
+        ],
+        "pkg.calc.x_branchy__mutmut_18": [
+            63,
+            11,
+            63,
+            14
+        ],
+        "pkg.calc.x_long__mutmut_1": [
+            67,
+            4,
+            67,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_2": [
+            67,
+            8,
+            67,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_3": [
+            67,
+            12,
+            67,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_4": [
+            68,
+            4,
+            68,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_5": [
+            68,
+            8,
+            68,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_6": [
+            68,
+            12,
+            68,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_7": [
+            69,
+            4,
+            69,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_8": [
+            69,
+            8,
+            69,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_9": [
+            69,
+            12,
+            69,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_10": [
+            70,
+            4,
+            70,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_11": [
+            70,
+            8,
+            70,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_12": [
+            70,
+            12,
+            70,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_13": [
+            71,
+            4,
+            71,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_14": [
+            71,
+            8,
+            71,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_15": [
+            71,
+            12,
+            71,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_16": [
+            72,
+            4,
+            72,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_17": [
+            72,
+            8,
+            72,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_18": [
+            72,
+            12,
+            72,
+            13
+        ]
+    },
+    "removed_span_by_key": {
+        "pkg.calc.x_long__mutmut_1": [
+            67,
+            8,
+            67,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_4": [
+            68,
+            8,
+            68,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_7": [
+            69,
+            8,
+            69,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_10": [
+            70,
+            8,
+            70,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_13": [
+            71,
+            8,
+            71,
+            13
+        ],
+        "pkg.calc.x_long__mutmut_16": [
+            72,
+            8,
+            72,
+            13
+        ]
+    }
+}

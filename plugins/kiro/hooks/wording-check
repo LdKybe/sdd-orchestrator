@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# PostToolUse フック (Write / Edit / MultiEdit の直後) の入口。設定は hooks/hooks.json。
+# スペックの書類と QA の質問文の日本語の点検。スペックのフォルダの直下の Markdown、質問のファイル
+# (qa/Q-<番号>.yaml)、spec.json への書き込みだけを、プラグインのコマンド (kiro-wording hook) に渡す。
+# 判定は backend/kiro_spec にあり、ここは絞り込みだけを持つ。会話の出来事 (Stop など) には登録しない。
+#
+# 絞り込みは 2 つ。どちらも bash だけで行い、ほとんどの書き込みで Python を起動しない
+# (書くたびの待ち時間を増やさないため)。正確な判定は kiro-wording hook がやり直す。
+#   1. 標準入力の JSON の "file_path" の値が、.kiro/…/specs/<名前>/ の直下の .md か spec.json、
+#      または .kiro/…/specs/<名前>/qa/Q-<番号>.yaml の形であること。
+#   2. 同じフォルダの spec.json が読めるなら、"wording_review": true があること。この印の無い
+#      スペック (この仕組みより前に作られた物) は点検の対象外なので、何も起動せず 0 で終わる。
+#      spec.json が見つからないとき (brief だけのフォルダなど) は、判定をコマンドに任せる。
+
+# 旧いフック (プロジェクトの .claude/hooks/wording-check) があるプロジェクトでは、そちらが検査するので、
+# 二重に伝えないよう、何も出さずに 0 で終わる。
+if [[ -e ${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/wording-check ]]; then
+  exit 0
+fi
+
+command=${BASH_SOURCE[0]%/*}/../bin/kiro-wording
+input=$(cat)
+
+# 書いた内容 (content) の中の文字列は引用符がエスケープされるので、"file_path" の値だけに当たる。
+pattern='"file_path"[[:space:]]*:[[:space:]]*"([^"]*\.kiro/([^"]*/)?specs/[a-z0-9][a-z0-9-]*/)([^"/]+\.md|spec\.json|qa/Q-[0-9]+\.yaml)"'
+if ! [[ $input =~ $pattern ]]; then
+  exit 0
+fi
+folder=${BASH_REMATCH[1]}
+
+flag='"wording_review"[[:space:]]*:[[:space:]]*true'
+for spec in "${folder}spec.json" "${CLAUDE_PROJECT_DIR:-.}/${folder}spec.json"; do
+  if [[ -r $spec ]]; then
+    if ! [[ $(<"$spec") =~ $flag ]]; then
+      exit 0
+    fi
+    break
+  fi
+done
+
+# 検査を動かせなかったことを、書き手に伝える。PostToolUse の終了コード 2 は書き込みを取り消さず、
+# 標準エラーの文面が書き手に届く (2 以外の失敗は届かない)。
+# $1: 動かせなかったわけ (「…、検査できませんでした。」の前に入る)
+cannot_check() {
+  cat >&2 <<EOM
+日本語の点検のコマンド(kiro-wording)$1、検査できませんでした。書いた内容は残っています。
+プロジェクトの直下で \`kiro-wording lint <ファイル>\` と \`kiro-wording status <スペックの名前>\` を走らせて確かめてください。
+EOM
+  exit 2
+}
+
+if [[ ! -x $command ]]; then
+  cannot_check "が見つからず"
+fi
+
+# 入力をそのまま渡す。0 (問題なし・知らせ) と 2 (書き手に伝える) はそのまま返す。それ以外は判定
+# そのものが動かなかったので、「検査できなかった」を足して 2 にする。
+"$command" hook <<<"$input"
+code=$?
+case $code in
+  0 | 2) exit "$code" ;;
+  *) cannot_check "が終了コード $code で終わり" ;;
+esac

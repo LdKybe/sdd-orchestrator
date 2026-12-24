@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# このプラグインの根の道筋を 1 行で出す。
+#
+# スキルとエージェントの定義の本文では ${CLAUDE_PLUGIN_ROOT} が置き換わるが、Read で読むファイル
+# (決まり、ひな形)と Bash の環境では置き換わらない。それらが「プラグインの rules/<ファイル>」のように
+# 指す場所を、この出力から求める。
+self=${BASH_SOURCE[0]}
+[[ $self == */* ]] || self=./$self
+while [[ -L $self ]]; do # /usr/local/bin などからのリンクを、実体までたどる
+  link=$(readlink "$self")
+  if [[ $link == /* ]]; then self=$link; else self=${self%/*}/$link; fi
+done
+cd "${self%/*}/.." && pwd -P

@@ -1,0 +1,33 @@
+{
+  "name": "kiro",
+  "version": "1.16.0",
+  "label": "スペック管理(kiro)",
+  "description": "スペック・ステアリング・QA の画面と、kiro のスキルと検査を追加します。",
+  "contributes": {
+    "sidebar": [
+      { "id": "documents", "label": "ドキュメント", "page": "baseline" },
+      { "id": "specs", "label": "スペック", "page": "specs" },
+      { "id": "qa", "label": "QA", "page": "qa" }
+    ],
+    "pages": [
+      { "id": "specs", "path": "specs", "title": "スペック" },
+      { "id": "spec", "path": "specs/:spec", "title": "スペック" },
+      { "id": "spec-doc", "path": "specs/:spec/:doc", "title": "スペック" },
+      { "id": "qa", "path": "qa", "title": "QA" },
+      { "id": "qa-spec", "path": "qa/:spec", "title": "QA" },
+      { "id": "steering", "path": "steering/:name", "title": "ステアリング" },
+      { "id": "baseline", "path": "baseline", "title": "ドキュメント" },
+      { "id": "baseline-feature", "path": "baseline/:feature", "title": "ドキュメント" },
+      { "id": "baseline-doc", "path": "baseline/:feature/:doc", "title": "ドキュメント" }
+    ],
+    "slots": [
+      { "id": "summary", "slot": "project.sections" },
+      { "id": "impl-flow", "slot": "project-settings.sections" },
+      { "id": "lean", "slot": "project-settings.sections" },
+      { "id": "qa", "slot": "chat.panel", "label": "QA" },
+      { "id": "orchestration", "slot": "chat.start", "label": "統括を開始" }
+    ],
+    "api": true,
+    "prompt": "prompt.md"
+  }
+}

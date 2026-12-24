@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# 反映の道具のコマンド。kiro のプラグインの純粋なパッケージ kiro_spec の baseline を、
+# libexec/run-python が見つけた Python で動かす(本体の app は読み込まない)。
+# イメージはプラグインの bin/ の物を /usr/local/bin にリンクする(app/plugins/README.md)。
+#
+#   kiro-baseline plan <スペック>      反映の見込みを示す(何も書かない)
+#   kiro-baseline apply <スペック>     正の要件と記録(.kiro/baseline/<機能>/)に反映する
+#   kiro-baseline check [<機能> …]     正の書類を検査する
+#
+# 決まりをリポジトリではなくイメージの中に置くのは、qa-check と同じ理由 (反映を通った物だけが
+# 動くようにするため)。カレントディレクトリは変えない (カレントディレクトリをプロジェクトとして読む)。
+#
+# KIRO_BASELINE_BACKEND / KIRO_BASELINE_PYTHON は、開発やテストでリポジトリを指すための上書き。
+# 例: KIRO_BASELINE_BACKEND=app/plugins/kiro/backend の絶対パス、
+# KIRO_BASELINE_PYTHON=app/backend/.venv/bin/python
+# 指定が無ければ、自分の実体の場所から見つける(libexec/run-python)。
+self=${BASH_SOURCE[0]}
+[[ $self == */* ]] || self=./$self
+while [[ -L $self ]]; do # /usr/local/bin などからのリンクを、実体までたどる
+  link=$(readlink "$self")
+  if [[ $link == /* ]]; then self=$link; else self=${self%/*}/$link; fi
+done
+RUN_BACKEND=${KIRO_BASELINE_BACKEND:-} RUN_PYTHON=${KIRO_BASELINE_PYTHON:-} \
+  exec "${self%/*}/../libexec/run-python" kiro_spec.baseline "$@"

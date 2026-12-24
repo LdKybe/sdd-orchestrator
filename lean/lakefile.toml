@@ -1,0 +1,373 @@
+# Lean のモデルの Lake のプロジェクト(lean/README.md)。
+# モデルごとに、定義・証明のライブラリと、テストから動かす実行ファイル(<名前>_oracle)を足す。
+# 条件の文(Statements)は本体が sorry なので、既定のビルドの対象に入れない(lean/check の比較の段がビルドする)。
+name = "lean_models"
+
+defaultTargets = ["OracleLib", "QaAnswer", "PushSubscriptions", "PartGroups", "AgentMessageCard", "PluginHost", "PluginInstall", "PluginVersions", "SidebarWidth", "BaselineReflect", "QualityGate", "MutationScope", "OrchestrationGuard", "ChatLifecycle", "RoleRemoval", "ProjectIsolation", "SpecHolders", "SkillCommand", "WorkRecords", "AgentRunLimit", "ChildStopReport", "ChildSessions", "SidebarNesting", "ChatSplit", "ComposerDraft", "BackgroundTasks"]
+
+[[lean_lib]]
+name = "OracleLib"
+
+# QA の回答の保存のモデル(Models/QaAnswer/README.md)
+[[lean_lib]]
+name = "QaAnswer"
+roots = ["Models.QaAnswer.Defs", "Models.QaAnswer.Proofs", "Models.QaAnswer.Oracle"]
+
+[[lean_exe]]
+name = "qa_answer_oracle"
+root = "Models.QaAnswer.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "QaAnswerStatements"
+roots = ["Models.QaAnswer.Statements"]
+
+# 通知の受け先のモデル(Models/PushSubscriptions/README.md)
+[[lean_lib]]
+name = "PushSubscriptions"
+roots = ["Models.PushSubscriptions.Defs", "Models.PushSubscriptions.Proofs", "Models.PushSubscriptions.Oracle"]
+
+[[lean_exe]]
+name = "push_subscriptions_oracle"
+root = "Models.PushSubscriptions.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "PushSubscriptionsStatements"
+roots = ["Models.PushSubscriptions.Statements"]
+
+# 返事の部品のまとめ方のモデル(Models/PartGroups/README.md)
+[[lean_lib]]
+name = "PartGroups"
+roots = ["Models.PartGroups.Defs", "Models.PartGroups.Proofs", "Models.PartGroups.Oracle"]
+
+[[lean_exe]]
+name = "part_groups_oracle"
+root = "Models.PartGroups.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "PartGroupsStatements"
+roots = ["Models.PartGroups.Statements"]
+
+# エージェントからのメッセージのカードのモデル(Models/AgentMessageCard/README.md)
+[[lean_lib]]
+name = "AgentMessageCard"
+roots = ["Models.AgentMessageCard.Defs", "Models.AgentMessageCard.Proofs", "Models.AgentMessageCard.Oracle"]
+
+[[lean_exe]]
+name = "agent_message_card_oracle"
+root = "Models.AgentMessageCard.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "AgentMessageCardStatements"
+roots = ["Models.AgentMessageCard.Statements"]
+
+# プラグインの有効・無効のモデル(Models/PluginHost/README.md)
+[[lean_lib]]
+name = "PluginHost"
+roots = ["Models.PluginHost.Defs", "Models.PluginHost.Proofs", "Models.PluginHost.Oracle"]
+
+[[lean_exe]]
+name = "plugin_host_oracle"
+root = "Models.PluginHost.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "PluginHostStatements"
+roots = ["Models.PluginHost.Statements"]
+
+# プラグインのインストールのモデル(Models/PluginInstall/README.md)
+[[lean_lib]]
+name = "PluginInstall"
+roots = ["Models.PluginInstall.Defs", "Models.PluginInstall.Proofs", "Models.PluginInstall.Oracle"]
+
+[[lean_exe]]
+name = "plugin_install_oracle"
+root = "Models.PluginInstall.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "PluginInstallStatements"
+roots = ["Models.PluginInstall.Statements"]
+
+# git からインストールしたプラグインの版のモデル(Models/PluginVersions/README.md)
+[[lean_lib]]
+name = "PluginVersions"
+roots = ["Models.PluginVersions.Defs", "Models.PluginVersions.Proofs", "Models.PluginVersions.Oracle"]
+
+[[lean_exe]]
+name = "plugin_versions_oracle"
+root = "Models.PluginVersions.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "PluginVersionsStatements"
+roots = ["Models.PluginVersions.Statements"]
+
+# PC の会話の一覧の幅のモデル(Models/SidebarWidth/README.md)
+[[lean_lib]]
+name = "SidebarWidth"
+roots = ["Models.SidebarWidth.Defs", "Models.SidebarWidth.Proofs", "Models.SidebarWidth.Oracle"]
+
+[[lean_exe]]
+name = "sidebar_width_oracle"
+root = "Models.SidebarWidth.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "SidebarWidthStatements"
+roots = ["Models.SidebarWidth.Statements"]
+
+# 正の要件への反映のモデル(Models/BaselineReflect/README.md)
+[[lean_lib]]
+name = "BaselineReflect"
+roots = ["Models.BaselineReflect.Defs", "Models.BaselineReflect.Proofs", "Models.BaselineReflect.Oracle"]
+
+[[lean_exe]]
+name = "baseline_reflect_oracle"
+root = "Models.BaselineReflect.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "BaselineReflectStatements"
+roots = ["Models.BaselineReflect.Statements"]
+
+# 品質の確かめのモデル(Models/QualityGate/README.md)
+[[lean_lib]]
+name = "QualityGate"
+roots = ["Models.QualityGate.Defs", "Models.QualityGate.Proofs", "Models.QualityGate.Oracle"]
+
+[[lean_exe]]
+name = "quality_gate_oracle"
+root = "Models.QualityGate.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "QualityGateStatements"
+roots = ["Models.QualityGate.Statements"]
+
+# ミューテーションテストの範囲のモデル(Models/MutationScope/README.md)
+[[lean_lib]]
+name = "MutationScope"
+roots = ["Models.MutationScope.Defs", "Models.MutationScope.Proofs", "Models.MutationScope.Oracle"]
+
+[[lean_exe]]
+name = "mutation_scope_oracle"
+root = "Models.MutationScope.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "MutationScopeStatements"
+roots = ["Models.MutationScope.Statements"]
+
+# 統括の役ごとの道具の制限のモデル(Models/OrchestrationGuard/README.md)
+[[lean_lib]]
+name = "OrchestrationGuard"
+roots = ["Models.OrchestrationGuard.Defs", "Models.OrchestrationGuard.Proofs", "Models.OrchestrationGuard.Oracle"]
+
+[[lean_exe]]
+name = "orchestration_guard_oracle"
+root = "Models.OrchestrationGuard.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "OrchestrationGuardStatements"
+roots = ["Models.OrchestrationGuard.Statements"]
+
+# 利用者の操作を待つスペックのモデル(Models/SpecAttention/README.md)
+[[lean_lib]]
+name = "SpecAttention"
+roots = ["Models.SpecAttention.Defs", "Models.SpecAttention.Proofs", "Models.SpecAttention.Oracle"]
+
+[[lean_exe]]
+name = "spec_attention_oracle"
+root = "Models.SpecAttention.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "SpecAttentionStatements"
+roots = ["Models.SpecAttention.Statements"]
+
+# 会話の開始から削除までのモデル(Models/ChatLifecycle/README.md)
+[[lean_lib]]
+name = "ChatLifecycle"
+roots = ["Models.ChatLifecycle.Defs", "Models.ChatLifecycle.Proofs", "Models.ChatLifecycle.Oracle"]
+
+[[lean_exe]]
+name = "chat_lifecycle_oracle"
+root = "Models.ChatLifecycle.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "ChatLifecycleStatements"
+roots = ["Models.ChatLifecycle.Statements"]
+
+# ロールの会話の移し替えのモデル(Models/RoleRemoval/README.md)
+[[lean_lib]]
+name = "RoleRemoval"
+roots = ["Models.RoleRemoval.Defs", "Models.RoleRemoval.Proofs", "Models.RoleRemoval.Oracle"]
+
+[[lean_exe]]
+name = "role_removal_oracle"
+root = "Models.RoleRemoval.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "RoleRemovalStatements"
+roots = ["Models.RoleRemoval.Statements"]
+
+# 別のプロジェクトの制限のモデル(Models/ProjectIsolation/README.md)
+[[lean_lib]]
+name = "ProjectIsolation"
+roots = ["Models.ProjectIsolation.Defs", "Models.ProjectIsolation.Proofs", "Models.ProjectIsolation.Oracle"]
+
+[[lean_exe]]
+name = "project_isolation_oracle"
+root = "Models.ProjectIsolation.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "ProjectIsolationStatements"
+roots = ["Models.ProjectIsolation.Statements"]
+
+# スペックを進めている会話のモデル(Models/SpecHolders/README.md)
+[[lean_lib]]
+name = "SpecHolders"
+roots = ["Models.SpecHolders.Defs", "Models.SpecHolders.Proofs", "Models.SpecHolders.Oracle"]
+
+[[lean_exe]]
+name = "spec_holders_oracle"
+root = "Models.SpecHolders.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "SpecHoldersStatements"
+roots = ["Models.SpecHolders.Statements"]
+
+# スキルの呼び出しの表示のモデル(Models/SkillCommand/README.md)
+[[lean_lib]]
+name = "SkillCommand"
+roots = ["Models.SkillCommand.Defs", "Models.SkillCommand.Proofs", "Models.SkillCommand.Oracle"]
+
+[[lean_exe]]
+name = "skill_command_oracle"
+root = "Models.SkillCommand.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "SkillCommandStatements"
+roots = ["Models.SkillCommand.Statements"]
+
+# 仕事の記録のモデル(Models/WorkRecords/README.md)
+[[lean_lib]]
+name = "WorkRecords"
+roots = ["Models.WorkRecords.Defs", "Models.WorkRecords.Proofs", "Models.WorkRecords.Oracle"]
+
+[[lean_exe]]
+name = "work_records_oracle"
+root = "Models.WorkRecords.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "WorkRecordsStatements"
+roots = ["Models.WorkRecords.Statements"]
+
+# 同時に動く会話の数の上限と、待ちの列のモデル(Models/AgentRunLimit/README.md)
+[[lean_lib]]
+name = "AgentRunLimit"
+roots = ["Models.AgentRunLimit.Defs", "Models.AgentRunLimit.Proofs", "Models.AgentRunLimit.Oracle"]
+
+[[lean_exe]]
+name = "agent_run_limit_oracle"
+root = "Models.AgentRunLimit.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "AgentRunLimitStatements"
+roots = ["Models.AgentRunLimit.Statements"]
+
+# 子の会話の停止の知らせのモデル(Models/ChildStopReport/README.md)
+[[lean_lib]]
+name = "ChildStopReport"
+roots = ["Models.ChildStopReport.Defs", "Models.ChildStopReport.Proofs", "Models.ChildStopReport.Oracle"]
+
+[[lean_exe]]
+name = "child_stop_report_oracle"
+root = "Models.ChildStopReport.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "ChildStopReportStatements"
+roots = ["Models.ChildStopReport.Statements"]
+
+# 子の会話のモデル(Models/ChildSessions/README.md)
+[[lean_lib]]
+name = "ChildSessions"
+roots = ["Models.ChildSessions.Defs", "Models.ChildSessions.Proofs", "Models.ChildSessions.Oracle"]
+
+[[lean_exe]]
+name = "child_sessions_oracle"
+root = "Models.ChildSessions.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "ChildSessionsStatements"
+roots = ["Models.ChildSessions.Statements"]
+
+# 会話の一覧のネスト表示のモデル(Models/SidebarNesting/README.md)
+[[lean_lib]]
+name = "SidebarNesting"
+roots = ["Models.SidebarNesting.Defs", "Models.SidebarNesting.Proofs", "Models.SidebarNesting.Oracle"]
+
+[[lean_exe]]
+name = "sidebar_nesting_oracle"
+root = "Models.SidebarNesting.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "SidebarNestingStatements"
+roots = ["Models.SidebarNesting.Statements"]
+
+# 会話の分割表示のモデル(Models/ChatSplit/README.md)
+[[lean_lib]]
+name = "ChatSplit"
+roots = ["Models.ChatSplit.Defs", "Models.ChatSplit.Proofs", "Models.ChatSplit.Oracle"]
+
+[[lean_exe]]
+name = "chat_split_oracle"
+root = "Models.ChatSplit.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "ChatSplitStatements"
+roots = ["Models.ChatSplit.Statements"]
+
+# 会話の入力欄の書きかけのモデル(Models/ComposerDraft/README.md)
+[[lean_lib]]
+name = "ComposerDraft"
+roots = ["Models.ComposerDraft.Defs", "Models.ComposerDraft.Proofs", "Models.ComposerDraft.Oracle"]
+
+[[lean_exe]]
+name = "composer_draft_oracle"
+root = "Models.ComposerDraft.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "ComposerDraftStatements"
+roots = ["Models.ComposerDraft.Statements"]
+
+# バックグラウンドの作業の表のモデル(Models/BackgroundTasks/README.md)
+[[lean_lib]]
+name = "BackgroundTasks"
+roots = ["Models.BackgroundTasks.Defs", "Models.BackgroundTasks.Proofs", "Models.BackgroundTasks.Oracle"]
+
+[[lean_exe]]
+name = "background_tasks_oracle"
+root = "Models.BackgroundTasks.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "BackgroundTasksStatements"
+roots = ["Models.BackgroundTasks.Statements"]

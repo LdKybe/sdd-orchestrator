@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Lean の道具のコマンド。kiro のプラグインの純粋なパッケージ kiro_spec の lean_tools を、
+# libexec/run-python が見つけた Python で動かす(本体の app は読み込まない。kiro-baseline と同じ形)。
+# イメージはプラグインの bin/ の物を /usr/local/bin にリンクする(app/plugins/README.md)。
+#
+#   kiro-lean init     カレントディレクトリのプロジェクトの lean/ に、無い道具だけを写す
+#
+# KIRO_LEAN_BACKEND / KIRO_LEAN_PYTHON は、開発やテストでリポジトリを指すための上書き
+# (kiro-baseline の KIRO_BASELINE_BACKEND / KIRO_BASELINE_PYTHON と同じ形)。
+# 指定が無ければ、自分の実体の場所から見つける(libexec/run-python)。
+self=${BASH_SOURCE[0]}
+[[ $self == */* ]] || self=./$self
+while [[ -L $self ]]; do # /usr/local/bin などからのリンクを、実体までたどる
+  link=$(readlink "$self")
+  if [[ $link == /* ]]; then self=$link; else self=${self%/*}/$link; fi
+done
+KIRO_LEAN_TOOLS=${KIRO_LEAN_TOOLS:-$(cd "${self%/*}/.." && pwd -P)/lean-tools}
+export KIRO_LEAN_TOOLS
+RUN_BACKEND=${KIRO_LEAN_BACKEND:-} RUN_PYTHON=${KIRO_LEAN_PYTHON:-} \
+  exec "${self%/*}/../libexec/run-python" kiro_spec.lean_tools "$@"

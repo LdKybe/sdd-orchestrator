@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# 道具を使う前の判定のコマンド。フック(PreToolUse)の入力を標準入力で受ける。
+#
+#   kiro-guard hook                  プラグインのフックの入口
+#   kiro-guard hook --orchestrator   統括のスキルのフックの入口
+#
+# 終了コード 0 で通し、2 で断る。Claude Code は、ほかの終了コードでは止めずに道具を動かすので、
+# 判定できなかったときも 2 にそろえる。
+self=${BASH_SOURCE[0]}
+[[ $self == */* ]] || self=./$self
+while [[ -L $self ]]; do # /usr/local/bin などからのリンクを、実体までたどる
+  link=$(readlink "$self")
+  if [[ $link == /* ]]; then self=$link; else self=${self%/*}/$link; fi
+done
+
+python=/opt/app/backend/.venv/bin/python
+[[ -x $python ]] || python=$(command -v python3)
+if [[ -z $python ]]; then
+  echo "道具の呼び出しを確かめられないので、止めました(python が見つかりません)。python3 を入れるよう、利用者に伝えてください。" >&2
+  exit 2
+fi
+
+"$python" -I -X utf8 "${self%/*}/../backend/kiro_spec/guard.py" "$@"
+code=$?
+if [[ $code != 0 && $code != 2 ]]; then
+  echo "道具の呼び出しを確かめられないので、止めました(判定が終了コード $code で終わりました)。利用者に伝えてください。" >&2
+  exit 2
+fi
+exit "$code"

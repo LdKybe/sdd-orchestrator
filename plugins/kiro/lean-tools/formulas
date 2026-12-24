@@ -1,0 +1,437 @@
+#!/usr/bin/env -S uv run --no-project python
+"""モデルのフォルダ(lean/Models/<名前>/)を正にして、設計書の式の節を写し、比べ、数える(lean/README.md)。
+
+  lean/formulas render <名前>                 枠の中身(Markdown)を標準出力に書く
+  lean/formulas sync <設計書>                 設計書の全部の枠を、model= の名前のモデルから書き直す
+  lean/formulas check <設計書>                枠の中を作り直して比べる
+  lean/formulas diff <名前> --base <git の版>  その版のモデルと今のモデルの、状態の定義と条件を比べる
+  lean/formulas count <名前>                  条件の数と、証明できなかった数
+
+枠は `<!-- lean-formulas:begin model=<名前> -->` から `<!-- lean-formulas:end -->` まで。
+書くのは枠の中だけで、枠の外とモデルのフォルダには書かない。Lean を走らせない。
+Lean の文を読み解かず、「写せる形」(lean/README.md)の行の形だけで切り出す。
+
+終了コード:
+  render・sync・count   0 = できた / 2 = 切り出せなかった
+  check                 0 = 同じ / 1 = 違う(違う名前を示す) / 2 = 切り出せなかった
+  diff                  0 = 変わりなし / 1 = 変わりあり / 2 = 切り出せなかった
+2 のときは理由を標準エラーに書き、何も書き換えない。
+Python の標準ライブラリだけを使う。
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+MODELS = "Models"
+HOW_TO_FIX = "直し方: lean/README.md の「写せる形」"
+
+BEGIN = re.compile(r"^<!-- lean-formulas:begin model=([A-Za-z0-9_]+) -->$")
+END = "<!-- lean-formulas:end -->"
+SORRY = "  sorry"
+ASSUMPTIONS = "## 仮定"
+UNPROVED_SECTION = "## 証明できなかった条件"
+
+
+class Refused(Exception):
+    """写せる形でない。終了コード 2。"""
+
+
+@dataclass(frozen=True)
+class Item:
+    """状態の定義、操作、条件のどれか 1 つ。"""
+
+    kind: str  # state / operation / condition
+    name: str
+    doc: list[str]  # 説明のコメントの行(1 行目が意味)
+    code: str  # Lean の文(条件は `:= by` を除いた式)
+
+
+@dataclass(frozen=True)
+class Model:
+    name: str
+    states: list[Item]
+    operations: list[Item]
+    conditions: list[Item]
+    unproved: list[str]
+    unproved_section: str | None
+    assumptions: str
+
+
+# ---- 切り出し -------------------------------------------------------------------
+
+
+def doc_lines(raw: list[str], where: str) -> list[str]:
+    """`/-- … -/` の行から、説明の文の行を取り出す(前後の空白を落とす)。"""
+    text = "\n".join(raw).strip()
+    if not text.startswith("/--") or not text.endswith("-/"):
+        raise Refused(f"{where}: 説明のコメントが `/--` で始まり `-/` で終わっていません")
+    body = text[3:-2]
+    lines = [line.strip() for line in body.split("\n")]
+    lines = [line for line in lines if line]
+    if not lines:
+        raise Refused(f"{where}: 説明のコメントが空です")
+    return lines
+
+
+def parse_statements(text: str, file: str) -> list[Item]:
+    lines = text.split("\n")
+    theorem_count = sum(1 for line in lines if line.startswith("theorem "))
+    items: list[Item] = []
+    i = 0
+    while i < len(lines):
+        if not lines[i].startswith("/--"):
+            if lines[i].startswith("theorem "):
+                name = lines[i].split()[1]
+                raise Refused(f"{file}: 条件 `{name}` の直前に説明のコメント(`/--`)がありません")
+            i += 1
+            continue
+        start = i
+        while "-/" not in lines[i]:
+            i += 1
+            if i >= len(lines):
+                raise Refused(f"{file}: {start + 1} 行目の説明のコメントが閉じていません")
+        doc_raw = lines[start : i + 1]
+        i += 1
+        if i >= len(lines) or not lines[i].startswith("theorem "):
+            raise Refused(f"{file}: {start + 1} 行目の説明のコメントのすぐ次の行が `theorem` ではありません")
+        name = lines[i].split()[1]
+        body: list[str] = []
+        while i < len(lines) and lines[i] != SORRY:
+            if body and (lines[i].startswith("theorem ") or lines[i].startswith("/--")):
+                break
+            body.append(lines[i])
+            i += 1
+        if i >= len(lines) or lines[i] != SORRY:
+            raise Refused(f"{file}: 条件 `{name}` が、ちょうど `{SORRY}` の行で終わっていません")
+        code = "\n".join(body)
+        code = re.sub(r"\s*:=\s*by\s*$", "", code)
+        items.append(Item("condition", name, doc_lines(doc_raw, f"{file}: 条件 `{name}`"), code))
+        i += 1
+    if len(items) != theorem_count:
+        raise Refused(f"{file}: 行頭の `theorem` が {theorem_count} 個あるのに、切り出せた条件は {len(items)} 個です")
+    names = [item.name for item in items]
+    if len(set(names)) != len(names):
+        raise Refused(f"{file}: 同じ名前の条件があります")
+    return items
+
+
+def parse_defs(text: str, file: str) -> tuple[list[Item], list[Item]]:
+    blocks: list[list[str]] = []
+    current: list[str] = []
+    for line in text.split("\n"):
+        if line.strip() == "":
+            if current:
+                blocks.append(current)
+                current = []
+        else:
+            current.append(line)
+    if current:
+        blocks.append(current)
+    states: list[Item] = []
+    operations: list[Item] = []
+    for block in blocks:
+        decl_at = next(
+            (k for k, line in enumerate(block) if re.match(r"(structure|inductive|def) ", line)),
+            None,
+        )
+        if decl_at is None:
+            continue
+        keyword, name = block[decl_at].split()[:2]
+        kind = "operation" if keyword == "def" else "state"
+        if decl_at == 0 or not block[0].startswith("/--"):
+            raise Refused(f"{file}: `{name}` の直前に説明のコメント(`/--`)がありません")
+        doc = doc_lines(block[:decl_at], f"{file}: `{name}`")
+        item = Item(kind, name, doc, "\n".join(block[decl_at:]))
+        (operations if kind == "operation" else states).append(item)
+    return states, operations
+
+
+def section(text: str, heading: str) -> str | None:
+    """Markdown の `## 見出し` の節の中身(次の `## ` まで)。無ければ None。"""
+    lines = text.split("\n")
+    for k, line in enumerate(lines):
+        if line.strip() == heading:
+            body: list[str] = []
+            for rest in lines[k + 1 :]:
+                if rest.startswith("## ") or rest.startswith("# "):
+                    break
+                body.append(rest)
+            return "\n".join(body).strip()
+    return None
+
+
+def build_model(name: str, read) -> Model:
+    """`read(ファイル名)` はファイルの中身か None を返す。"""
+    where = f"{MODELS}/{name}"
+    statements = read("Statements.lean")
+    defs = read("Defs.lean")
+    readme = read("README.md")
+    for file, text in (("Statements.lean", statements), ("Defs.lean", defs), ("README.md", readme)):
+        if text is None:
+            raise Refused(f"{where}/{file} がありません")
+    conditions = parse_statements(statements, f"{where}/Statements.lean")
+    states, operations = parse_defs(defs, f"{where}/Defs.lean")
+    assumptions = section(readme, ASSUMPTIONS)
+    if assumptions is None:
+        raise Refused(f"{where}/README.md に `{ASSUMPTIONS}` の節がありません")
+    unproved_text = read("unproved.txt") or ""
+    unproved = [line.strip() for line in unproved_text.split("\n") if line.strip() and not line.startswith("#")]
+    known = {item.name for item in conditions}
+    for missing in [u for u in unproved if u not in known]:
+        raise Refused(f"{where}/unproved.txt の `{missing}` は、Statements.lean に無い条件です")
+    unproved_section = section(readme, UNPROVED_SECTION)
+    if unproved and not unproved_section:
+        raise Refused(f"{where}/README.md に、証明できなかった条件の代わりのテストを書く `{UNPROVED_SECTION}` の節がありません")
+    return Model(name, states, operations, conditions, unproved, unproved_section, assumptions)
+
+
+def load_model(name: str) -> Model:
+    folder = ROOT / MODELS / name
+    if not folder.is_dir():
+        raise Refused(f"モデルのフォルダ lean/{MODELS}/{name} がありません")
+
+    def read(file: str) -> str | None:
+        path = folder / file
+        return path.read_text(encoding="utf-8") if path.is_file() else None
+
+    return build_model(name, read)
+
+
+# ---- 写し ----------------------------------------------------------------------
+
+
+def one_line(doc: list[str]) -> str:
+    return " ".join(doc).replace("|", "\\|")
+
+
+def render(model: Model) -> str:
+    out: list[str] = [
+        f"> この枠の中は、`lean/formulas sync` がモデルのフォルダ `lean/{MODELS}/{model.name}/` から写した物です。"
+        "正はモデルのフォルダにあり、ここを手で書き換えません。証明の中身は載せません。",
+        "",
+        "### 状態の定義",
+        "",
+    ]
+    if not model.states:
+        out += ["(状態の型はありません)", ""]
+    for item in model.states:
+        out += [f"#### `{item.name}`", "", *item.doc, "", "```lean", item.code, "```", ""]
+    out += ["### 操作", ""]
+    if model.operations:
+        out += ["| 名前 | 説明 |", "|---|---|"]
+        out += [f"| `{item.name}` | {one_line(item.doc)} |" for item in model.operations]
+    else:
+        out += ["(操作はありません)"]
+    out += ["", "### 条件", ""]
+    for item in model.conditions:
+        mark = "証明できなかった" if item.name in model.unproved else "証明済み"
+        out += [f"#### `{item.name}`({mark})", "", f"**{item.doc[0]}**", ""]
+        if len(item.doc) > 1:
+            out += [" ".join(item.doc[1:]), ""]
+        out += ["```lean", item.code, "```", ""]
+    out += ["### 証明できなかった条件", ""]
+    if model.unproved:
+        out += [model.unproved_section or "", ""]
+    else:
+        out += ["ありません。", ""]
+    out += ["### 仮定", "", model.assumptions or "(書かれていません)"]
+    return "\n".join(out).rstrip("\n") + "\n"
+
+
+@dataclass
+class Frame:
+    model: str
+    begin: int  # begin の行の位置
+    end: int  # end の行の位置
+
+
+def find_frames(lines: list[str], doc: str) -> list[Frame]:
+    frames: list[Frame] = []
+    open_frame: tuple[str, int] | None = None
+    for k, line in enumerate(lines):
+        m = BEGIN.match(line.strip())
+        if m:
+            if open_frame:
+                raise Refused(f"{doc}: {open_frame[1] + 1} 行目の枠が閉じる前に、次の枠が始まっています")
+            open_frame = (m.group(1), k)
+        elif line.strip() == END:
+            if not open_frame:
+                raise Refused(f"{doc}: {k + 1} 行目の `{END}` に対応する始まりがありません")
+            frames.append(Frame(open_frame[0], open_frame[1], k))
+            open_frame = None
+    if open_frame:
+        raise Refused(f"{doc}: {open_frame[1] + 1} 行目の枠が閉じていません(`{END}` がありません)")
+    if not frames:
+        raise Refused(f"{doc}: 写しの枠(`<!-- lean-formulas:begin model=<名前> -->`)がありません")
+    return frames
+
+
+def read_doc(path: str) -> list[str]:
+    file = Path(path)
+    if not file.is_file():
+        raise Refused(f"設計書 {path} がありません")
+    return file.read_text(encoding="utf-8").split("\n")
+
+
+def rebuilt(lines: list[str], frames: list[Frame]) -> list[str]:
+    rendered = {frame.model: render(load_model(frame.model)) for frame in frames}
+    out: list[str] = []
+    cursor = 0
+    for frame in frames:
+        out += lines[cursor : frame.begin + 1]
+        out += ["", *rendered[frame.model].rstrip("\n").split("\n"), ""]
+        cursor = frame.end
+    out += lines[cursor:]
+    return out
+
+
+def cmd_render(args) -> int:
+    sys.stdout.write(render(load_model(args.name)))
+    return 0
+
+
+def cmd_sync(args) -> int:
+    lines = read_doc(args.doc)
+    frames = find_frames(lines, args.doc)
+    new = rebuilt(lines, frames)
+    if new != lines:
+        Path(args.doc).write_text("\n".join(new), encoding="utf-8")
+    print(f"枠 {len(frames)} 個を写しました({'書き換えあり' if new != lines else '変わりなし'})")
+    return 0
+
+
+HEADING = re.compile(r"^#### `([^`]+)`")
+
+
+def named_parts(text: str) -> dict[str, str]:
+    """枠の中身を、名前(状態・条件)と節(操作・証明できなかった条件・仮定など)ごとに分ける。"""
+    parts: dict[str, list[str]] = {}
+    key = "(冒頭)"
+    for line in text.split("\n"):
+        m = HEADING.match(line)
+        if m:
+            key = m.group(1)
+        elif line.startswith("### "):
+            key = line[4:].strip()
+        parts.setdefault(key, []).append(line)
+    return {k: "\n".join(v).strip() for k, v in parts.items()}
+
+
+def cmd_check(args) -> int:
+    lines = read_doc(args.doc)
+    frames = find_frames(lines, args.doc)
+    differing: list[str] = []
+    for frame in frames:
+        current = "\n".join(lines[frame.begin + 1 : frame.end]).strip()
+        expected = render(load_model(frame.model)).strip()
+        if current == expected:
+            continue
+        now, want = named_parts(current), named_parts(expected)
+        names = [k for k in want if now.get(k) != want[k]] + [k for k in now if k not in want]
+        differing += [f"{frame.model}: {name}" for name in names] or [f"{frame.model}: (並び)"]
+    if differing:
+        print("写しがモデルのフォルダと違います(`lean/formulas sync` で写し直すか、条件の変更の手順へ):")
+        for name in differing:
+            print(f"  {name}")
+        return 1
+    print(f"枠 {len(frames)} 個: モデルのフォルダと同じです")
+    return 0
+
+
+def cmd_count(args) -> int:
+    model = load_model(args.name)
+    total = len(model.conditions)
+    unproved = len(model.unproved)
+    print(f"条件 {total} 個(証明済み {total - unproved}、証明できなかった {unproved})")
+    return 0
+
+
+# ---- 起点からの変わり方 ----------------------------------------------------------
+
+
+def load_model_at(name: str, base: str) -> Model | None:
+    """git の版 `base` のモデル。その版にモデルのフォルダが無ければ None。"""
+    top = subprocess.run(
+        ["git", "rev-parse", "--show-toplevel"], cwd=ROOT, capture_output=True, text=True
+    )
+    if top.returncode != 0:
+        raise Refused("git のリポジトリの中ではありません")
+    prefix = ROOT.relative_to(Path(top.stdout.strip())).as_posix()
+    prefix = "" if prefix == "." else prefix + "/"
+    verified = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"], cwd=ROOT, capture_output=True, text=True
+    )
+    if verified.returncode != 0:
+        raise Refused(f"git の版 {base} が読めません")
+
+    def read(file: str) -> str | None:
+        shown = subprocess.run(
+            ["git", "show", f"{base}:{prefix}{MODELS}/{name}/{file}"], cwd=ROOT, capture_output=True
+        )
+        return shown.stdout.decode("utf-8") if shown.returncode == 0 else None
+
+    if read("Statements.lean") is None and read("Defs.lean") is None:
+        return None
+    return build_model(name, read)
+
+
+def cmd_diff(args) -> int:
+    before = load_model_at(args.name, args.base)
+    after = load_model(args.name)
+    tracked = lambda m: {i.name: i for i in (m.states + m.conditions)} if m else {}  # noqa: E731
+    old, new = tracked(before), tracked(after)
+    rows: list[tuple[str, str]] = []
+    for name, item in new.items():
+        if name not in old:
+            rows.append((name, "足した"))
+        elif old[name].code != item.code:
+            rows.append((name, "文が変わった"))
+        elif old[name].doc != item.doc:
+            rows.append((name, "説明だけ変わった"))
+    rows += [(name, "消した") for name in old if name not in new]
+    if not rows:
+        print(f"{args.name}: {args.base} から、状態の定義と条件の変わりはありません")
+        return 0
+    for name, change in rows:
+        kind = "状態の定義" if (new.get(name) or old.get(name)).kind == "state" else "条件"
+        print(f"{change}\t{kind}\t{name}")
+    return 1
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="モデルのフォルダから設計書の式の節を写す")
+    sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("render")
+    p.add_argument("name")
+    p.set_defaults(run=cmd_render)
+    p = sub.add_parser("sync")
+    p.add_argument("doc")
+    p.set_defaults(run=cmd_sync)
+    p = sub.add_parser("check")
+    p.add_argument("doc")
+    p.set_defaults(run=cmd_check)
+    p = sub.add_parser("diff")
+    p.add_argument("name")
+    p.add_argument("--base", required=True)
+    p.set_defaults(run=cmd_diff)
+    p = sub.add_parser("count")
+    p.add_argument("name")
+    p.set_defaults(run=cmd_count)
+    args = parser.parse_args()
+    try:
+        return args.run(args)
+    except Refused as refused:
+        print(f"lean/formulas: {refused}", file=sys.stderr)
+        print(HOW_TO_FIX, file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

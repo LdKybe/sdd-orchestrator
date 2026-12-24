@@ -1,0 +1,239 @@
+#!/usr/bin/env -S uv run --no-project python
+"""見直したスキルが、保つ決まりを失っていないかを機械的に確かめる。
+
+  .kiro/trials/check-skills --base <直す前の git の版> --contracts <contracts.md> [--only <スキル> ...]
+                            [--allow-template <ひな形> ...] [--allow-change <パス> ...] [--allow-tools <スキル> ...]
+                            [--allow-description <スキル> ...]
+
+kiro のプラグイン(app/plugins/kiro)の、作業フォルダの中身(未コミットの変更も含む)を、直す前の版と、保つ決まりの一覧に照らして確かめる。
+読むだけで、何も書かない。全部通れば終了コード 0、1 つでも落ちれば 1、引数や入力の誤りは 2。
+
+スキルごとの確かめ(見るのは SKILL.md と rules/*.md だけ。UPSTREAM.md は見ない):
+- frontmatter      冒頭の欄(最初の `---` から次の `---` まで)が、直す前と 1 字も違わない。
+                    --allow-tools に渡したスキルは、`allowed-tools:` の行の違いだけを許し、NOTE の行で出す。
+                    --allow-description に渡したスキルは、`description:` の行の違いだけを許し、NOTE の行で出す
+- contract-words   一覧の、そのスキルの節の「字面の言葉」のコードの書式の言葉が、本文か規則に全部ある
+- local-addition   「local addition」という言葉が、本文にも規則にも無い
+- template-headings そのスキルが読むひな形の、見出しと書式の行が、直す前と同じ。
+                    --allow-template に渡したひな形(specs/design.md の形)は、意図して変えた物として
+                    確かめず、確かめなかったことを NOTE の行で出す
+
+全体の確かめ(--only を付けても行う):
+- untouched        QA の記録の規則、QA のひな形、実装のスキルのフォルダに、直す前との差分が無い。
+                    --allow-change に渡した物(この 3 つのパスのどれか)は、意図して変えた物として
+                    落とさず、差分のあるファイルを NOTE の行で出す
+"""
+
+import argparse
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PLUGIN = "app/plugins/kiro"
+SKILLS = PLUGIN + "/skills"
+TEMPLATES = PLUGIN + "/templates"
+# 実装のスキルと、外の物の写し
+EXCLUDED_SKILLS = ("impl", "grilling")
+UNTOUCHED = (PLUGIN + "/rules/qa-record.md", TEMPLATES + "/specs/qa", SKILLS + "/impl")
+WORDS_HEADING = "### 字面の言葉"
+# そのスキルが読むひな形。見出しと書式の行が変わると、作られる書類の形が変わる
+TEMPLATES_OF = {
+    "spec-init": ("specs/init.json", "specs/requirements-init.md"),
+    "spec-requirements": ("specs/requirements-init.md", "specs/requirements.md"),
+    "spec-design": ("specs/design.md", "specs/research.md"),
+    "spec-tasks": ("specs/tasks.md",),
+    "steering": ("steering/product.md", "steering/structure.md", "steering/tech.md"),
+    "steering-custom": (
+        "steering-custom/api-standards.md", "steering-custom/authentication.md",
+        "steering-custom/database.md", "steering-custom/deployment.md",
+        "steering-custom/error-handling.md", "steering-custom/security.md",
+        "steering-custom/testing.md",
+    ),
+}
+# ひな形の中で、形を決める行: 見出し、タスクのチェックボックス、タスクの注記
+SHAPE_LINE = re.compile(r"^(#{1,6} |- \[ \]|\s+- _)")
+
+
+class Refused(Exception):
+    pass
+
+
+def git(top: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", "-C", str(top), *args], capture_output=True, text=True)
+
+
+def without_lines(block: str | None, keys: tuple[str, ...]) -> str | None:
+    """冒頭の欄から、keys(`allowed-tools:` の形)で始まる行を除く。"""
+    if block is None:
+        return None
+    return "\n".join(line for line in block.split("\n") if not line.startswith(keys))
+
+
+def frontmatter(text: str) -> str | None:
+    lines = text.split("\n")
+    if not lines or lines[0] != "---":
+        return None
+    for index in range(1, len(lines)):
+        if lines[index] == "---":
+            return "\n".join(lines[: index + 1])
+    return None
+
+
+def contract_words(contracts: str) -> dict[str, list[str]]:
+    """一覧の `## <スキル>` の節ごとに、「字面の言葉」の下の箇条書きの最初のコードの書式の言葉を集める。"""
+    words: dict[str, list[str]] = {}
+    skill, inside = None, False
+    for line in contracts.split("\n"):
+        if line.startswith("## "):
+            skill, inside = line[3:].strip(), False
+            words.setdefault(skill, [])
+        elif line.startswith("### "):
+            inside = line.strip() == WORDS_HEADING
+        elif inside and skill and line.startswith("- "):
+            found = re.match(r"- `([^`]+)`", line)
+            if found:
+                words[skill].append(found.group(1))
+    return words
+
+
+def shape(text: str, path: str) -> list[str]:
+    if path.endswith(".json"):
+        return text.split("\n")
+    return [line for line in text.split("\n") if SHAPE_LINE.match(line)]
+
+
+def check(
+    top: Path, base: str, contracts: Path, only: list[str], allowed: list[str], changes: tuple[str, ...] = (),
+    tools: tuple[str, ...] = (), descriptions: tuple[str, ...] = (),
+) -> tuple[list[str], list[str]]:
+    """落ちた項目と、確かめなかった物の知らせを返す。"""
+    known = {template for templates in TEMPLATES_OF.values() for template in templates}
+    unknown_templates = [name for name in allowed if name not in known]
+    if unknown_templates:
+        raise Refused(f"道具が知らないひな形です: {', '.join(unknown_templates)}")
+    unknown_changes = [name for name in changes if name not in UNTOUCHED]
+    if unknown_changes:
+        raise Refused(f"変えると宣言できない物です: {', '.join(unknown_changes)}(宣言できるのは {', '.join(UNTOUCHED)})")
+    if base.startswith("-") or git(top, "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}").returncode != 0:
+        raise Refused(f"git の版がありません: {base}")
+    if not contracts.is_file():
+        raise Refused(f"保つ決まりの一覧がありません: {contracts}")
+    words = contract_words(contracts.read_text(encoding="utf-8"))
+
+    skills = sorted(
+        p.name for p in (top / SKILLS).iterdir()
+        if p.name not in EXCLUDED_SKILLS and (p / "SKILL.md").is_file()
+    )
+    unknown = [name for name in (*only, *tools, *descriptions) if name not in skills]
+    if unknown:
+        raise Refused(f"スキルがありません: {', '.join(unknown)}")
+    targets = only or skills
+
+    def at_base(path: str) -> str | None:
+        shown = git(top, "show", f"{base}:{path}")
+        return shown.stdout if shown.returncode == 0 else None
+
+    failures: list[str] = []
+    notes: list[str] = []
+    for skill in targets:
+        folder = top / SKILLS / skill
+        body = (folder / "SKILL.md").read_text(encoding="utf-8")
+        rules = [p for p in sorted((folder / "rules").glob("*.md"))] if (folder / "rules").is_dir() else []
+        texts = [body] + [p.read_text(encoding="utf-8") for p in rules]
+
+        before = at_base(f"{SKILLS}/{skill}/SKILL.md")
+        if before is None:
+            failures.append(f"{skill} frontmatter: 直す前の版に SKILL.md がありません")
+        elif frontmatter(body) is None or frontmatter(body) != frontmatter(before):
+            keys = tuple(
+                key for key, named in (("allowed-tools:", tools), ("description:", descriptions))
+                if skill in named
+            )
+            if keys and without_lines(frontmatter(body), keys) == without_lines(frontmatter(before), keys):
+                lines = "・".join(key.rstrip(":") for key in keys)
+                notes.append(f"{skill} frontmatter: {lines} の行の違いは、変えると宣言されたので通します")
+            else:
+                failures.append(f"{skill} frontmatter: 冒頭の欄が直す前と違います")
+
+        if skill not in words:
+            failures.append(f"{skill} contract-words: 一覧に、このスキルの節がありません")
+        else:
+            if not words[skill]:
+                failures.append(f"{skill} contract-words: 一覧の節に「字面の言葉」がありません")
+            joined = "\n".join(texts)
+            for word in words[skill]:
+                if word not in joined:
+                    failures.append(f"{skill} contract-words: 「{word}」が本文にも規則にもありません")
+
+        for name, text in zip(["SKILL.md"] + [f"rules/{p.name}" for p in rules], texts):
+            if "local addition" in text.lower():
+                failures.append(f"{skill} local-addition: {name} に「local addition」が残っています")
+
+        for template in TEMPLATES_OF.get(skill, ()):
+            path = f"{TEMPLATES}/{template}"
+            if template in allowed:
+                notes.append(f"{skill} template-headings: {path} は、変えると宣言されたので確かめていません")
+                continue
+            before_template = at_base(path)
+            current = top / path
+            if before_template is None or not current.is_file():
+                failures.append(f"{skill} template-headings: {path} が、直す前の版か作業フォルダにありません")
+            elif shape(current.read_text(encoding="utf-8"), path) != shape(before_template, path):
+                failures.append(f"{skill} template-headings: {path} の見出しか書式の行が直す前と違います")
+
+    for path in UNTOUCHED:
+        changed = git(top, "diff", "--name-only", base, "--", path).stdout.split()
+        untracked = git(top, "ls-files", "--others", "--exclude-standard", "--", path).stdout.split()
+        differing = sorted(set(changed + untracked))
+        if path in changes:
+            for name in differing:
+                notes.append(f"(全体) untouched: {name} は直す前と違いますが、変えると宣言されたので通します")
+            if not differing:
+                notes.append(f"(全体) untouched: {path} は変えると宣言されましたが、直す前との差分はありません")
+            continue
+        for name in differing:
+            failures.append(f"(全体) untouched: {name} が直す前と違います")
+    return failures, notes
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="見直したスキルが、保つ決まりを失っていないかを確かめる")
+    parser.add_argument("--base", required=True)
+    parser.add_argument("--contracts", required=True)
+    parser.add_argument("--only", nargs="+", default=[])
+    parser.add_argument("--allow-template", nargs="+", default=[], help="意図して変えたひな形(specs/design.md の形)")
+    parser.add_argument(
+        "--allow-change", nargs="+", default=[], help="差分が無いことを求める物のうち、意図して変えた物(app/plugins/kiro/skills/impl の形)"
+    )
+    parser.add_argument("--allow-tools", nargs="+", default=[], help="冒頭の欄の allowed-tools の行の違いを許すスキル")
+    parser.add_argument(
+        "--allow-description", nargs="+", default=[], help="冒頭の欄の description の行の違いを許すスキル"
+    )
+    args = parser.parse_args()
+    shown = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    if shown.returncode != 0:
+        print("git のリポジトリの中で走らせてください", file=sys.stderr)
+        return 2
+    try:
+        failures, notes = check(
+            Path(shown.stdout.strip()), args.base, Path(args.contracts), args.only, args.allow_template,
+            tuple(args.allow_change), tuple(args.allow_tools), tuple(args.allow_description),
+        )
+    except Refused as refused:
+        print(str(refused), file=sys.stderr)
+        return 2
+    for line in notes:
+        print(f"NOTE {line}")
+    for line in failures:
+        print(f"FAIL {line}")
+    if failures:
+        print(f"{len(failures)} 件が落ちました")
+        return 1
+    print("全部通りました")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

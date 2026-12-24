@@ -1,0 +1,120 @@
+#!/usr/bin/env -S uv run --no-project python
+"""git の版ごとに、見直しの対象のスキルとひな形の長さを数える。
+
+  .kiro/trials/skill-size --ref <git の版> [--json]
+
+数えるのは、その版の中身だけ(作業フォルダの未コミットの変更は読まない)。
+- スキル: app/plugins/kiro/skills/*/ の SKILL.md(本文)と rules/*.md(規則)。実装のスキル(impl)と、
+  外の物の写し(grilling)は数えない。
+- ひな形: app/plugins/kiro/templates/ の下。QA のひな形(specs/qa/)は数えない。
+
+行は `wc -l` と同じく改行の数。トークンは目安で、文字数 ÷ 4 の切り上げ
+(手元にトークンを数える道具が無い。本文は英語なので、この割り算を目安にする)。
+"""
+
+import argparse
+import json
+import math
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SKILLS = "app/plugins/kiro/skills"
+TEMPLATES = "app/plugins/kiro/templates"
+EXCLUDED_SKILLS = ("impl", "grilling")
+EXCLUDED_TEMPLATES = TEMPLATES + "/specs/qa/"
+
+
+class Refused(Exception):
+    pass
+
+
+def git(*args: str) -> str:
+    result = subprocess.run(["git", "-C", str(HERE), *args], capture_output=True, text=True)
+    if result.returncode != 0:
+        raise Refused(f"git {args[0]} に失敗しました: {result.stderr.strip()}")
+    return result.stdout
+
+
+def measure(text: str) -> dict[str, int]:
+    return {"lines": text.count("\n"), "chars": len(text), "tokens": math.ceil(len(text) / 4)}
+
+
+def add(total: dict[str, int], part: dict[str, int]) -> None:
+    for key in ("lines", "chars", "tokens"):
+        total[key] = total.get(key, 0) + part[key]
+
+
+def collect(ref: str) -> dict:
+    if ref.startswith("-"):
+        raise Refused(f"git の版がありません: {ref}")
+    try:
+        commit = git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}").strip()
+    except Refused:
+        raise Refused(f"git の版がありません: {ref}") from None
+    top = git("rev-parse", "--show-toplevel").strip()
+    names = subprocess.run(
+        ["git", "-C", top, "ls-tree", "-r", "--name-only", commit, "--", SKILLS, TEMPLATES],
+        capture_output=True, text=True, check=True,
+    ).stdout.splitlines()
+
+    def show(path: str) -> str:
+        return subprocess.run(
+            ["git", "-C", top, "show", f"{commit}:{path}"], capture_output=True, text=True, check=True
+        ).stdout
+
+    zero = lambda: {"lines": 0, "chars": 0, "tokens": 0}  # noqa: E731
+    skills: dict[str, dict] = {}
+    templates = zero()
+    for path in sorted(names):
+        parts = path.split("/")
+        if path.startswith(SKILLS + "/"):
+            skill, *rest = parts[len(SKILLS.split("/")):]
+            if skill in EXCLUDED_SKILLS:
+                continue
+            if rest == ["SKILL.md"]:
+                kind = "body"
+            elif len(rest) == 2 and rest[0] == "rules" and rest[1].endswith(".md"):
+                kind = "rules"
+            else:
+                continue
+            entry = skills.setdefault(skill, {"body": zero(), "rules": zero()})
+            add(entry[kind], measure(show(path)))
+        elif path.startswith(TEMPLATES + "/") and not path.startswith(EXCLUDED_TEMPLATES):
+            add(templates, measure(show(path)))
+    total = {"body": zero(), "rules": zero()}
+    for entry in skills.values():
+        add(total["body"], entry["body"])
+        add(total["rules"], entry["rules"])
+    return {"ref": ref, "commit": commit, "skills": skills, "skills_total": total, "templates": templates}
+
+
+def render(data: dict) -> str:
+    rows = ["| スキル | 本文(行) | 本文(トークンの目安) | 規則(行) | 規則(トークンの目安) |", "|---|---|---|---|---|"]
+    for name, entry in data["skills"].items():
+        rows.append(f"| `{name}` | {entry['body']['lines']} | {entry['body']['tokens']} | {entry['rules']['lines']} | {entry['rules']['tokens']} |")
+    total = data["skills_total"]
+    rows.append(f"| 合計({len(data['skills'])} 個) | {total['body']['lines']} | {total['body']['tokens']} | {total['rules']['lines']} | {total['rules']['tokens']} |")
+    rows.append("")
+    rows.append(f"ひな形(QA のひな形を除く): {data['templates']['lines']} 行、トークンの目安 {data['templates']['tokens']}")
+    rows.append(f"版: {data['commit']}")
+    return "\n".join(rows)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="版ごとのスキルとひな形の長さを数える")
+    parser.add_argument("--ref", required=True)
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args()
+    try:
+        data = collect(args.ref)
+    except Refused as refused:
+        print(str(refused), file=sys.stderr)
+        return 2
+    print(json.dumps(data, ensure_ascii=False, indent=2) if args.json else render(data))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

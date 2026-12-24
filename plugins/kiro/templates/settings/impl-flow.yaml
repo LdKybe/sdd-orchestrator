@@ -1,0 +1,9 @@
+# How /kiro:impl runs. Copy to .kiro/settings/impl-flow.yaml (the project settings screen of the
+# Web chat writes the same file). A missing key means the default. Invocation flags override it.
+
+# Who implements each sub-task: main (the agent that runs /kiro:impl) or subagent (an implementer
+# subagent per sub-task).
+implementer: main
+
+# When a reviewer subagent reviews: task (each sub-task), major (each major task), none.
+review: major

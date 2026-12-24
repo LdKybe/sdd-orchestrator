@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# PostToolUse フック (Write / Edit / MultiEdit の直後) の入口。設定は hooks/hooks.json。
+# QA の記録 (.kiro/specs/<名前>/qa/<名前>.yaml) への書き込みだけを、プラグインの検査のコマンド
+# (qa-check hook) に渡す。検査の決まりは backend/kiro_spec にあり、ここは絞り込みだけを持つ。
+#
+# 絞り込みは 2 段。ここ (1 段目) では標準入力の JSON の "file_path" の値を grep で見るだけにして、
+# QA の記録でない書き込み (ほとんどの書き込み) では Python を起動せず、何も出さずに 0 で終わる
+# (書くたびの待ち時間を増やさないため。要件 6.4)。正確な判定は qa-check hook がやり直す。
+# サブエージェントの書き込みも同じ入力で来る (6.6)。jq や python に頼らないのは、どの環境でも動くため。
+
+# 旧いフック (プロジェクトの .claude/hooks/qa-check) があるプロジェクトでは、そちらが検査するので、
+# 二重に伝えないよう、何も出さずに 0 で終わる。
+if [[ -e ${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/qa-check ]]; then
+  exit 0
+fi
+
+command=${BASH_SOURCE[0]%/*}/../bin/qa-check
+input=$(cat)
+
+# 書いた内容 (content) の中の文字列は引用符がエスケープされるので、"file_path" の値だけに当たる。
+# 1 段目は、値の中に .kiro があり、その後に specs/、さらにその後に /qa/ があって、最後の名前が
+# QA の記録の名前 (interview・index・Q-<番号>) の .yaml なら通す。.kiro と specs の間、/qa/ と
+# 最後の名前の間には何があってもよい (. や .. や // の入ったパスも、相対パスも取りこぼさない)。
+# パスを正規化しないので、通った物のうち QA の記録でない物 (qa/ の下のさらに下、.. で外へ出る物
+# など) は qa-check hook が正規化して判定し直し、何も伝えずに 0 で終わる (Python を 1 回起動する
+# だけ)。.kiro/…/specs/…/qa/ の形の無い書き込み (.kiro/steering/qa/ や docs/qa/ など) は、
+# 検査のコマンドが無いときでも、ここで何も伝えずに 0 で終わる (6.4)。
+pattern='"file_path"[[:space:]]*:[[:space:]]*"[^"]*\.kiro/([^"]*/)?specs/[^"]*/qa/([^"]*/)?(interview|index|Q-[0-9]+)\.yaml"'
+if ! LC_ALL=C grep -Eq -- "$pattern" <<<"$input"; then
+  exit 0
+fi
+
+# 検査を動かせなかったことを、エージェントに伝える (6.8)。PostToolUse の終了コード 2 は
+# 書き込みを取り消さず、標準エラーの文面がエージェントに届く (2 以外の失敗は届かない)。
+# $1: 動かせなかったわけ (「…、検査できませんでした。」の前に入る)
+cannot_check() {
+  cat >&2 <<EOM
+QA の記録の検査のコマンド(qa-check)$1、検査できませんでした。書いた内容は残っています。
+プロジェクトの直下で \`qa-check <面談の名前>\` を走らせて検査してください。それもできないときは、ひな形と見比べて確かめてください。
+EOM
+  exit 2
+}
+
+if [[ ! -x $command ]]; then
+  cannot_check "が見つからず"
+fi
+
+# 入力をそのまま渡す。出力 (誤りの文面、追加の文脈) は qa-check hook からそのまま流れる。
+# 0 (誤り無し) と 2 (誤りをエージェントに伝える) はそのまま返す。それ以外 (import の失敗の 1、
+# バックエンドの環境が無いときの 127 など) は検査そのものが動かなかったので、qa-check の
+# 標準エラー (手がかり) の後に「検査できなかった」を足して 2 にする。
+"$command" hook <<<"$input"
+code=$?
+case $code in
+  0 | 2) exit "$code" ;;
+  *) cannot_check "が終了コード $code で終わり" ;;
+esac

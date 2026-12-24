@@ -1,0 +1,20 @@
+# Settings of the Japanese wording review (`kiro-wording`). The rule is the plugin's rules/wording-review.md.
+# Copy this file to .kiro/settings/wording.yaml. Without the file, the list of words is empty and the
+# review uses the values shown here.
+version: 1
+
+review:
+  # Reviews with findings before the writer may settle the fixed text with `kiro-wording settle`.
+  max_reviews: 2
+  # Documents directly under the spec folder that must be reviewed before the user is told.
+  # Every Markdown file there gets the word check; open questions (qa/Q-NN.yaml) are always reviewed.
+  documents: [brief.md, requirements.md, design.md, tasks.md, research.md]
+
+# Words that read unnaturally. Add a word when a reviewer returns a finding of the kind `言葉`, or
+# when the user points one out. `word`, `instead`, and `why` are required; `allow` lists phrases that
+# contain the word and are fine. Words inside 「」 and code are not counted.
+words: []
+# - word: 足す決まり
+#   instead: 加わる決まり、追加する規則
+#   why: ふつうは使わない言い方
+#   allow: []

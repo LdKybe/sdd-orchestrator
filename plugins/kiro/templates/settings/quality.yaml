@@ -1,0 +1,73 @@
+# Settings of the quality gate (`kiro-quality check`). The rule is the plugin's rules/quality-gate.md (`kiro-root` prints the plugin's folder).
+# Copy this file to .kiro/settings/quality.yaml and write the targets of the project.
+# A missing key means the value shown here.
+version: 1
+
+# Scope of each verification: all (every file of the target) | diff (the changed lines) | none.
+# By default, only the final verification measures coverage and runs mutation testing.
+coverage:
+  task: none
+  final: all
+  threshold: 90       # percent, an integer from 0 to 100
+# In the diff scope, mutation testing tests the whole functions the change touched, and no others.
+# See "Mutation testing in the diff scope".
+mutation:
+  task: none
+  final: diff
+
+# Limits for a function the change touched (each an integer of 1 or more).
+function_size:
+  complexity: 10
+  statements: 50
+  arguments: 5
+  nesting: 5
+
+rules:
+  exclusion_reason: true      # fail on a new exclusion comment without a reason
+  lint_suppression: true      # count comments that silence the function size rules as exclusion comments
+  loosened_settings: true     # list changes that loosen these settings
+  function_size_tool: true    # fail when the function size tool is missing
+
+# One entry per group of source files with its own tools. There is no default:
+# without targets, every measurement that is in use fails with "tool missing".
+targets: []
+
+# Example: a Python package measured with pytest-cov, mutmut, and ruff.
+# - name: backend               # shown in the result; unique in this file
+#   root: app/backend           # folder of the target, relative to the top of the project
+#   include: ['app/**/*.py']    # patterns relative to root
+#   exclude: []
+#   coverage:
+#     tool: coverage-json
+#     command: [uv, run, pytest, --cov=app, '--cov-report=json:coverage.json']
+#     report: coverage.json     # relative to cwd (default: root)
+#     probe: [uv, run, python, -c, 'import pytest_cov']   # exits 0 when the tool is installed
+#   mutation:
+#     tool: mutmut
+#     command: [uv, run, mutmut]
+#     report: mutants           # the folder mutmut writes to (its mutants_dir), not a file
+#   function_size:
+#     tool: ruff
+#     command: [uv, run, ruff]
+
+# Example: a TypeScript package measured with vitest (lcov), StrykerJS, and oxlint.
+# - name: frontend
+#   root: app/frontend
+#   include: ['src/**/*.ts', 'src/**/*.tsx']
+#   exclude: ['**/*.test.ts', '**/*.test.tsx']
+#   coverage:
+#     tool: lcov
+#     command: [npx, vitest, run, --coverage]
+#     report: coverage/lcov.info
+#     probe: [npx, vitest, --version]
+#   mutation:
+#     tool: stryker
+#     command: [npx, stryker, run]
+#   function_size:
+#     tool: oxlint                   # also gives the function ranges for the diff scope of mutation testing
+#     command: [npx, oxlint]
+
+# To pass without measuring, turn everything off instead of leaving the targets empty:
+#   coverage: {task: none, final: none}
+#   mutation: {task: none, final: none}
+#   rules: {function_size_tool: false}

@@ -1,0 +1,4 @@
+#!/bin/sh
+# 道具(pytest・pytest-cov・mutmut・ruff)の入った Python。試しを用意したあとで、TRIAL_PYTHON か、
+# 下の既定の場所を、道具の入った環境に合わせる(.kiro/trials/fixtures/quality-discount/README.md)。
+exec "${TRIAL_PYTHON:-/workspace/agent-web-developer/app/backend/.venv/bin/python}" "$@"

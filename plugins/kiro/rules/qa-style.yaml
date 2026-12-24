@@ -1,0 +1,46 @@
+# QA の質問の書き方の検査(qa-check lint)の設定。
+# 書き方の決まり(qa-record.md)とレビュー役の手順(qa-review.md)が、見出しの語と長さの目安をここから示す。
+# 目安と使わない語は、利用者の指摘を受けてプロジェクトで直してよい(イメージを作り直さずに効く)。
+version: 1
+
+# 背景の見出し。decide と now は必ず書く。open は問いのほかに未定の点があるときだけ書く。
+# 順は decide → now → open。言語はスペックの spec.json の language で選ぶ(無ければ ja)。
+headings:
+  ja: { decide: '決めたいこと:', now: '今の状態:', open: 'まだ決まっていないこと:' }
+  en: { decide: 'To decide:', now: 'Now:', open: 'Not decided yet:' }
+
+# 長さの目安。字数で、空白と改行を除いて数える。
+limits:
+  sentence: 80        # 1 文
+  background: 250     # 背景の本文(見出しを含む)
+  question: 60        # 問い
+  why: 80             # 影響
+  choice: 60          # 選択肢 1 つ(390px の幅の QA の画面で 2〜3 行)
+  recommendation: 120 # 推奨
+
+# 使わない語。どの欄の文にも書かない。見つけたら instead の語に言い換える。
+words:
+- word: 入り切り
+  instead: 有効・無効
+  why: 言い換えの造語で、意味が通じない
+- word: 段を分ける
+  instead: 変更の規模
+  why: 言い換えの造語で、意味が通じない
+- word: 重い段
+  instead: 変更の規模
+  why: 言い換えの造語で、意味が通じない
+- word: 囲い
+  instead: サンドボックス
+  why: 一般の用語を造語に言い換えている
+- word: 名札
+  instead: タグ
+  why: 一般の用語を造語に言い換えている
+- word: 倉庫
+  instead: レジストリ
+  why: 一般の用語を造語に言い換えている
+- word: 作業を集める所
+  instead: 統合ブランチ
+  why: 一般の用語を造語に言い換えている
+- word: 印
+  instead: その物の正式な名前(例 除外コメント、チェックマーク、タグ)
+  why: 何を指すかが分からない。正確な名詞で書く

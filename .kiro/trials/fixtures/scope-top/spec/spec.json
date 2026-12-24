@@ -1,0 +1,27 @@
+{
+  "feature_name": "scope-top",
+  "created_at": "2026-12-13T00:00:00Z",
+  "updated_at": "2026-12-13T00:00:00Z",
+  "language": "ja",
+  "phase": "initialized",
+  "requirement_sources": true,
+  "change_size": "small",
+  "change_size_reason": "large の基準はどちらも当たらず、変えるのは textstat.py の 1 ファイル。",
+  "lean_target": false,
+  "lean_target_reason": "出力の形を足すだけで、定義の言い直しでない条件が無い。",
+  "approvals": {
+    "requirements": {
+      "generated": false,
+      "approved": false
+    },
+    "design": {
+      "generated": false,
+      "approved": false
+    },
+    "tasks": {
+      "generated": false,
+      "approved": false
+    }
+  },
+  "ready_for_implementation": false
+}

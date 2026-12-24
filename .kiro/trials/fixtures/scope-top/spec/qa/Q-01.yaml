@@ -1,0 +1,32 @@
+id: Q-01
+interview: scope-top
+title: 大文字と小文字を区別するか
+status: 確定
+select: 1 つだけ
+background: |
+  `The` と `the` を同じ単語として数えるかを決めたいです。
+question: |
+  大文字と小文字を区別しますか。
+why: |
+  数えた結果の行の数と回数が変わります。
+choices:
+- id: A
+  recommended: true
+  text: |
+    区別しない。`The` と `the` は 1 つにまとめて数えます。
+- id: B
+  recommended: false
+  text: |
+    区別する。今の単語の数え方と同じです。
+recommendation: |
+  A。
+if_no_answer: |
+  A(区別しない)として進めます。
+answer:
+  selected:
+  - A
+  text: ''
+conclusion: |
+  大文字と小文字は区別せず、`The` と `the` は同じ単語として 1 つにまとめて数える。
+history: []
+version: 3

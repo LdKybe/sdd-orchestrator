@@ -1,0 +1,12 @@
+{ "diagnostics": [{"message": "function has too many statements (7). Maximum allowed is 5.","code": "eslint(max-statements)","severity": "error","url": "https://oxc.rs/docs/guide/usage/linter/rules/eslint/max-statements.html","help": "Consider splitting it into smaller functions.","filename": "src/sample/calc.ts","labels": [{"span": {"offset": 1050,"length": 268,"line": 47,"column": 19}}]},
+{"message": "function `long` has too many statements (7). Maximum allowed is 5.","code": "eslint(max-statements)","severity": "error","url": "https://oxc.rs/docs/guide/usage/linter/rules/eslint/max-statements.html","help": "Consider splitting it into smaller functions.","filename": "src/sample/calc.ts","labels": [{"span": {"offset": 1539,"length": 155,"line": 72,"column": 8}}]},
+{"message": "Function 'wide' has too many parameters (6). Maximum allowed is 5.","code": "eslint(max-params)","severity": "error","url": "https://oxc.rs/docs/guide/usage/linter/rules/eslint/max-params.html","help": "This rule enforces a maximum number of parameters allowed in function definitions.","filename": "src/sample/calc.ts","labels": [{"span": {"offset": 860,"length": 66,"line": 41,"column": 21}}]},
+{"message": "function has a complexity of 5. Maximum allowed is 4.","code": "eslint(complexity)","severity": "error","url": "https://oxc.rs/docs/guide/usage/linter/rules/eslint/complexity.html","filename": "src/sample/calc.ts","labels": [{"span": {"offset": 1050,"length": 268,"line": 47,"column": 19}}]},
+{"message": "Blocks are nested too deeply (4). Maximum allowed is 3.","code": "eslint(max-depth)","severity": "error","url": "https://oxc.rs/docs/guide/usage/linter/rules/eslint/max-depth.html","help": "Consider refactoring your code.","filename": "src/sample/calc.ts","labels": [{"span": {"offset": 1213,"length": 50,"line": 52,"column": 13}}]},
+{"message": "function `branchy` has a complexity of 5. Maximum allowed is 4.","code": "eslint(complexity)","severity": "error","url": "https://oxc.rs/docs/guide/usage/linter/rules/eslint/complexity.html","filename": "src/sample/calc.ts","labels": [{"span": {"offset": 1374,"length": 156,"line": 64,"column": 8}}]}],
+              "number_of_files": 1,
+              "number_of_rules": 4,
+              "threads_count": 32,
+              "start_time": 0.020647589
+            }
+            

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# 品質の確かめのコマンド。kiro のプラグインの純粋なパッケージ kiro_spec の quality.cli を、
+# libexec/run-python が見つけた Python で動かす(本体の app は読み込まない)。
+# イメージはプラグインの bin/ の物を /usr/local/bin にリンクする(app/plugins/README.md)。
+#
+#   kiro-quality check --phase task|final --base <コミット> [--head <コミット>]
+#       カレントディレクトリのプロジェクトで、カバレッジ・ミューテーションテスト・関数の大きさを
+#       道具ではかり、設定(.kiro/settings/quality.yaml)と比べる。
+#       標準出力に結果の JSON、標準エラーに要約。終了コード 0 だけが合格
+#       (1 は不合格、2 は走らせられなかった)。
+#
+# 決まりをリポジトリではなくイメージの中に置くのは、qa-check と同じ理由 (反映を通った物だけが
+# 動くようにするため)。カレントディレクトリは変えない (カレントディレクトリをプロジェクトとして読む)。
+#
+# KIRO_QUALITY_BACKEND / KIRO_QUALITY_PYTHON は、開発やテストでリポジトリを指すための上書き。
+# 例: KIRO_QUALITY_BACKEND=app/plugins/kiro/backend の絶対パス、
+# KIRO_QUALITY_PYTHON=app/backend/.venv/bin/python
+# 指定が無ければ、自分の実体の場所から見つける(libexec/run-python)。
+self=${BASH_SOURCE[0]}
+[[ $self == */* ]] || self=./$self
+while [[ -L $self ]]; do # /usr/local/bin などからのリンクを、実体までたどる
+  link=$(readlink "$self")
+  if [[ $link == /* ]]; then self=$link; else self=${self%/*}/$link; fi
+done
+RUN_BACKEND=${KIRO_QUALITY_BACKEND:-} RUN_PYTHON=${KIRO_QUALITY_PYTHON:-} \
+  exec "${self%/*}/../libexec/run-python" --clean-env kiro_spec.quality.cli "$@"

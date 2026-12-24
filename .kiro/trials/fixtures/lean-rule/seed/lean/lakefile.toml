@@ -1,0 +1,9 @@
+# Lean のモデルの Lake のプロジェクト(lean/README.md)。
+# モデルごとに、定義・証明のライブラリと、テストから動かす実行ファイル(<名前>_oracle)を足す。
+# 条件の文(Statements)は本体が sorry なので、既定のビルドの対象に入れない(lean/check の比較の段がビルドする)。
+# このプロジェクトには、まだモデルが無い。
+name = "lean_models"
+defaultTargets = ["OracleLib"]
+
+[[lean_lib]]
+name = "OracleLib"

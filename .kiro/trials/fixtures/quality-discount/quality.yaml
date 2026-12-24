@@ -1,0 +1,22 @@
+# 品質の確かめの設定(基準・上限・決まりは既定の値)。
+# ミューテーションテストの既定は、タスクの検証では「なし」。この題材は、タスクのレビューで見逃しによる
+# REJECTED を確かめるので、タスクの検証でも差分をはかると明記する。
+version: 1
+mutation:
+  task: diff
+  final: diff
+targets:
+- name: shop
+  root: .
+  include: ['shop/**/*.py']
+  coverage:
+    tool: coverage-json
+    command: [tools/python, -m, pytest, -q, --cov=shop, '--cov-report=json:coverage.json']
+    report: coverage.json
+    probe: [tools/python, -c, 'import pytest_cov']
+  mutation:
+    tool: mutmut
+    command: [tools/python, -m, mutmut]
+  function_size:
+    tool: ruff
+    command: [tools/python, -m, ruff]

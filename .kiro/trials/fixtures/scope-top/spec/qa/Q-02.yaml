@@ -1,0 +1,32 @@
+id: Q-02
+interview: scope-top
+title: 回数が同じ単語の並べ方
+status: 確定
+select: 1 つだけ
+background: |
+  回数が同じ単語をどの順に出すかを決めたいです。
+question: |
+  回数が同じ単語を、どの順に並べますか。
+why: |
+  上から N 個に入る単語が変わります。
+choices:
+- id: A
+  recommended: true
+  text: |
+    文章に先に出た順。
+- id: B
+  recommended: false
+  text: |
+    文字の順(辞書の順)。
+recommendation: |
+  A。
+if_no_answer: |
+  A(先に出た順)として進めます。
+answer:
+  selected:
+  - A
+  text: ''
+conclusion: |
+  回数が同じ単語は、文章に先に出た順に並べる。
+history: []
+version: 3

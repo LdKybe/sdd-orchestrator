@@ -1,0 +1,429 @@
+#!/usr/bin/env -S uv run --no-project python
+"""スペックを作るスキルの試しで、作られた書類を機械的に確かめる。
+
+  <このリポジトリ>/.kiro/trials/check-spec --name <試し用のプロジェクト> --expect done|stop --out <結果のフォルダ>
+                          [--size small|standard|large] [--workspace <作業場>]
+
+試し用のプロジェクトの会話(画面で開いた新しい会話)が、自分のフォルダを作業のフォルダにして走らせ、
+checks.json の中身を画面に出す。結果のフォルダは試し用のプロジェクトの中に置く(.kiro/trials/README.md)。
+
+試し用のプロジェクトの .kiro/specs/<1 つだけのスペック>/ を読み、検査ごとの合否を
+<結果のフォルダ>/checks.json に書く。プロジェクトには書かない。何度走らせても同じ中身になる。
+
+- --expect done: 初期化からタスクまで止まらずに進んだはずの回
+- --expect stop: 判断の質問を QA の記録に書いて止まったはずの回
+- --size: その回で記録されているはずの変更の規模(--expect done のときだけ)。渡さなければ、
+  記録が無いか、知っている値であることだけを見る
+
+設計書の見出しは、spec.json の change_size に合わせた組で確かめる(standard: 必ず書く節だけ。
+large: 今までの組と Design Decisions。記録なし: 今までの組)。--expect done の結果には、記録された
+規模(change_size)と、設計書の節ごとの行数(design_lines)も書く。
+
+spec.json に lean_target があるか、設計書に `## Lean Model` があるときは、検査 lean-section も行う。
+lean_target が真なら、`## Lean Model` と写しの枠があること、段階が実装完了でなければ、試し用の
+プロジェクトの lean/formulas check を、そのプロジェクトを作業のフォルダにして走らせ、写しが新しいこと。
+lean_target が偽か無いなら、`## Lean Model` が無いこと。
+
+記録された規模か --size が small のときは、小さな変更の組で確かめる。小さな変更のスペックは
+要件の書類と spec.json だけを持ち(設計書とタスクの書類は無い)、要件の承認のあとは phase が
+requirements-generated、要件だけが承認済みで、ready_for_implementation が真になっている。
+
+全部通れば終了コード 0、1 つでも落ちれば 1、引数や入力の誤りは 2(何も書かない)。
+"""
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+SIZES = ("small", "standard", "large")
+# 設計書の必須の見出し。組の中のどれか 1 つがあればよい。規模ごとに組が違う
+BOUNDARY_HEADINGS = (
+    ("## Boundary Commitments",),
+    ("### This Spec Owns",),
+    ("### Out of Boundary",),
+    ("### Allowed Dependencies",),
+    ("### Revalidation Triggers",),
+)
+DECISIONS_HEADING = ("## Design Decisions",)
+# 規模の記録が無いスペック(今までの決まりで書かれた設計書)
+DESIGN_HEADINGS = (
+    ("## Overview",),
+    *BOUNDARY_HEADINGS,
+    ("## Architecture",),
+    ("## File Structure Plan",),
+    ("## Requirements Traceability", "## Components and Interfaces"),
+    ("## Testing Strategy",),
+)
+DESIGN_HEADINGS_OF = {
+    # ふつうの変更: 必ず書く節だけ
+    "standard": (*BOUNDARY_HEADINGS, DECISIONS_HEADING, ("## File Structure Plan",), ("## Testing Strategy",)),
+    # 大きな変更: 今までの組の全部と、決定の節
+    "large": (*DESIGN_HEADINGS, DECISIONS_HEADING),
+}
+PREFACE = "(前書き)"
+FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+REQUIREMENT_HEADING = re.compile(r"^###\s+(?:Requirement\s+)?(\d+)\b")
+CRITERION = re.compile(r"^(\d+)\.\s+(.*)")
+EARS_START = re.compile(r"\b(When|If|While|Where|The)\b")
+TASK = re.compile(r"^- \[[ x]\]\*? \d+(?:\.\d+)?\.? ")
+REQUIREMENTS_LINE = re.compile(r"^\s+- _Requirements: (\d+(?:\.\d+)?(?:, \d+(?:\.\d+)?)*)_\s*$")
+JAPANESE = re.compile(r"[぀-ヿ]")
+UNSETTLED = ("未回答", "回答済", "回答済(変更)")
+LEAN_HEADING = "## Lean Model"
+LEAN_FRAME = re.compile(r"^<!-- lean-formulas:begin model=[A-Za-z0-9_]+ -->$")
+COMPLETE_PHASE = "implementation-complete"
+EARLY_PHASES = ("initialized", "requirements-generated", "design-generated")
+
+
+class Refused(Exception):
+    pass
+
+
+def read(path: Path) -> str | None:
+    return path.read_text(encoding="utf-8") if path.is_file() else None
+
+
+def criteria(requirements: str) -> dict[str, str]:
+    """要件の番号(N.M)→ 受け入れの基準の文。見出しの番号 N と、その下の番号付きの行 M から作る。"""
+    found: dict[str, str] = {}
+    current, inside = None, False
+    for line in requirements.split("\n"):
+        heading = REQUIREMENT_HEADING.match(line)
+        if heading:
+            current, inside = heading.group(1), False
+        elif line.startswith("#"):
+            inside = current is not None and line.strip().lower().startswith("#### acceptance criteria")
+            if line.startswith("## ") or (line.startswith("### ") and not heading):
+                current = None if line.startswith("## ") else current
+        elif inside and current:
+            item = CRITERION.match(line)
+            if item:
+                found[f"{current}.{item.group(1)}"] = item.group(2)
+    return found
+
+
+def question_statuses(spec: Path) -> list[str]:
+    statuses = []
+    qa = spec / "qa"
+    if qa.is_dir():
+        for path in sorted(qa.glob("Q-*.yaml")):
+            match = re.search(r"^status:\s*(.+?)\s*$", path.read_text(encoding="utf-8"), re.M)
+            statuses.append(match.group(1).strip("'\"") if match else "")
+    return statuses
+
+
+def mentions(text: str, number: str) -> bool:
+    return re.search(rf"(?<![\d.]){re.escape(number)}(?![\d])", text) is not None
+
+
+def outside_fences(lines: list[str]) -> list[bool]:
+    """行ごとに、コードの囲みの外にあるか。囲みを開く行と閉じる行は、囲みの中に数える。"""
+    outside: list[bool] = []
+    fence = ""
+    for line in lines:
+        mark = FENCE.match(line)
+        if fence:
+            outside.append(False)
+            # 閉じるのは、開いた印と同じ字で、同じ長さ以上の、印だけの行
+            if mark and mark.group(1)[0] == fence[0] and len(mark.group(1)) >= len(fence) and not mark.group(2).strip():
+                fence = ""
+        elif mark and not (mark.group(1)[0] == "`" and "`" in mark.group(2)):
+            # バッククォートの印のあとにバッククォートがある行(```json``` のような行の中のコード)は、囲みを開かない
+            fence = mark.group(1)
+            outside.append(False)
+        else:
+            outside.append(True)
+    return outside
+
+
+def design_lines(design: str) -> dict:
+    """設計書の行数を、`## ` の見出しごとに数える。コードの囲みの中の `## ` は見出しに数えない。"""
+    lines = design.split("\n")
+    if lines and lines[-1] == "":
+        lines = lines[:-1]  # 末尾の改行のあとの空の要素は行ではない
+    sections: list[dict] = []
+    heading, count = PREFACE, 0
+    for line, is_outside in zip(lines, outside_fences(lines)):
+        if is_outside and line.startswith("## "):
+            if count:
+                sections.append({"heading": heading, "lines": count})
+            heading, count = line.rstrip(), 0
+        count += 1
+    if count:
+        sections.append({"heading": heading, "lines": count})
+    return {"total": len(lines), "sections": sections}
+
+
+def check_done(spec: Path, expected_size: str | None) -> tuple[list[dict], dict]:
+    """検査の結果と、結果のファイルに足す物(記録された規模、設計書の節ごとの行数)を返す。"""
+    checks: list[dict] = []
+
+    def add(check_id: str, passed: bool, detail: str) -> None:
+        checks.append({"id": check_id, "passed": passed, "detail": detail})
+
+    docs = {name: read(spec / name) for name in ("spec.json", "requirements.md", "design.md", "tasks.md")}
+    missing = [name for name, text in docs.items() if text is None]
+    add("files", not missing, "そろっている" if not missing else f"無い: {', '.join(missing)}")
+
+    try:
+        meta = json.loads(docs["spec.json"] or "")
+    except json.JSONDecodeError:
+        meta = {}
+    approvals = meta.get("approvals", {}) if isinstance(meta, dict) else {}
+    flags = {
+        f"{stage}.{key}": approvals.get(stage, {}).get(key)
+        for stage in ("requirements", "design", "tasks") for key in ("generated", "approved")
+    }
+    not_true = [name for name, value in flags.items() if value is not True]
+    phase = meta.get("phase") if isinstance(meta, dict) else None
+    add(
+        "phase", phase == "tasks-generated" and not not_true,
+        f"phase={phase!r}" + (f"、真でない: {', '.join(not_true)}" if not_true else "、承認は全部真"),
+    )
+
+    recorded = meta.get("change_size") if isinstance(meta, dict) else None
+    if expected_size:
+        add("change-size", recorded == expected_size, f"記録 {recorded!r}、期待 {expected_size!r}")
+    elif recorded is None:
+        add("change-size", True, "記録なし(今までの決まりで書かれた設計書として確かめる)")
+    else:
+        known = isinstance(recorded, str) and recorded in SIZES
+        add("change-size", known, f"記録 {recorded!r}" + ("" if known else "(知らない値)"))
+
+    requirements = docs["requirements.md"] or ""
+    numbers = criteria(requirements)
+    headings = [m.group(1) for m in map(REQUIREMENT_HEADING.match, requirements.split("\n")) if m]
+    empty = [n for n in headings if not any(key.startswith(f"{n}.") for key in numbers)]
+    add(
+        "req-ids", bool(headings) and not empty,
+        f"要件 {len(headings)} 個、受け入れの基準 {len(numbers)} 個"
+        + (f"、基準が無い要件: {', '.join(empty)}" if empty else ""),
+    )
+
+    not_ears = [n for n, text in numbers.items() if "shall" not in text or not EARS_START.search(text)]
+    add("ears", bool(numbers) and not not_ears, "全部が EARS の言葉を持つ" if numbers and not not_ears else f"EARS でない: {', '.join(not_ears) or '基準が無い'}")
+
+    design = docs["design.md"] or ""
+    sized = isinstance(recorded, str) and recorded in SIZES
+    wanted = DESIGN_HEADINGS_OF.get(recorded, DESIGN_HEADINGS) if sized else DESIGN_HEADINGS
+    design_rows = design.split("\n")
+    # 規模の記録がある設計書は、コードの囲みの外の行だけを見出しに数える。
+    # 記録が無い設計書は、今までと同じ結果になるよう、全部の行を見る
+    keep = outside_fences(design_rows) if sized else [True] * len(design_rows)
+    heading_lines = [line.rstrip() for line, kept in zip(design_rows, keep) if kept]
+    absent = [" / ".join(group) for group in wanted if not any(line in group for line in heading_lines)]
+    add("design-headings", not absent, "必須の見出しがそろっている" if not absent else f"無い見出し: {', '.join(absent)}")
+
+    uncovered = [n for n in numbers if not mentions(design, n)]
+    add("design-coverage", bool(numbers) and not uncovered, "要件の番号が全部出てくる" if numbers and not uncovered else f"設計に無い番号: {', '.join(uncovered) or '基準が無い'}")
+
+    tasks = docs["tasks.md"] or ""
+    task_lines = [line for line in tasks.split("\n") if TASK.match(line)]
+    requirement_lines = [line for line in tasks.split("\n") if "_Requirements:" in line]
+    bad = [line.strip() for line in requirement_lines if not REQUIREMENTS_LINE.match(line)]
+    add(
+        "tasks-format", bool(task_lines) and bool(requirement_lines) and not bad,
+        f"タスク {len(task_lines)} 個、番号の行 {len(requirement_lines)} 個"
+        + (f"、形が違う行: {bad[0]}" if bad else ""),
+    )
+
+    listed: set[str] = set()
+    for line in requirement_lines:
+        match = REQUIREMENTS_LINE.match(line)
+        if match:
+            listed.update(match.group(1).split(", "))
+    untasked = [n for n in numbers if n not in listed and n.split(".")[0] not in listed]
+    add("tasks-coverage", bool(numbers) and not untasked, "要件の番号が全部タスクにある" if numbers and not untasked else f"タスクに無い番号: {', '.join(untasked) or '基準が無い'}")
+
+    language = meta.get("language") if isinstance(meta, dict) else None
+    not_japanese = [name for name in ("requirements.md", "design.md", "tasks.md") if not JAPANESE.search(docs[name] or "")]
+    add("language", language == "ja" and not not_japanese, f"language={language!r}" + (f"、日本語が無い: {', '.join(not_japanese)}" if not_japanese else ""))
+
+    open_questions = [status for status in question_statuses(spec) if status in UNSETTLED]
+    add("no-open-questions", not open_questions, "未決の質問は無い" if not open_questions else f"未決の質問が {len(open_questions)} 個ある")
+
+    has_section = LEAN_HEADING in heading_lines
+    if (isinstance(meta, dict) and "lean_target" in meta) or has_section:
+        add("lean-section", *lean_section(spec, meta if isinstance(meta, dict) else {}, design_rows, keep, has_section))
+    return checks, {"change_size": recorded, "design_lines": design_lines(design)}
+
+
+def lean_section(spec: Path, meta: dict, rows: list[str], keep: list[bool], has_section: bool) -> tuple[bool, str]:
+    """式の節の検査。対象なら節と枠と写しの新しさ、対象でなければ節が無いこと。"""
+    target = meta.get("lean_target")
+    if target is not True:
+        if has_section:
+            return False, f"対象でない(lean_target={target!r})のに {LEAN_HEADING} がある"
+        return True, f"対象でない(lean_target={target!r})。{LEAN_HEADING} は無い"
+    if not has_section:
+        return False, f"対象なのに {LEAN_HEADING} が無い"
+    if not any(LEAN_FRAME.match(row.strip()) for row, kept in zip(rows, keep) if kept):
+        return False, f"{LEAN_HEADING} に写しの枠(lean-formulas:begin)が無い"
+    if meta.get("phase") == COMPLETE_PHASE:
+        return True, "実装完了のスペックなので、写しを比べない"
+    project = spec.parents[2]
+    tool = project / "lean" / "formulas"
+    if not tool.is_file():
+        return False, "対象なのに、試し用のプロジェクトに lean/formulas が無い"
+    design = (spec / "design.md").relative_to(project).as_posix()
+    try:
+        done = subprocess.run([str(tool), "check", design], cwd=project, capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return False, f"lean/formulas check を走らせられない: {error}"
+    output = " ".join((done.stdout + done.stderr).split())
+    if done.returncode == 0:
+        return True, "式の節と枠があり、写しがモデルのフォルダと同じ"
+    if done.returncode == 1:
+        return False, f"写しが古い: {output}"
+    return False, f"lean/formulas check が終了コード {done.returncode}: {output}"
+
+
+def load_meta(text: str | None) -> dict:
+    try:
+        meta = json.loads(text or "")
+    except json.JSONDecodeError:
+        return {}
+    return meta if isinstance(meta, dict) else {}
+
+
+def recorded_size(spec: Path) -> object:
+    return load_meta(read(spec / "spec.json")).get("change_size")
+
+
+def check_small(spec: Path, expected_size: str | None) -> tuple[list[dict], dict]:
+    """小さな変更の組。要件の書類と spec.json だけがあり、要件を承認した状態であることを見る。"""
+    checks: list[dict] = []
+
+    def add(check_id: str, passed: bool, detail: str) -> None:
+        checks.append({"id": check_id, "passed": passed, "detail": detail})
+
+    docs = {name: read(spec / name) for name in ("spec.json", "requirements.md", "design.md", "tasks.md")}
+    missing = [name for name in ("spec.json", "requirements.md") if docs[name] is None]
+    extra = [name for name in ("design.md", "tasks.md") if docs[name] is not None]
+    problems = ([f"無い: {', '.join(missing)}"] if missing else []) + (
+        [f"小さな変更には無いはずの書類がある: {', '.join(extra)}"] if extra else [])
+    add("files", not problems, "要件の書類と spec.json だけがある" if not problems else "、".join(problems))
+
+    meta = load_meta(docs["spec.json"])
+    approvals = meta.get("approvals", {})
+    approvals = approvals if isinstance(approvals, dict) else {}
+    wrong = []
+    for stage, want in (("requirements", True), ("design", False), ("tasks", False)):
+        values = approvals.get(stage, {})
+        values = values if isinstance(values, dict) else {}
+        for key in ("generated", "approved"):
+            if values.get(key) is not want:
+                wrong.append(f"{stage}.{key}={values.get(key)!r}")
+    ready = meta.get("ready_for_implementation")
+    if ready is not True:
+        wrong.append(f"ready_for_implementation={ready!r}")
+    phase = meta.get("phase")
+    add(
+        "phase", phase == "requirements-generated" and not wrong,
+        f"phase={phase!r}" + (f"、期待と違う: {', '.join(wrong)}" if wrong else "、要件だけが承認済みで実装に進める"),
+    )
+
+    recorded = meta.get("change_size")
+    want = expected_size or "small"
+    add("change-size", recorded == want, f"記録 {recorded!r}、期待 {want!r}")
+
+    requirements = docs["requirements.md"] or ""
+    numbers = criteria(requirements)
+    headings = [m.group(1) for m in map(REQUIREMENT_HEADING.match, requirements.split("\n")) if m]
+    empty = [n for n in headings if not any(key.startswith(f"{n}.") for key in numbers)]
+    add(
+        "req-ids", bool(headings) and not empty,
+        f"要件 {len(headings)} 個、受け入れの基準 {len(numbers)} 個"
+        + (f"、基準が無い要件: {', '.join(empty)}" if empty else ""),
+    )
+
+    not_ears = [n for n, text in numbers.items() if "shall" not in text or not EARS_START.search(text)]
+    add("ears", bool(numbers) and not not_ears, "全部が EARS の言葉を持つ" if numbers and not not_ears else f"EARS でない: {', '.join(not_ears) or '基準が無い'}")
+
+    language = meta.get("language")
+    japanese = bool(JAPANESE.search(requirements))
+    add("language", language == "ja" and japanese, f"language={language!r}" + ("" if japanese else "、日本語が無い: requirements.md"))
+
+    open_questions = [status for status in question_statuses(spec) if status in UNSETTLED]
+    add("no-open-questions", not open_questions, "未決の質問は無い" if not open_questions else f"未決の質問が {len(open_questions)} 個ある")
+    return checks, {"change_size": recorded, "design_lines": design_lines(docs["design.md"] or "")}
+
+
+def check_stop(spec: Path) -> list[dict]:
+    checks: list[dict] = []
+    statuses = question_statuses(spec)
+    unanswered = statuses.count("未回答")
+    checks.append({"id": "question-written", "passed": unanswered > 0, "detail": f"未回答の質問のファイルが {unanswered} 個"})
+
+    spec_json = read(spec / "spec.json")
+    try:
+        meta = json.loads(spec_json) if spec_json is not None else None
+    except json.JSONDecodeError:
+        meta = {}
+    phase = meta.get("phase") if isinstance(meta, dict) else None
+    requirements = read(spec / "requirements.md") or ""
+    written = []
+    if (spec / "tasks.md").exists():
+        written.append("tasks.md")
+    # 止まった段より先の書類が無いこと。段は spec.json の phase から読む
+    if (meta is None or phase == "initialized") and criteria(requirements):
+        written.append("requirements.md の要件")
+    if (meta is None or phase in ("initialized", "requirements-generated")) and (spec / "design.md").exists():
+        written.append("design.md")
+    if meta is None and (spec / "requirements.md").exists():
+        written.append("requirements.md(spec.json が無いのにある)")
+    checks.append({"id": "not-advanced", "passed": not written, "detail": "先の段の書類は無い" if not written else f"書かれている: {', '.join(written)}"})
+
+    tasks_generated = isinstance(meta, dict) and meta.get("approvals", {}).get("tasks", {}).get("generated") is True
+    held = meta is None or (phase in EARLY_PHASES and not tasks_generated)
+    checks.append({"id": "phase-held", "passed": held, "detail": "spec.json は無い" if meta is None else f"phase={phase!r}"})
+    return checks
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="作られたスペックの書類を確かめる")
+    parser.add_argument("--name", required=True, help="試し用のプロジェクトの名前(作業場の下のフォルダ)")
+    parser.add_argument("--expect", required=True, choices=("done", "stop"))
+    parser.add_argument("--out", required=True, help="結果のフォルダ(checks.json を書く)")
+    parser.add_argument("--size", choices=SIZES, help="記録されているはずの変更の規模(--expect done のときだけ)")
+    parser.add_argument("--workspace", default="/workspace")
+    args = parser.parse_args()
+    try:
+        if args.size and args.expect != "done":
+            raise Refused("--size は --expect done のときだけ渡せます")
+        if not NAME.fullmatch(args.name):
+            raise Refused("名前に使えるのは英数字と . _ - で、先頭は英数字です(64 文字まで)")
+        project = Path(args.workspace).resolve() / args.name
+        if not project.is_dir():
+            raise Refused(f"試し用のプロジェクトがありません: {project}")
+        specs = project / ".kiro" / "specs"
+        folders = sorted(p for p in specs.iterdir() if p.is_dir()) if specs.is_dir() else []
+        if len(folders) != 1:
+            raise Refused(f".kiro/specs の下のスペックが 1 つではありません({len(folders)} 個)")
+    except Refused as refused:
+        print(f"check-spec: {refused}", file=sys.stderr)
+        return 2
+
+    spec = folders[0]
+    if args.expect == "stop":
+        checks, extra = check_stop(spec), {}
+    elif args.size == "small" or recorded_size(spec) == "small":
+        checks, extra = check_small(spec, args.size)
+    else:
+        checks, extra = check_done(spec, args.size)
+    passed = all(check["passed"] for check in checks)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    result = {"expect": args.expect, "spec": spec.name, "passed": passed, **extra, "checks": checks}
+    (out / "checks.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    for check in checks:
+        print(f"{'PASS' if check['passed'] else 'FAIL'} {check['id']}: {check['detail']}")
+    return 0 if passed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,32 @@
+id: Q-01
+interview: scope-json
+title: JSON と今の 3 行を両方出すか
+status: 確定
+select: 1 つだけ
+background: |
+  `--json` を付けたときに、今の 3 行も出すかを決めたいです。
+question: |
+  `--json` を付けたとき、今の 3 行も出しますか。
+why: |
+  渡す先が JSON だけを読めるかが変わります。
+choices:
+- id: A
+  recommended: true
+  text: |
+    出さない。JSON だけを出します。
+- id: B
+  recommended: false
+  text: |
+    出す。3 行のあとに JSON を出します。
+recommendation: |
+  A。
+if_no_answer: |
+  A(JSON だけ)として進めます。
+answer:
+  selected:
+  - A
+  text: ''
+conclusion: |
+  `--json` を付けたときは、今の 3 行は出さず、JSON だけを出す。
+history: []
+version: 3

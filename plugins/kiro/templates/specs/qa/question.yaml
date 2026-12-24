@@ -1,0 +1,34 @@
+id: '{{Q-NN}}'
+interview: '{{面談の名前}}'
+title: '{{件名}}'
+status: 未回答
+select: 1 つだけ
+background: |
+  決めたいこと: {{何を決めるかを 1 文で}}
+
+  今の状態:
+  - {{今どうなっているか。1 行に 1 つ。用語はここで説明する}}
+
+  まだ決まっていないこと:
+  - {{問いのほかに決まっていないこと。無ければ、この見出しごと消す}}
+question: |
+  {{1 つのことだけを尋ねる疑問文}}
+why: |
+  {{答えによって何が変わるか}}
+choices:
+- id: A
+  recommended: false
+  text: |
+    {{選ぶと、利用者から見て何が起きるか}}
+- id: B
+  recommended: true
+  text: |
+    {{選ぶと、利用者から見て何が起きるか。推奨する選択肢は recommended を true にする}}
+recommendation: |
+  {{推奨する記号と理由}}
+answer:
+  selected: []
+  text: ''
+conclusion: ''
+history: []
+version: 1

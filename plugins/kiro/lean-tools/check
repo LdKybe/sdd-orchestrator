@@ -1,0 +1,342 @@
+#!/usr/bin/env -S uv run --no-project python
+"""Lean のモデルの検査。証明の抜け、許していない公理、危うい書き方を止める(lean/README.md)。
+
+  lean/check [--no-sandbox]   全部の検査を走らせる
+
+検査の順: 版の確かめ → ビルド(lake build --wfail)→ 危うい書き方の検索
+→ 文の比較と公理の検査(モデルごとの lake comparator。サンドボックスつき)。
+走らせた検査と結果を一覧で示す。終了コードは、全部通れば 0、どれか落ちれば 1。
+落ちた物が無くても、サンドボックスを作れずに比較を走らせられなかったとき、または --no-sandbox を
+付けたときは 2(「通った」と数えない)。
+危うい書き方の検索は、ファイルの元の文(コメントと文字列を含む)から探す。Lean の文を読み分けない
+(読み違えると見逃すため。コメントに語を書いても止まる)。
+Python の標準ライブラリだけを使う。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
+# モデルの定義・文・証明で使ってはいけない語(設計の「ごまかしの検査」)
+FORBIDDEN = ["axiom", "native_decide", "unsafe", "partial", "implemented_by", "extern", "#guard_msgs", "set_option"]
+SEARCHED = ["Defs.lean", "Statements.lean", "Proofs.lean"]
+BUILD_OUTPUT_LINES = 200
+
+PERMITTED_AXIOMS = ["propext", "Quot.sound", "Classical.choice"]
+BWRAP_ERROR = re.compile(r"^bwrap: ")
+
+PASS, FAIL, NOT_RUN = "通過", "失敗", "未実行"
+UNAVAILABLE, NO_SANDBOX = "実行できなかった", "サンドボックスなし"
+
+
+@dataclass
+class Stage:
+    label: str
+    status: str = NOT_RUN
+    details: list[str] = field(default_factory=list)
+
+
+# ---- 版 ----------------------------------------------------------------------
+
+
+def toolchain_dir_name(version: str) -> str:
+    """`leanprover/lean4:v4.36.0` → elan の置き場の名前 `leanprover--lean4---v4.36.0`。"""
+    origin, _, tag = version.partition(":")
+    return origin.replace("/", "--") + "---" + tag
+
+
+def check_version(stage: Stage) -> bool:
+    required = (ROOT / "lean-toolchain").read_text().strip()
+    elan_home = Path(os.environ.get("ELAN_HOME") or Path.home() / ".elan")
+    toolchains = elan_home / "toolchains"
+    stage.label = f"版の確かめ: {required}"
+    if (toolchains / toolchain_dir_name(required)).is_dir():
+        stage.status = PASS
+        return True
+    installed = sorted(p.name for p in toolchains.iterdir() if p.is_dir()) if toolchains.is_dir() else []
+    stage.status = FAIL
+    stage.details += [
+        f"求める版: {required}(lean/lean-toolchain)",
+        f"入っている版({toolchains}): {', '.join(installed) if installed else '(なし)'}",
+        "版が違うので、Lake を呼ばずに止めました。版を合わせてください(lean/README.md の「版の上げ方」)。",
+    ]
+    return False
+
+
+# ---- ビルド --------------------------------------------------------------------
+
+
+def run_lake(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["lake", *args], cwd=ROOT, capture_output=True, text=True)
+
+
+def check_build(stage: Stage) -> bool:
+    try:
+        r = run_lake("build", "--wfail")
+    except FileNotFoundError:
+        stage.status = FAIL
+        stage.details.append("lake が見つかりません")
+        return False
+    if r.returncode == 0:
+        stage.status = PASS
+        return True
+    stage.status = FAIL
+    out = (r.stdout + r.stderr).rstrip().splitlines()
+    if len(out) > BUILD_OUTPUT_LINES:
+        stage.details.append(f"(出力の最後の {BUILD_OUTPUT_LINES} 行)")
+        out = out[-BUILD_OUTPUT_LINES:]
+    stage.details += out
+    return False
+
+
+# ---- 危うい書き方の検索 ----------------------------------------------------------
+
+
+def word_pattern(word: str) -> re.Pattern:
+    # Lean の名前は英数字・_・'・. を含む。名前の一部に現れた語は数えない
+    return re.compile(rf"(?<![\w'.]){re.escape(word)}(?![\w'])")
+
+
+def find_forbidden() -> list[str]:
+    hits: list[str] = []
+    models = ROOT / "Models"
+    if not models.is_dir():
+        return hits
+    for model in sorted(p for p in models.iterdir() if p.is_dir()):
+        for name in SEARCHED:
+            path = model / name
+            if not path.is_file():
+                continue
+            words = FORBIDDEN + ([] if name == "Statements.lean" else ["sorry"])
+            pats = [(w, word_pattern(w)) for w in words]
+            text = path.read_text()
+            for lineno, line in enumerate(text.splitlines(), 1):
+                for w, pat in pats:
+                    if pat.search(line):
+                        hits.append(f"{path.relative_to(ROOT)}:{lineno}: {w}")
+    return hits
+
+
+def check_forbidden(stage: Stage) -> bool:
+    hits = find_forbidden()
+    stage.status = FAIL if hits else PASS
+    stage.details += hits
+    return not hits
+
+
+# ---- 名前と文を拾う ----------------------------------------------------------------
+
+DECL = re.compile(
+    r"^(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable)\s+)*"
+    r"(theorem|def|abbrev|inductive|structure)\s+([^\s:(\[{]+)"
+)
+
+
+def declarations(text: str) -> list[tuple[str, str, int, int]]:
+    """宣言の (種類, 名前空間つきの名前, 始まりの位置, 行頭の位置) の並び。
+    元の文から拾う(コメントの中の宣言も拾うが、comparator が名前を見つけられずに落ちる側に倒れる)。"""
+    out = []
+    scopes: list[str | None] = []
+    pos = 0
+    for line in text.splitlines(keepends=True):
+        stripped = line.strip()
+        words = stripped.split()
+        if words[:1] == ["namespace"] and len(words) > 1:
+            scopes.append(words[1])
+        elif words[:1] == ["section"] or words[:2] == ["noncomputable", "section"]:
+            scopes.append(None)
+        elif words[:1] == ["end"] and scopes:
+            scopes.pop()
+        else:
+            m = DECL.match(stripped)
+            if m:
+                prefix = ".".join(x for x in scopes if x)
+                base = m.group(2).split(".{")[0].rstrip(".")  # `foo.{u}` の宇宙の引数を除く
+                name = f"{prefix}.{base}" if prefix else base
+                out.append((m.group(1), name, pos + line.index(stripped), pos))
+        pos += len(line)
+    return out
+
+
+def theorem_names(path: Path) -> list[str]:
+    return [name for kind, name, _, _ in declarations(path.read_text()) if kind == "theorem"]
+
+
+def model_dirs() -> list[Path]:
+    models = ROOT / "Models"
+    return sorted(p for p in models.iterdir() if p.is_dir()) if models.is_dir() else []
+
+
+def unproved(model: Path) -> list[str]:
+    p = model / "unproved.txt"
+    return [l.strip() for l in p.read_text().splitlines() if l.strip()] if p.is_file() else []
+
+
+# ---- 文の比較(lake comparator) ----------------------------------------------------
+
+
+def check_theorems_found(stage: Stage, models: list[Path]) -> bool:
+    """文のファイルの `theorem` の語の数と、拾えた定理の数が合うか。合わないと、拾い損ねた定理が
+    比較から黙って外れるので失敗にする(元の文のまま数える。コメントの中の語でも止まる)。"""
+    ok = True
+    pat = word_pattern("theorem")
+    for model in models:
+        path = model / "Statements.lean"
+        text = path.read_text()
+        found = len(theorem_names(path))
+        lines = [n for n, line in enumerate(text.splitlines(), 1) if pat.search(line)]
+        if sum(len(pat.findall(line)) for line in text.splitlines()) != found:
+            stage.details.append(
+                f"{model.name}: Statements.lean の theorem の語 {len(lines)} 行のうち、定理として拾えたのは {found} 個です"
+                f"(行: {', '.join(map(str, lines))})。定理は行頭に `theorem <名前>` で書いてください"
+            )
+            ok = False
+    return ok
+
+
+def check_unproved(stage: Stage, models: list[Path]) -> bool:
+    ok = True
+    for model in models:
+        known = set(theorem_names(model / "Statements.lean"))
+        for thm in unproved(model):
+            if thm not in known:
+                stage.details.append(f"{model.name}: unproved.txt の {thm} が Statements.lean にありません")
+                ok = False
+    return ok
+
+
+def sandbox_failed(out: list[str]) -> bool:
+    """bwrap がサンドボックスを作れずに止まったか。ビルドや書き出しに進む前に bwrap のエラーで止まった
+    ときだけ真にする(証明のビルドの出力に bwrap: の行を混ぜても、比較の失敗を取り違えないため)。"""
+    started = any(l.startswith(("Building", "Exporting", "Running", "✔", "⚠", "✖")) for l in out)
+    return not started and any(BWRAP_ERROR.match(l) for l in out)
+
+
+def check_comparator(stage: Stage, no_sandbox: bool) -> None:
+    models, incomplete = [], False
+    for m in model_dirs():
+        missing = [f for f in ("Statements.lean", "Proofs.lean") if not (m / f).is_file()]
+        if missing:
+            # 片方しか無いモデルを黙って外さない
+            stage.details += [f"{m.name}: Models/{m.name}/{f} がありません" for f in missing]
+            incomplete = True
+        else:
+            models.append(m)
+    if not models and not incomplete:
+        stage.status = PASS
+        stage.details.append("対象のモデルがありません(Models/<名前>/)")
+        return
+    if incomplete | (not check_theorems_found(stage, models)) | (not check_unproved(stage, models)):
+        stage.status = FAIL
+        return
+    results = []
+    for model in models:
+        skipped = unproved(model)
+        thms = [t for t in theorem_names(model / "Statements.lean") if t not in skipped]
+        line = f"{model.name}: 条件 {len(thms)} 個"
+        if skipped:
+            line += f"(証明できなかった条件として比較から外した物: {', '.join(skipped)})"
+        if not thms:
+            # 比べる条件が無いと comparator は「nothing to check」で 2 を返すので、呼ばない
+            results.append(PASS)
+            stage.details.append(line + ": 比べる条件がありません")
+            continue
+        # definition_names は空にする。名前を挙げた定義は「証明の側が中身を決めてよい穴」の意味になり、
+        # 証明の側で定義を作り直しても通ってしまう。空なら、文で使う定義を全部たどって中身まで比べる
+        config = {
+            "challenge_module": f"Models.{model.name}.Statements",
+            "solution_module": f"Models.{model.name}.Proofs",
+            "theorem_names": thms,
+            "definition_names": [],
+            "permitted_axioms": PERMITTED_AXIOMS,
+        }
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(config, f, ensure_ascii=False)
+            cfg = f.name
+        try:
+            args = ["comparator", "--config", cfg] + (["--inadvisably-no-sandbox"] if no_sandbox else [])
+            r = run_lake(*args)
+        finally:
+            os.unlink(cfg)
+        out = (r.stdout + r.stderr).rstrip().splitlines()
+        if r.returncode == 0:
+            results.append(PASS)
+            stage.details.append(line + ": 通過")
+        elif not no_sandbox and (r.returncode == 2 or sandbox_failed(out)):
+            # 2: bwrap が無い。1 で sandbox_failed: bwrap がサンドボックスを作れなかった(実測)。
+            # どちらも「通った」とは数えないが、証明の誤りと分けて示す
+            results.append(UNAVAILABLE)
+            stage.details += [line + ": 走らせられませんでした(サンドボックスを作れない、または設定の不足。下の出力を見てください)", *out[-20:]]
+        else:
+            results.append(FAIL)
+            stage.details += [line + ": 失敗", *out[-BUILD_OUTPUT_LINES:]]
+    if FAIL in results:
+        stage.status = FAIL
+    elif UNAVAILABLE in results:
+        stage.status = UNAVAILABLE
+    elif no_sandbox:
+        stage.status = NO_SANDBOX
+        stage.details.append("サンドボックスなしで走らせました。結果を「通った」とは数えません")
+    else:
+        stage.status = PASS
+
+
+# ---- 全体 ----------------------------------------------------------------------
+
+
+def report(stages: list[Stage]) -> None:
+    print("lean/check:")
+    for s in stages:
+        print(f"  [{s.status}] {s.label}")
+        for d in s.details:
+            print(f"      {d}")
+
+
+def run_checks(no_sandbox: bool) -> int:
+    version = Stage("版の確かめ")
+    build = Stage("ビルド(lake build --wfail)")
+    forbidden = Stage("危うい書き方の検索(" + "・".join(SEARCHED) + ")")
+    compare = Stage("文の比較と公理の検査(lake comparator" + (" --inadvisably-no-sandbox" if no_sandbox else "、サンドボックスつき") + ")")
+    stages = [version, build, forbidden, compare]
+
+    if check_version(version):
+        if check_build(build):
+            check_comparator(compare, no_sandbox)
+        else:
+            compare.details.append("ビルドが通らなかったので走らせていません")
+    else:
+        build.details.append("版の確かめが通らなかったので走らせていません")
+        compare.details.append("版の確かめが通らなかったので走らせていません")
+    check_forbidden(forbidden)
+
+    report(stages)
+    statuses = [s.status for s in stages]
+    if FAIL in statuses or NOT_RUN in statuses:
+        print("結果: 通らなかった検査があります")
+        return 1
+    if all(s == PASS for s in statuses):
+        print("結果: 全部通りました")
+        return 0
+    print("結果: 落ちた検査はありませんが、サンドボックスつきで走らせていない検査があります(未完了)")
+    return 2
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="lean/check", description=__doc__.splitlines()[0])
+    parser.add_argument("--no-sandbox", action="store_true", help="文の比較をサンドボックスなしで走らせる(終了コードは 2)")
+    args = parser.parse_args(argv)
+    return run_checks(args.no_sandbox)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

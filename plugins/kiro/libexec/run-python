@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# bin/ のコマンドの共通の頭。backend の場所と python を決めて、kiro_spec のモジュールを動かす。
+#
+#   RUN_BACKEND=<上書き> RUN_PYTHON=<上書き> run-python [--clean-env] <モジュール> [<引数> …]
+#
+# backend: 上書き → 自分の実体の場所の ../backend(イメージでは /opt/app/plugins/kiro/backend)。
+# python:  上書き → イメージの python → uv(要る部品を添える)→ python3。
+# どこにも無いときは、終了コード 2 と「検査できませんでした」。
+# カレントディレクトリは変えない(コマンドは、それを利用者のプロジェクトとして読む)。
+#
+# -P (Python 3.11 から) で、カレントディレクトリを import の探す場所の先頭に足さない。`python -m` は
+# 既定でそれを PYTHONPATH より前に置くので、プロジェクトに kiro_spec/ や ruamel.py・json.py などが
+# あると、検査やライブラリがプロジェクトのコードにすり替わる。
+image_python=/opt/app/backend/.venv/bin/python
+
+clean_env=
+if [[ $1 == --clean-env ]]; then
+  clean_env=1
+  shift
+fi
+module=$1
+shift
+
+backend=${RUN_BACKEND:-$(cd "${BASH_SOURCE[0]%/*}/.." && pwd -P)/backend}
+override=${RUN_PYTHON:-}
+unset RUN_BACKEND RUN_PYTHON
+
+if [[ -n $override ]]; then
+  python=("$override")
+elif [[ -x $image_python ]]; then
+  python=("$image_python")
+elif command -v uv >/dev/null 2>&1; then
+  python=(uv run --quiet --no-project --python '>=3.11' --with ruamel.yaml --with pydantic python)
+elif command -v python3 >/dev/null 2>&1; then
+  python=(python3)
+else
+  echo "検査できませんでした(python が見つかりません)" >&2
+  exit 2
+fi
+
+if [[ -z $clean_env ]]; then
+  PYTHONPATH="$backend" exec "${python[@]}" -P -m "$module" "$@"
+fi
+
+# --clean-env: パッケージの場所を PYTHONPATH に書かず、起動の中で import の探す場所の先頭に足す。
+# PYTHONPATH に書くと、コマンドが起動する道具(プロジェクトの試験やリンタ)に引き継がれ、
+# プロジェクトの道具がプラグインの同じ名前のモジュール(tests や routes など)を読んでしまう。
+exec "${python[@]}" -P -c '
+import runpy
+import sys
+
+sys.path.insert(0, sys.argv.pop(1))
+runpy.run_module(sys.argv.pop(1), run_name="__main__")
+' "$backend" "$module" "$@"

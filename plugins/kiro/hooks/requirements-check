@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# PostToolUse フック (Write / Edit / MultiEdit の直後) の入口。設定は hooks/hooks.json。
+# スペックの要件の文書 (.kiro/specs/<名前>/requirements.md) への書き込みだけを、プラグインの検査の
+# コマンド (requirements-check hook) に渡す。検査の決まりは backend/kiro_spec にあり、ここは絞り込みだけを持つ。
+#
+# 絞り込みは 2 つ。どちらも bash と grep だけで行い、ほとんどの書き込みで Python を起動しない
+# (書くたびの待ち時間を増やさないため)。正確な判定は requirements-check hook がやり直す。
+#   1. 標準入力の JSON の "file_path" の値が、.kiro/…/specs/…/requirements.md の形であること。
+#   2. 同じフォルダの spec.json が読めるなら、"requirement_sources": true か "baseline": true の
+#      どちらかがあること (コマンドの検査の対象と同じ)。どちらの印も無いスペック (この仕組みより前に
+#      作られた物) は検査の対象外なので、何も起動せず 0 で終わる。
+#      spec.json が見つからないときは、判定をコマンドに任せる。
+
+# 旧いフック (プロジェクトの .claude/hooks/requirements-check) があるプロジェクトでは、そちらが検査するので、
+# 二重に伝えないよう、何も出さずに 0 で終わる。
+if [[ -e ${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/requirements-check ]]; then
+  exit 0
+fi
+
+command=${BASH_SOURCE[0]%/*}/../bin/requirements-check
+input=$(cat)
+
+# 書いた内容 (content) の中の文字列は引用符がエスケープされるので、"file_path" の値だけに当たる。
+pattern='"file_path"[[:space:]]*:[[:space:]]*"([^"]*\.kiro/([^"]*/)?specs/[^"]*/)requirements\.md"'
+if ! [[ $input =~ $pattern ]]; then
+  exit 0
+fi
+folder=${BASH_REMATCH[1]}
+
+flag='"(requirement_sources|baseline)"[[:space:]]*:[[:space:]]*true'
+for spec in "${folder}spec.json" "${CLAUDE_PROJECT_DIR:-.}/${folder}spec.json"; do
+  if [[ -r $spec ]]; then
+    if ! LC_ALL=C grep -Eq -- "$flag" "$spec"; then
+      exit 0
+    fi
+    break
+  fi
+done
+
+# 検査を動かせなかったことを、書き手に伝える。PostToolUse の終了コード 2 は書き込みを取り消さず、
+# 標準エラーの文面が書き手に届く (2 以外の失敗は届かない)。
+# $1: 動かせなかったわけ (「…、検査できませんでした。」の前に入る)
+cannot_check() {
+  cat >&2 <<EOM
+要件の文書の検査のコマンド(requirements-check)$1、検査できませんでした。書いた内容は残っています。
+要件を書くスキルの点検の決まり(rules/requirements-review-gate.md)の Mechanical checks で、受け入れ条件の出どころの印と Out of scope を確かめてください。
+プロジェクトの直下で \`requirements-check <スペックの名前>\` でも検査できます。
+EOM
+  exit 2
+}
+
+if [[ ! -x $command ]]; then
+  cannot_check "が見つからず"
+fi
+
+# 入力をそのまま渡す。0 (誤り無し) と 2 (誤りを書き手に伝える) はそのまま返す。それ以外は検査
+# そのものが動かなかったので、「検査できなかった」を足して 2 にする。
+"$command" hook <<<"$input"
+code=$?
+case $code in
+  0 | 2) exit "$code" ;;
+  *) cannot_check "が終了コード $code で終わり" ;;
+esac
