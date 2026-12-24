@@ -22,7 +22,7 @@ import Models.VerificationRecord.Defs
 ## 形
 
 - 検査: `{"command": 文字列, "ranges": [範囲, …], "names": [名前, …] | null, "always": 真偽}`。
-  範囲の書き方は、パスそのものか、`フォルダ/**` だけを使う
+  範囲のパターンは、パスそのものか、`フォルダ/**` だけを使う
 - ファイル: `[パス, 中身]`
 - 様子: `{"files": [ファイル, …], "commits": [[ファイル, …], …], "tools": 文字列, "made": 文字列, "known": 真偽}`
 - 出来事: `{"kind": "finished", "id": 整数, "check": 検査, "before": 様子, "after": 様子, "code": 整数, "judged": 真偽}`・
@@ -52,7 +52,7 @@ def rangeOfJson (j : Json) : Except String Range := do
     takes := ← j.getObjValAs? (List String) "include"
     drops := ← j.getObjValAs? (List String) "exclude" }
 
-/-- 差分テストで使う 2 つの書き方だけの当てはめ。 -/
+/-- 差分テストで使う 2 つのパターンだけの当てはめ。 -/
 def hit (pattern path : String) : Bool :=
   if pattern.endsWith "/**" then path.startsWith (pattern.dropEnd 2).toString else pattern == path
 

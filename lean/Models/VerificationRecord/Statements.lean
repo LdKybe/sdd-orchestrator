@@ -39,7 +39,7 @@ theorem forced_runs (c : Check) (fresh : Bool) (v : View) (running : List Key) (
   sorry
 
 /-- 入力や版を読み取れないときは、待たず、記録も使わずに走らせ、記録も残さない。
-    `known` が偽なら、`start` は `run` で、その様子で始まった検査は `record` の並びを変えない。 -/
+    `known` が偽なら、`start` は `run` で、その状態で始まった検査を `record` に渡しても、記録の並びは変わらない。 -/
 theorem unknown_inputs_run (c : Check) (fresh : Bool) (v after : View) (running : List Key) (records : List Record) (id code : Nat) (judged : Bool)
     (h : v.known = false) :
     start c fresh v running records = .run ∧ record records (.finished id c v after code judged) = records := by
@@ -61,7 +61,7 @@ theorem waited_result_is_returned (c : Check) (v w b a : View) (seen : List Nat)
   sorry
 
 /-- 待っていた検査が、使える記録を残さずに終わったなら、前からあった記録に頼らずに走らせる。
-    待つ前とあとで鍵が同じで、残っている記録の番号がどれも待つ前からの物なら、`resume` は `run`。 -/
+    待つ前とあとで鍵が同じで、残っている記録がどれも、待つ前からの物か、今の鍵では使えない物なら、`resume` は `run`。 -/
 theorem waited_without_result_runs (c : Check) (v w : View) (seen : List Nat) (running : List Key) (records : List Record)
     (hk : keyOf c v = keyOf c w) (hs : ∀ r ∈ records, r.id ∈ seen ∨ usable c w r = false) :
     resume c v w seen running records = .run := by

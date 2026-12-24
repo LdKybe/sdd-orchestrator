@@ -1124,3 +1124,15 @@ words:
   instead: 検査の省き方、範囲の決め方
   why: 何を狭めるのかが分からない
   allow: []
+- word: プロセスの組
+  instead: プロセスグループ
+  why: 業界の用語がある。2 つ 1 組のプロセスにも読める
+  allow: []
+- word: 走った番号
+  instead: 実行番号
+  why: 番号が走ったようにも読める造語
+  allow: []
+- word: 鍵に数え
+  instead: 鍵に含め
+  why: 「数える」を「含める」の意味で使っている
+  allow: []

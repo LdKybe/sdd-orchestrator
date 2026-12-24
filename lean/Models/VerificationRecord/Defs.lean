@@ -56,12 +56,12 @@ inductive Action where
   | run
 deriving DecidableEq, Repr
 
-/-- 検査の実行に起きること。`finished` は終わりまで走った(始まりと終わりの様子、終了コード、判定まで進んだか)、`killed` は途中で止まった。 -/
+/-- 検査の実行中に起きること。`finished` は終わりまで走った(始まりと終わりの様子、終了コード、判定まで進んだか)、`killed` は途中で止まった。 -/
 inductive Event where
   | finished (id : Nat) (check : Check) (before after : View) (code : Nat) (judged : Bool)
   | killed (check : Check) (before : View)
 
-/-- 設定に書いた、名前付きの入力の範囲。`takes` は含める物、`drops` は除く物の書き方の並び。 -/
+/-- 設定に書いた、名前付きの入力の範囲。`takes` は含める物、`drops` は除く物の、パスのパターンの並び。 -/
 structure Range where
   name : String
   takes : List String
@@ -114,7 +114,7 @@ def resume (c : Check) (before after : View) (seen : List Nat) (running : List K
     reuseOrRun c after (records.filter (fun r => !seen.contains r.id))
   else start c false after running records
 
-/-- 検査の実行に起きたことを、記録に写す。終わりまで走り、鍵が作れて、始まりと終わりで同じときだけ、1 件足す。 -/
+/-- 検査の実行中に起きたことを、記録に写す。終わりまで走り、鍵が作れて、始まりと終わりで同じときだけ、1 件足す。 -/
 def record (records : List Record) (e : Event) : List Record :=
   match e with
   | .finished id c before after code judged =>
@@ -134,7 +134,7 @@ def replay (events : List Event) : List Record :=
 def rangeOf (ranges : List Range) (name : String) : Option Range :=
   ranges.find? (fun g => g.name == name)
 
-/-- パスが検査の入力に数えられるか。`hit` は書き方がパスに合うか。範囲の名前が 1 つも書かれていなければ全部を数える。 -/
+/-- パスが検査の入力に数えられるか。`hit` はパターンがパスに合うか。範囲の名前が 1 つも書かれていなければ全部を数える。 -/
 def counts (hit : String → String → Bool) (ranges : List Range) (names : Option (List String)) (path : String) : Bool :=
   match names with
   | none => true
