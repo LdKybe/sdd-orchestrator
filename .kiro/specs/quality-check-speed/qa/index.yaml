@@ -1,0 +1,10 @@
+# この一覧は、質問のファイル(Q-NN.yaml)から機械が作ります。手で書き換えないでください。
+# 作り直すときは qa-check <面談の名前> を走らせます。
+interview: quality-check-speed
+counts:
+  未回答: 0
+  回答済: 0
+  回答済(変更): 0
+  確定: 0
+  取り下げ: 0
+questions: []

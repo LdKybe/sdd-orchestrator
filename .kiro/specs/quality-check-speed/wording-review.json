@@ -2,17 +2,24 @@
   "files": {
     "brief.md": {
       "by": "reviewer",
-      "findings": 3,
-      "reviewed": "sha256:c07af56f8de21f6df5d61adbe8d30771ad25c3ffb06032f434ee2f2654ddf85e",
+      "findings": 5,
+      "reviewed": "sha256:61570f334cfb6303c20190223f787d3e92f4b5371496ac3b6c4a2b94358964fd",
       "round": 0,
-      "settled": "sha256:58af48ca909afbd8b190775c57136cebed4571a172f2363a5d36ff8e40649601"
+      "settled": "sha256:12e4af969092978909f3286f04544e226db74d25b9223c31a8afb7b5daa765d8"
+    },
+    "requirements.md": {
+      "by": "reviewer",
+      "findings": 4,
+      "reviewed": "sha256:281831669a35b568929c789f42ed94926bef6008e83fb2f52711c8cc794af754",
+      "round": 0,
+      "settled": "sha256:62cd4c03b9165aec90dbd51eeeeaf5cc9fa7f78d657162fd89c950891eaae195"
     },
     "research.md": {
       "by": "reviewer",
-      "findings": 7,
-      "reviewed": "sha256:dfe77b05dad3da2d500b50f89cc03c0c0d376a87262d8e3b5a1523979c736ab1",
+      "findings": 6,
+      "reviewed": "sha256:1956b7c7d31629fa0b8a70e784a435de270d787332b97f3e3505a527e276f0aa",
       "round": 0,
-      "settled": "sha256:938e5340b432dd9e1422784fe4581db9bcfb384acc36a14fbd9b445a3ce0ac16"
+      "settled": "sha256:1d1ec108690e0925ecc430e4e1c11936c5c82def0c396de16e909ed6ca67c64b"
     }
   },
   "version": 1
