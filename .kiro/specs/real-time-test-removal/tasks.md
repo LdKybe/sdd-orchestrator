@@ -27,7 +27,7 @@ kiro-plugin-repo-split のタスク 5.2 の結果は、待たなくてよい。�
   - _Reviewed: 9270975_
 
 - [ ] 2. サーバーの試験を、時間切れを試験の側から起こす形にする
-- [ ] 2.1 消す試験が実行していた本体の関数の一覧を作る
+- [x] 2.1 消す試験が実行していた本体の関数の一覧を作る
   - 試験を 1 つも消さないうちに行う。`origin/main` を取り込んだあとの版で作る
   - 消す試験 4 個(`test_hung_tool_is_stopped_at_the_timeout`・`test_command_that_takes_too_long`・`test_git_that_takes_too_long`・`test_time_limit_of_the_real_clock`)だけを走らせてカバレッジを取り、中身が実行された本体の関数を全部、一覧にする。作り方は、設計の「変えていない本体の関数でも、ミューテーションテストの生き残りが無いことを確かめる」に従う
   - 一覧を、ファイル、関数の名前、mutmut に渡す名前の表で、スペックの `mutation-targets.md` に書く
