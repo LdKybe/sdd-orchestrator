@@ -101,7 +101,7 @@ class Clock:
 
     def sleep(self, seconds: float) -> None:
         self.sleeps.append(seconds)
-        self.now += seconds
+        self.now = round(self.now + seconds, 3)  # 足し算の誤差を残さない
 
 
 def signal_when_waiting(monkeypatch: pytest.MonkeyPatch, go: threading.Event) -> threading.Event:

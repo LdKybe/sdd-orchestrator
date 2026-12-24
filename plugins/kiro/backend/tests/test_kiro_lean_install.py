@@ -501,7 +501,7 @@ def test_waiting_for_lean_ends_at_the_limit(world, home, tools, monkeypatch, cap
         waiting_for("Lean", 2820),
         f"kiro-lean run: Lean をインストールできませんでした: {gave_up(tools)}",
     ]
-    assert 2820 <= clock.now - began < 2820.3
+    assert clock.now - began == 2820
     assert world.commands == []
 
 

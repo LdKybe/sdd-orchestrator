@@ -268,7 +268,7 @@ def test_waiting_ends_at_the_limit_and_the_next_use_tries_again(tools, monkeypat
         f"{tools} をロックしているインストールのプロセスを確かめ、"
         "終わらせてから、やり直してください"
     )
-    assert 30 <= clock.now - began < 30.3
+    assert clock.now - began == 30
     assert uv.calls == []
     assert capsys.readouterr().err.splitlines() == [waiting_for(30)]
 

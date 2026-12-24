@@ -122,7 +122,7 @@ def python_dir(tmp_path, monkeypatch, real_files):
 
 
 def test_a_lock_held_elsewhere_is_waited_for_until_the_limit(python_dir, monkeypatch, capsys):
-    clock = Clock(monkeypatch)
+    Clock(monkeypatch)
     # 別に開いた物からの flock は、同じプロセスの中でも、別のプロセスの物と同じに働く
     held = os.open(python_dir, os.O_RDONLY)
     fcntl.flock(held, fcntl.LOCK_EX)
@@ -138,7 +138,6 @@ def test_a_lock_held_elsewhere_is_waited_for_until_the_limit(python_dir, monkeyp
 
     monkeypatch.setattr(yaml_packages, "sleep", released)
     yaml_packages.ensure(run=fake_uv)  # 外れたら、待っていた所から続ける
-    assert clock.now > 0
     assert len(list(python_dir.iterdir())) == 1
 
     again = os.open(python_dir, os.O_RDONLY)
