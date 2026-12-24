@@ -132,7 +132,7 @@
   - _Boundary: scripts/host, scripts/oxlintrc.json_
   - _Interfaces: host.main_
   - _Requirements: 1.2_
-- [ ] 2.8 品質検査と、sdd での開発の設定を入れる
+- [x] 2.8 品質検査と、sdd での開発の設定を入れる
   - 品質検査と言葉の一覧の設定を作る。対象と基準は、今の web の kiro の分と同じにする
   - `CLAUDE.md` に、開発の決まり、テストの走らせ方、品質検査の起点を書く
   - `kiro-quality check --phase final` を取り込みのコミットを起点に走らせると、設定が読まれ、カバレッジ、ミューテーションテスト、関数の大きさの 3 つが実際に計測される。インストールの処理をまだ作っていないので、ここでは不合格になってもよい
@@ -272,3 +272,4 @@
 - 1.4: 一時フォルダに作った今の仕様の写しで、反映、`finish`、`remove` の順に走らせた。要件に過不足は無いが、`kiro-baseline check` は、前からある誤り(もう無いモデルの式の写し)のために終了コード 1 になった。sdd の側は `spec-viewer`(`SpecOwnership`)、web の側は `agent-role-tools`(`RoleTools`)・`agent-worktrees`(`AgentWorktrees`)・`work-records`(`SpecOwnership`)で、どれも分ける前から同じ誤りが出る。写しの `spec-viewer` から、もう無いモデルの式の写しを外すと、sdd の 5 つの機能の `kiro-baseline check` は、すべて終了コード 0 になった。1.5 で、直ったあとの今の仕様の写しでもう一度確かめる。
 - 2.4: `plugins/conftest.py` は、`.host/app/plugins/conftest.py` をそのまま読み込んで同じ名前で出す。kiro のテストが使う web の場所(`WEB`・`PLUGINS`)は `kiro_places.py` に足した。実在の QA の記録で比べるテストは、`.host/` にある web の過去のスペックを読む。
 - 2.4: ruff の import の並びの検査は、走らせるフォルダで結果が変わる(`app`・`tests` を自分の物と見るかどうか)。必ず `.host/app/backend` から走らせる。
+- 2.8: 品質検査は約 12 分かかる。途中で止めると `plugins/kiro/backend-mutants/` に古い写しが残り、次の走りで古いテストが走って `mutation_unreadable` になる。そのときは、このフォルダを消してから走らせ直す。

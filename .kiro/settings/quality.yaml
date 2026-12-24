@@ -1,0 +1,45 @@
+# 品質検査(kiro-quality check)の設定。決まりは kiro のプラグイン(plugins/kiro)の rules/quality-gate.md。
+# 範囲・基準・上限・決まりは既定の値で、agent-web-developer と同じにしている。
+# 比較の起点(--base)は README.md に書いてある。
+version: 1
+coverage:
+  task: none
+  final: all
+  threshold: 90
+mutation:
+  task: none
+  final: diff
+function_size:
+  complexity: 10
+  statements: 50
+  arguments: 5
+  nesting: 5
+rules:
+  exclusion_reason: true
+  lint_suppression: true
+  loosened_settings: true
+  function_size_tool: true
+targets:
+# kiro のバックエンドのうち、パッケージ kiro_spec。
+# 道具は、scripts/host setup が用意した web の環境(.host/app/backend/.venv)の物を使う。
+# サーバーの部品(routes.py など)は、web のテスト用の共通コードに頼るので、mutmut が作るコードの写しの中では
+# テストが走らず、対象に入れていない(setup.cfg のコメント)。画面(frontend/)も、StrykerJS の写しに
+# 入らないので、対象に入れていない。
+- name: kiro-spec
+  root: plugins/kiro/backend
+  include: ['kiro_spec/**/*.py']
+  coverage:
+    tool: coverage-json
+    cwd: .host/app/backend
+    command: [uv, run, pytest, -q, -c, pyproject.toml, ../plugins/kiro, --cov=../plugins/kiro/backend/kiro_spec, '--cov-report=json:coverage.json']
+    report: coverage.json
+    probe: [uv, run, python, -c, 'import pytest_cov']
+  mutation:
+    tool: mutmut
+    # PYTHONPATH は、web のテスト用の共通コードを読むため
+    command: [uv, run, --project, ../../../.host/app/backend, mutmut]
+    env: {PYTHONPATH: ../../../.host/app/backend}
+    report: ../backend-mutants    # setup.cfg の [mutmut] の mutants_dir と同じ場所
+  function_size:
+    tool: ruff
+    command: [uv, run, --project, ../../../.host/app/backend, ruff]

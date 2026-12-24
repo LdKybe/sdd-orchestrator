@@ -1,0 +1,742 @@
+# 日本語の読み直し(kiro-wording)の設定。決まりは kiro のプラグイン(plugins/kiro)の rules/wording-review.md。
+# 読み直しで種類が「言葉」の指摘が出たとき、利用者が言葉を指摘したときに、words に加える。
+version: 1
+words:
+- word: まとめた終了
+  instead: 一括終了、まとめて終了する機能
+  why: ふつうは使わない名詞の形
+  allow: []
+- word: 足す決まり
+  instead: 加わる決まり、追加する規則
+  why: ふつうは使わない言い方。利用者が指摘した
+  allow: []
+- word: 子の停止の報告
+  instead: 起動したエージェントが止まったことを、起動元に知らせる報告
+  why: だれが止まり、だれに知らせるのかが分からない
+  allow: []
+- word: 外部の調べ
+  instead: 外部の調査
+  why: 「調べ」を調査の意味の名詞として使わない
+  allow: []
+- word: コードの調べ
+  instead: コードの調査
+  why: 「調べ」を調査の意味の名詞として使わない
+  allow: []
+- word: 成り立つかの確かめ
+  instead: 技術的に実現できるかの検証
+  why: 何が成り立つかが分からず、名詞としてふつう使わない
+  allow: []
+- word: 会話を起こす
+  instead: 会話を始める
+  why: 開始する意味で「起こす」とはふつう言わない
+  allow: []
+- word: 機能もまたぐ
+  instead: 変更が複数の機能にまたがる
+  why: 何が何をまたぐのかが分からず、英語をそのまま訳した言い方
+  allow: []
+- word: 今と同じに使える
+  instead: 今と同じように使える
+  why: 不自然な言い回し
+  allow: []
+- word: 抜き出し
+  instead: 抜粋
+  why: 抜き出す動作を指す語で、検索結果に出る本文の一部を指す語としては使わない
+  allow: [抜き出して, 抜き出した, 抜き出しま]
+- word: 動かす助け
+  instead: 動かすための補助の関数
+  why: 英語の helper をそのまま訳した言い方
+  allow: []
+- word: 閉じのタグ
+  instead: 閉じタグ、終了タグ
+  why: 用語は「閉じタグ」か「終了タグ」
+  allow: []
+- word: 検索の文字
+  instead: 検索語
+  why: 検索欄に入れる言葉を指す語としては使わない。「検索」という文字とも読める
+  allow: []
+- word: いちばん外側の関数
+  instead: 外から呼び出される関数
+  why: 英語の outermost をそのまま訳した言い方で、何の外側かが分からない
+  allow: []
+- word: 確かめ用
+  instead: 確認用
+  why: 「確かめ」を名詞として使う言い方は、ふつうしない
+  allow: []
+- word: 実物での確かめ
+  instead: 実際に送って確認した結果
+  why: 「確かめ」を名詞として使う言い方は、ふつうしない
+  allow: []
+- word: boundary` の目印
+  instead: boundary` のマーカー
+  why: pytest の marker は「マーカー」と呼ぶ
+  allow: []
+- word: Lean の無い場所
+  instead: Lean の無い環境
+  why: 実行する環境を「場所」と呼ぶのは、ふつうの意味と違う
+  allow: []
+- word: 直した働き
+  instead: 直したあとの動作
+  why: プログラムの動き方を「働き」と呼び、「直した」と続けるのは、ふつうの使い方ではない
+  allow: []
+- word: 今の働き
+  instead: 今の動作
+  why: プログラムの動き方を「働き」と呼ぶのは、ふつうの使い方ではない
+  allow: []
+- word: 本物の確かめ
+  instead: 実際のファイルを使う試験、実際にプロセスを起動する試験
+  why: 何を使って確かめるのかが伝わらない、ふつうは使わない言い方
+  allow: []
+- word: 会話の口
+  instead: 会話の API
+  why: API を「口」と呼ぶのは、ふつうの使い方ではない
+  allow: []
+- word: 作る仕組み
+  instead: 新しく開発する量、新しく開発する機能
+  why: これから開発する仕組みとも、何かを作るための仕組みとも読める
+  allow: []
+- word: 名前も知らない
+  instead: 特定の名前に頼る処理を入れない
+  why: 機能を主語にして「知らない」と言うのは、英語の does not know を訳した言い方
+  allow: []
+- word: 手助けがある
+  instead: 補助のコードがある
+  why: 人の助力を指す語で、補助のプログラムの意味ではふつう使わない
+  allow: []
+- word: 作れなくなるような問題
+  instead: 実現を妨げる問題
+  why: 何が作れなくなるのかが分からない
+  allow: []
+- word: 約束になる
+  instead: 使い方の取り決めが必要になる
+  why: 英語の contract を訳した言い方で、部品が約束になるとは言わない
+  allow: []
+- word: 部品の約束
+  instead: 部品の使い方の取り決め
+  why: 英語の contract を訳した言い方
+  allow: []
+- word: 役のエージェント
+  instead: 役割ごとのエージェント
+  why: ふつうは使わない言い方で、説明が無いと伝わらない
+  allow: []
+- word: 試験の土台
+  instead: テスト用の共通コード
+  why: 業界の用語に無い造語
+  allow: []
+- word: 品質の確かめ
+  instead: 品質検査
+  why: 「確かめ」を名詞にして、このようには言わない
+  allow: []
+- word: 外から届く
+  instead: 外から取り込む
+  why: プログラムが「届く」とは言わない。英語の delivered を訳した言い方
+  allow: []
+- word: に届く経路
+  instead: を組み込む方法
+  why: 英語の delivery path を訳した言い方
+  allow: []
+- word: npm の部品
+  instead: npm のパッケージ
+  why: 画面の部品と区別できない
+  allow: []
+- word: React などの部品
+  instead: React などのライブラリ
+  why: 画面の部品と区別できない
+  allow: []
+- word: Web チャットのイメージ
+  instead: Web チャットのコンテナイメージ
+  why: 「印象」や「画像」とも読める
+  allow: []
+- word: アプリなしで動く画面
+  instead: Web チャットが無くても単独で動く画面
+  why: 「アプリ」が何を指すかが分からない
+  allow: []
+- word: スペックの仕事
+  instead: スペックを使った開発、スペックを書く作業
+  why: 英語の spec work を訳した言い方で、どの作業かが分からない
+  allow: []
+- word: 働かせる
+  instead: 動かす、動くようにする
+  why: フックやコードを動かす意味では、ふつう使わない
+  allow: []
+- word: アプリのイメージ
+  instead: アプリのコンテナイメージ
+  why: 「印象」や「画像」とも読める
+  allow: []
+- word: だけ働く
+  instead: だけ実行される、だけ動く
+  why: 処理やコマンドが「働く」とは言わない
+  allow: []
+- word: 危うさ
+  instead: リスク
+  why: 作業のリスクの意味では、ふつう使わない
+  allow: []
+- word: から渡る
+  instead: から読み込まれる、から渡される
+  why: スキルなどが使えるようになる意味では、ふつう使わない
+  allow: []
+- word: 確かめる段
+  instead: 確かめる手順
+  why: 処理の一区切りを「段」とは、ふつう呼ばない
+  allow: []
+- word: 道筋
+  instead: パス、URL
+  why: ふつうは話や物事の筋を指し、ファイルや画面の場所の意味では使わない
+  allow: []
+- word: 試し読み
+  instead: 試験読み込み、試しに読み込む
+  why: 本や漫画の一部を読むことを指し、コードの意味では使わない
+  allow: []
+- word: 起動の印
+  instead: 起動の状態の記録
+  why: 「印」がファイルの記録を指すとは読み取れない
+  allow: []
+- word: 確かめの
+  instead: 確認の
+  why: 「確かめ」を名詞として使う言い方は、ふつうしない
+  allow: []
+- word: での確かめ
+  instead: での確認
+  why: 「確かめ」を名詞として使う言い方は、ふつうしない
+  allow: []
+- word: 規則の正は
+  instead: 規則の正本は
+  why: 「正」だけで原本を指す言い方は、説明が無いと読み取れない
+  allow: []
+- word: 操作の相手
+  instead: 操作の対象
+  why: 「相手」はふつう人を指し、操作される物には使わない
+  allow: []
+- word: 外すの操作
+  instead: 外す操作
+  why: 動詞を「の」で受けて名詞につなぐ言い方は、ふつうしない
+  allow: []
+- word: 画面を配
+  instead: 画面を配信する
+  why: 「配る」は人に物を分けて渡すことを指し、サーバーがファイルを返す意味では使わない
+  allow:
+  - 画面を配信
+  - 画面を配置
+- word: 配る画面
+  instead: 配信する画面
+  why: 「配る」は人に物を分けて渡すことを指し、サーバーがファイルを返す意味では使わない
+  allow: []
+- word: だけで覚える
+  instead: だけで特定する、だけを記録する
+  why: プログラムがデータを保存することを「覚える」とは、ふつう言わない
+  allow: []
+- word: に覚えさせ
+  instead: に記録し
+  why: プログラムがデータを保存することを「覚える」とは、ふつう言わない
+  allow: []
+- word: でない方式
+  instead: 以外のプロトコル
+  why: URL の https などは「方式」ではなく「プロトコル」と呼ぶ
+  allow: []
+- word: 結果にも届く
+  instead: 結果も出る
+  why: 英語の reach を訳した言い方で、入力が結果に届くとは言わない
+  allow: []
+- word: 覚えられている
+  instead: 記録されている
+  why: プログラムがデータを保存することを「覚える」とは、ふつう言わない
+  allow: []
+- word: 起動のときの記録
+  instead: 起動したときに読んだ記録
+  why: 起動についての記録とも読める
+  allow: []
+- word: 段ごとに
+  instead: 操作ごとに、手順ごとに
+  why: 手順の一区切りを「段」とは、ふつう呼ばない
+  allow: []
+- word: 動いている物
+  instead: 今使われているプラグイン
+  why: 何が動いているのかが分からない
+  allow: []
+- word: 届かないとき
+  instead: 接続できないとき
+  why: 英語の unreachable を訳した言い方で、何がどこに届かないのかが分からない
+  allow: []
+- word: 役ごとの
+  instead: 役割ごとの
+  why: ふつう使わない言い方で、説明が無いと伝わらない
+  allow: []
+- word: 配る一覧
+  instead: インストールするときに使うプラグイン一覧
+  why: 「配る」は人に物を分けて渡すことで、一覧そのものを配るとも読める
+  allow: []
+- word: テストの土台
+  instead: テスト用の共通コード
+  why: 業界の用語に無い言い方で、何を指すかが分からない
+  allow: []
+- word: 読むことを断る
+  instead: 読み込みをエラーにする
+  why: プログラムを人のように書いた、訳したような言い回し
+  allow: []
+- word: 外したものを反映
+  instead: 〜を外した物を本番に反映
+  why: 外した物そのものを反映するとも読める
+  allow: []
+- word: 手元の保存分
+  instead: キャッシュ
+  why: ふつう使わない言い方で、用語がある
+  allow: []
+- word: 実行の最上位
+  instead: 基準のフォルダ
+  why: 設定の root を直訳した言い方
+  allow: []
+- word: 済みの印
+  instead: 完了のチェック
+  why: チェックボックスのチェックを「印」とは、ふつう呼ばない
+  allow: []
+- word: 自分の依存を持
+  instead: 独自の依存パッケージ
+  why: 英語の its own dependencies を訳した言い方
+  allow: []
+- word: '`node` の利用者'
+  instead: '`node` ユーザー'
+  why: 「利用者」はアプリを使う人を指すので、OS のユーザーと区別できない
+  allow: []
+- word: からの取り外し
+  instead: からの削除
+  why: 「取り外し」は器具や部品に使う語で、文書やパッケージを消す意味ではふつう使わない
+  allow: []
+- word: テストの相手
+  instead: テストの対象
+  why: 「相手」はふつう人を指す
+  allow: []
+- word: サーバーの経路
+  instead: サーバーの API
+  why: 英語の route を訳した言い方で、通信の経路とも読める
+  allow: []
+- word: 読み取りの部品
+  instead: 読み取り用の拡張モジュール
+  why: 画面の部品などと区別できない。業界の用語がある
+  allow: []
+- word: パッケージを添える
+  instead: パッケージを追加する
+  why: 「添える」は手紙や料理などに使う語
+  allow: []
+- word: ために断られたら
+  instead: ためにエラーになったら
+  why: コマンドを人のように書いた言い回し
+  allow: []
+- word: 固定の失敗
+  instead: 決まった内容のエラー
+  why: ふつう使わない言い方で、失敗が直らないという意味にも読める
+  allow: []
+- word: 固定した web
+  instead: 決めたコミットの web
+  why: 何を固定したのかが分からない
+  allow: []
+- word: 途中の物を
+  instead: 途中でできたファイルを
+  why: 何の途中の、どんな物かが分からない
+  allow: []
+- word: 物の名前と理由
+  instead: インストールできなかった物の名前と、その理由
+  why: 何の理由かが分からない
+  allow: []
+- word: 配る仕組み
+  instead: 配布の仕組み
+  why: 「配る」は人に物を分けて渡すこと
+  allow: []
+- word: 補助の持ち主
+  instead: 補助を管理する場所
+  why: 英語の owner を訳した言い方
+  allow: []
+- word: 受け入れる点
+  instead: 承知のうえで残すリスク
+  why: 英語の accepted を訳した言い方で、何を受け入れるのかが分からない
+  allow: []
+- word: リンクを保つ
+  instead: リンクをリンク先のパスに置き換えない
+  why: 設定名 preserveSymlinks を直訳した言い方で、リンクを消さずに残す意味に読める
+  allow: []
+- word: 固定の値で作る
+  instead: 固定の値を返す形で作る
+  why: 値を材料にして作るように読める
+  allow: []
+- word: 見回り
+  instead: 〜を探す処理、定期的な確認
+  why: 人が場所を巡って確かめることを指し、プログラムの処理の名前としては何をするのか分からない
+  allow: []
+- word: 待ちの会話
+  instead: 順番待ちの会話
+  why: 何を待っているのかが分からない
+  allow: [順番待ちの会話]
+- word: 裏の作業
+  instead: バックグラウンドの作業
+  why: 何の作業か分からず、「裏の」が「隠れた」の意味にも読める
+  allow: []
+- word: 動かす補助
+  instead: 動かすための補助の関数
+  why: helper をそのまま訳した言い方で、何があるのかが伝わらない
+  allow: []
+- word: 手が空いている会話
+  instead: 何も動いておらず、確認待ちでもない会話
+  why: 「手が空いている」は人に使う言い方で、会話の状態を指す語としてはふつう使わない
+  allow: []
+- word: その上に作る
+  instead: それを前提にする
+  why: 英語の build on をそのまま訳した言い方で、画面の上側に作る意味にも読める
+  allow: []
+- word: 輪になった
+  instead: 循環している
+  why: 循環を「輪」と呼ぶのはふつうの使い方ではなく、図形の輪とも読める
+  allow: []
+- word: 手が空いた会話
+  instead: 作業を終えた会話
+  why: 「手が空く」は人に使う言い方で、会話の状態を指す語としてはふつう使わない
+  allow: []
+- word: 部品を加え
+  instead: 外部のライブラリを使う
+  why: 外部のライブラリを「部品」と呼ぶと、画面の構成部品を増やす意味に読める
+  allow: []
+- word: 生存の印
+  instead: 接続を保つために定期的に送る信号(ハートビート)
+  why: ふつうは使わない言い方で、何を知らせる物かが分からない
+  allow: []
+- word: 購読の口
+  instead: 購読の関数、購読の API
+  why: 「口」を関数や API の意味では、ふつう使わない
+  allow: []
+- word: CSS の格子
+  instead: CSS グリッド
+  why: 用語の grid をそのまま訳した言い方
+  allow: []
+- word: 外部との約束
+  instead: 外部に公開している仕様(API など)
+  why: 英語の contract をそのまま訳した言い方で、社外の人との約束とも読める
+  allow: []
+- word: 書き換える口
+  instead: 書き換えられる経路
+  why: 操作の入口や API を「口」と呼ぶのは、ふつうの使い方ではない
+  allow: []
+- word: 読み上げの道具
+  instead: スクリーンリーダー、画面の読み上げソフト
+  why: 画面を読み上げるソフトをこう呼ぶのは、ふつうの使い方ではない
+  allow: []
+- word: 末尾の追いかけ
+  instead: 新しい出力に合わせた末尾の表示
+  why: 「追いかけ」を単独の名詞として使う言い方は、ふつうしない
+  allow: []
+- word: 行に物を出す
+  instead: 行にボタンやまとめの文を出す(出す物を具体的に書く)
+  why: 「物」が何を指すか読み取れない
+  allow: []
+- word: 初期値と知らせ
+  instead: 初期値を渡す引数と、変更を通知する引数
+  why: 利用者に出すお知らせとも読める
+  allow: []
+- word: 試験の入り口
+  instead: 試験が呼び出す API(関数)
+  why: 試験を始める場所とも読める
+  allow: []
+- word: 画面なしの Chromium
+  instead: ヘッドレスの Chromium(ウィンドウを出さずに動かすブラウザ)
+  why: headless をそのまま訳した言い方で、何の画面が無いのか分かりにくい
+  allow: []
+- word: 食い違いを選
+  instead: どちらの回答を残すかを選ぶ
+  why: 選ぶのは食い違いではなく、残す回答である
+  allow: []
+- word: 印を押す
+  instead: 選んだかどうかを示すマーク(チェックボックス、ラジオボタン)を押す
+  why: 「印」だけでは、何を押すのか分からない
+  allow: []
+- word: 値を返す入口
+  instead: 値を返す関数、値を返す部品
+  why: 関数や部品を「入口」と呼ぶのは、ふつうの使い方ではない
+  allow: []
+- word: 使えない所では
+  instead: 使えない環境では
+  why: 実行する環境を「所」と呼ぶのは、ふつうの意味と違う
+  allow: []
+- word: 固定の値に対して失敗
+  instead: 固定の値を返す実装のままでは失敗
+  why: 英語の fail against をそのまま訳した言い方で、何がどうなると失敗なのかが伝わらない
+  allow: []
+- word: 初めて描
+  instead: 作られて最初に表示される
+  why: 「描く」は render の訳で、何がいつ表示されるのか伝わらない
+  allow: []
+- word: 回答欄が止ま
+  instead: 回答欄に入力できない
+  why: 入力欄が「止まる」とはふつう言わない
+  allow: []
+- word: 頼るスペック
+  instead: 〜を前提にするスペック
+  why: depend on を訳したような言い方
+  allow: []
+- word: 頼る先
+  instead: 前提のスペック、前提にする機能
+  why: depend on を訳したような言い方で、何の先かが分からない
+  allow: []
+- word: 役の無い会話
+  instead: 役割を分担せずに進める会話
+  why: 何が無い会話なのかが伝わらない
+  allow: []
+- word: 事柄を返す
+  instead: 〜の内容を呼び出し元に伝える
+  why: 何を返すのかが分からない
+  allow: []
+- word: ロールから始め
+  instead: ロールを選んで始める
+  why: ふつう使わない言い方で、最初にロールを始めたとも読める
+  allow: []
+- word: 式の枠
+  instead: Lean のモデルから写した式を載せている範囲
+  why: 説明なしでは何を指すかが分からない
+  allow: []
+- word: 文字の並び
+  instead: 文字列
+  why: string を訳したような言い方
+  allow: []
+- word: 依存を入れ
+  instead: 依存パッケージをインストールする
+  why: dependencies を訳したような言い方
+  allow: []
+- word: として配る
+  instead: として配布する
+  why: 「配る」は人に物を分けて渡すこと
+  allow: []
+- word: 役ごとに
+  instead: 役割ごとに
+  why: 「役」だけでエージェントの役割を指す言い方はふつうしない
+  allow: []
+- word: 道しるべ
+  instead: パンくずリスト
+  why: 画面の場所の表示を指すときの、ふつうの呼び名ではない
+  allow: []
+- word: 分割の印
+  instead: 分割したことを示す記録
+  why: 「印」がファイルの記録を指すとは読み取れない
+  allow: []
+- word: 調べの許可
+  instead: 調べる許可、調査の許可
+  why: 「調べ」を調査の意味の名詞として使わない
+  allow: []
+- word: コードの注釈
+  instead: コードのコメント
+  why: コードに書く説明文は、ふつう「コメント」と呼ぶ
+  allow: []
+- word: 注釈が指す
+  instead: コメントが指す
+  why: コードに書く説明文は、ふつう「コメント」と呼ぶ
+  allow: []
+- word: テストではかる
+  instead: テストで計測する
+  why: 「では、かる」と切れて見え、読みにくい
+  allow: []
+- word: 新しいか広げる
+  instead: 新しく作るか広げる
+  why: 形容詞と動詞を「か」でつないでいて、文として崩れている
+  allow: []
+- word: を作り物で補
+  instead: を代わりのコードで補
+  why: ソフトウェアの機能の代わりを「作り物」とは、ふつう呼ばない
+  allow: []
+- word: 描き直すことをしない
+  instead: 描き直さない
+  why: 「〜することをしない」は訳したような言い回し
+  allow: []
+- word: プロジェクトを保つ人
+  instead: プロジェクトの保守者
+  why: maintainer を訳したような言い方
+  allow: []
+- word: 共通の土台
+  instead: 共通のコード
+  why: 何を指すか分からない言い方
+  allow: []
+- word: フォルダに届いて
+  instead: フォルダに反映されて
+  why: 変更がフォルダに「届く」とは言わない
+  allow: []
+- word: に対して落ち
+  instead: の実装のままで落ち
+  why: fail against を訳したような言い方
+  allow: []
+- word: いちばん外の関数
+  instead: 機能の外から呼び出される関数
+  why: 何の外かが分からない
+  allow: []
+- word: 所要の時間
+  instead: 所要時間
+  why: ふつうは「所要時間」と言う
+  allow: []
+- word: 印を付けない
+  instead: マーカーを付けない
+  why: 試験に付けるマーカーのことだと伝わらない
+  allow: []
+- word: 印の無い
+  instead: マーカーが付いていない
+  why: 何が無いのか伝わらない
+  allow: []
+- word: の上の帯
+  instead: 画面の上端のヘッダー
+  why: ヘッダーのことだと伝わらない
+  allow: []
+- word: 単独で描
+  instead: 単独で表示し
+  why: render を「描く」と訳した言い方
+  allow: []
+- word: 画面を描かず
+  instead: 画面の表示はせず
+  why: render を「描く」と訳した言い方
+  allow: []
+- word: 内側の入口
+  instead: 内部の関数
+  why: 関数を「入口」と呼ぶと、何のことか分からない
+  allow: []
+- word: つなぎ目
+  instead: 接続部分
+  why: 何と何のつなぎ目か分からない
+  allow: []
+- word: 種を決めない
+  instead: シードを固定しない
+  why: 「種類」と紛れる。用語は「シード」
+  allow: []
+- word: 面談の一覧のファイル
+  instead: 質問の一覧のファイル(`index.yaml`)
+  why: 面談を並べた一覧と読める
+  allow: []
+- word: 画面を描
+  instead: 画面を表示する
+  why: 「描く」は render の訳で、絵をかく意味に読める
+  allow: []
+- word: 会話が送れない
+  instead: 会話でメッセージを送れない
+  why: 送るのはメッセージで、会話そのものではない
+  allow: []
+- word: 受け取った印
+  instead: 受け取り済みの記録
+  why: 「印」を記録の意味で使うのは、ふつうの意味と違う
+  allow: []
+- word: を描く
+  instead: を表示する
+  why: 「描く」は render の訳で、絵をかく意味に読める
+  allow: []
+- word: 描かれて
+  instead: 更新されて、表示されて
+  why: 「描く」は render の訳で、絵をかく意味に読める
+  allow: []
+- word: 描いていた
+  instead: 表示に使っていた、表示していた
+  why: 「描く」は render の訳で、絵をかく意味に読める
+  allow: []
+- word: 足す関数
+  instead: 追加する関数
+  why: 足し算をする関数とも読める
+  allow: []
+- word: 足す引数
+  instead: 追加する引数
+  why: 足し算をする引数とも読める
+  allow: []
+- word: 画面の写真
+  instead: スクリーンショット
+  why: カメラで撮った写真とも読める
+  allow: []
+- word: ブラウザの働き
+  instead: ブラウザの機能
+  why: ブラウザの機能を「働き」と呼ぶのは、ふつうの使い方ではない
+  allow: []
+- word: ことで言う
+  instead: こととして表す
+  why: 条件や要件を主語にした「言う」は、英語の say を訳した言い方
+  allow: []
+- word: 写せた
+  instead: コピーできた、成功した
+  why: クリップボードへのコピーを「写す」とは、ふつう言わない
+  allow: []
+- word: について言う
+  instead: について表す
+  why: 条件を主語にした「言う」は、英語の say を訳した言い方
+  allow: []
+- word: 偽の時計
+  instead: フェイクタイマー(時間の経過をテストから進める機能)
+  why: fake timers をそのまま訳した言い方で、何の機能か伝わらない
+  allow: []
+- word: 待つ物
+  instead: 受け取り待ちの物
+  why: 待っている物とも、待たれている物とも読める
+  allow: []
+- word: 外の調査
+  instead: 外部の調査
+  why: 何の外かが分からない
+  allow: []
+- word: 乱数の種
+  instead: 乱数のシード
+  why: 「種類」の意味にも読める
+  allow: []
+- word: 種の乱数
+  instead: シードを固定した乱数
+  why: 「種類」の意味にも読める
+  allow: []
+- word: 全体の確かめ
+  instead: 全体の確認
+  why: 「確かめ」を単独の名詞として使う言い方は、ふつうしない
+  allow: []
+- word: 送信の答え
+  instead: 送信の結果
+  why: 「答え」は質問への回答と読める
+  allow: []
+- word: サーバーの答え
+  instead: サーバーの応答
+  why: 「答え」は質問への回答と読める
+  allow: []
+- word: 統括者に上げる
+  instead: 統括者に報告する
+  why: 内輪の言い方で、ファイルをアップロードする意味にも読める
+  allow: []
+- word: 時機を置く
+  instead: タイマーを設定する
+  why: 「時機」はちょうどよい機会のことで、「置く」ものではない
+  allow: []
+- word: 作業を終わりにする
+  instead: 作業を止める、作業を終わったものとして扱う(どちらかを書く)
+  why: 作業そのものを止めるのか、記録の上で終わったことにするのか、二通りに読める
+  allow: []
+- word: 接続の片付け
+  instead: 使っていない接続を閉じる機能
+  why: 英語の cleanup を訳した言い方で、何をする機能かが伝わらない
+  allow: []
+- word: 知らせが効
+  instead: 知らせが反映される
+  why: 「効く」は薬や設定などに使う語で、知らせには使わない
+  allow: []
+- word: 終わった行
+  instead: 終わった作業の行
+  why: 終わるのは作業で、行ではない。表や文章の行の終わりにも読める
+  allow: []
+- word: どの 1 歩
+  instead: 1 回の操作のあと、表が 1 回変わったあと
+  why: 英語の step をそのまま訳した言い方で、何を指すのかが分からない
+  allow: []
+- word: 動きに足すテスト
+  instead: 動きを確かめるために追加するテスト
+  why: 動きそのものに何かを加えるようにも読める
+  allow: []
+- word: ミューテーションで見る
+  instead: ミューテーションテストの対象になる
+  why: テストの手法を指す語として言葉が足りず、何をするのか分からない
+  allow: []
+- word: 本物の試験
+  instead: 本物のプロセスやファイルを使う試験
+  why: 試験そのものが本物だという意味にも読める
+  allow: []
+- word: 前のイメージ
+  instead: 前の版のコンテナイメージ
+  why: 「イメージ」が印象や画像とも読める
+  allow: []
+- word: 直接は知らず
+  instead: 直接頼る処理が無く
+  why: does not know を訳したような言い方
+  allow: []
+- word: 走り始め
+  instead: 実行を始めるとき
+  why: ふつうは人や乗り物に使う語で、テストの実行の始まりを指さない
+  allow: []
+- word: 読むだけのフォルダ
+  instead: 読み取り専用のフォルダ
+  why: フォルダが何かを読むようにも見える
+  allow: []
