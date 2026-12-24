@@ -18,12 +18,13 @@
 
 ## Tasks
 
-- [ ] 1. 設計のときに書いた Lean のモデルを取り込む
+- [x] 1. 設計のときに書いた Lean のモデルを取り込む
   - その時点の `origin/main` をブランチに取り込み、`scripts/host setup` で `.host/` を用意する
   - `design.md` を確定したコミットから今までに、kiro の `attention`・`ScreenService`・プラグインの入口が変わっていないかを、git の差分で確かめる。変わっていて設計と合わなければ、実装を始めずに報告する
   - モデル `SpecAttention` に、`lean/check` と `lean/formulas check` を走らせる。道具が無ければ `kiro-lean init` で置く
   - どちらの検査も終了コード 0 になる。検査で変わるファイルは無く、コミットする物は `main` の取り込みだけである
   - _Requirements: 1.2, 1.3, 1.4, 1.5, 2.1, 2.4, 2.5_
+  - _Lean baseline: e477494_
 
 - [ ] 2. 骨組み: 件数を渡す関数を、決まった値を返す形で作り、本体から呼べるようにする
   - `ScreenService.counts` は設計の表の決まった値を返し、`sidebar_counts` はそれをそのまま返す。計算、プロジェクトの有無の確認、テストは書かない
@@ -126,3 +127,7 @@
   - _Boundary: plugins/kiro/frontend/e2e/sidebar-counts.boundary.cjs_
   - _Interfaces: sidebar_counts, ScreenService.spec_rows_
   - _Requirements: 1.1, 1.4, 1.5, 1.6, 2.4_
+
+## Implementation Notes
+
+- 6.2 の読み替え: 「サイドバーに『スペック』が出るまで待つ」は、プロジェクトの一覧ではプロジェクトの画面を開いてからリンクで移る、スマホの幅では項目が見えることではなく DOM にあることを待つ、と読み替える(設計の点検で残った軽微な指摘)。
