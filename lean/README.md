@@ -12,6 +12,7 @@ kiro の規則を Lean で書き、守るべき条件を証明し、実装(Pytho
 | `Models/MutationScope` | ミューテーションテストの範囲(変更が触れた関数の決め方)。実装は `plugins/kiro/backend/kiro_spec/quality/scope.py` | `Models/MutationScope/README.md` |
 | `Models/BaselineReflect` | スペックの差分の、今の仕様への反映。実装は `plugins/kiro/backend/kiro_spec/baseline.py` | `Models/BaselineReflect/README.md` |
 | `Models/BehaviorKeep` | 既存の動きの確かめ(無くなった要件・テスト・ファイル・消えた行のまとまりの数え方と、行き先と根拠から決まる不合格の理由)。実装は `plugins/kiro/backend/kiro_spec/behavior.py` | `Models/BehaviorKeep/README.md` |
+| `Models/VerificationRecord` | 検査の記録(検査を走らせるか、同じ入力の記録の結果を使うか、走っている同じ検査を待つかと、記録を残す決まり、入力の範囲を狭めた変更の見つけ方)。実装は `plugins/kiro/backend/kiro_spec/checks/` | `Models/VerificationRecord/README.md` |
 
 モデルの書き方、検査が止める物、設計書への写し、版の上げ方は、Lean の道具の説明 `plugins/kiro/lean-tools/README.md` にある。ここには、このリポジトリだけのことを書く。
 
