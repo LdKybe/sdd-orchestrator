@@ -30,10 +30,10 @@
     },
     "tasks.md": {
       "by": "reviewer",
-      "findings": 2,
-      "reviewed": "sha256:eb9fcf8bd39c6f8646404d5c8cf5afe150acd8e752d0eb9792e8f269c29ce2b2",
+      "findings": 0,
+      "reviewed": "sha256:64b554c4209a87316eec4433d79e2023147e9d60aeeaddcdb8bad062d2bcfc1d",
       "round": 0,
-      "settled": "sha256:7fe509570af6c79376c42bff16051093246aa9733a55f6e19fcf47da124a21b6"
+      "settled": "sha256:64b554c4209a87316eec4433d79e2023147e9d60aeeaddcdb8bad062d2bcfc1d"
     }
   },
   "version": 1
