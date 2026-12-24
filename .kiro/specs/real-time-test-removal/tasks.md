@@ -24,6 +24,7 @@ kiro-plugin-repo-split のタスク 5.2 の結果は、待たなくてよい。�
   - 完了の条件: `plugins/kiro/` を `stuck-process`・`stuck process`・`real timeout`・`is allowed`・`is fine` で検索し、見つかった所を読むと、時間について「〜してよい」と書いた文が 1 つも残っていない。`scripts/host test` の backend・trials・lint が通る
   - _Boundary: plugins/kiro/rules/test-rules.md, plugins/kiro/skills/review/SKILL.md, plugins/kiro/skills/validate-impl/SKILL.md, plugins/kiro/skills/impl/templates/implementer-prompt.md, .kiro/specs/real-time-test-removal/behavior.md_
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 2.1, 2.2_
+  - _Reviewed: 9270975_
 
 - [ ] 2. サーバーの試験を、時間切れを試験の側から起こす形にする
 - [ ] 2.1 消す試験が実行していた本体の関数の一覧を作る
