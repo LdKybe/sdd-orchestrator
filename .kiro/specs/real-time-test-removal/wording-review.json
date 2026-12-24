@@ -2,17 +2,17 @@
   "files": {
     "brief.md": {
       "by": "reviewer",
-      "findings": 1,
-      "reviewed": "sha256:31edd5e53b384044a026e8ae94492d96a1793945e0fe068a0ec6a5cc2f4e3e1e",
+      "findings": 5,
+      "reviewed": "sha256:5481a9e4b09dc2241609ff4dca0e70e2f7f3460cfe110645754bf77e95b34f6a",
       "round": 0,
-      "settled": "sha256:35035c9ee1a6ab784cd5fc950279484e1f988eb71a23c8aeaa7e25c919c84111"
+      "settled": "sha256:4cbd96ba958fcd72ee02685c397cfafd9d0f2f3d6c836c4082cdd19ea5689932"
     },
     "design.md": {
       "by": "reviewer",
-      "findings": 5,
-      "reviewed": "sha256:0290c35d4893e829e82cf7c0a7b721c9e336519c3a2894a1cf714691afccf21f",
+      "findings": 3,
+      "reviewed": "sha256:f402ec61120c5a81ff0327cb62b98970bfc3f0f0eb682f2d44a1a4fc4018be74",
       "round": 0,
-      "settled": "sha256:095511847250c535e14785ddc01cbe9601482eea49f99566f54a3099297631c9"
+      "settled": "sha256:4a7be0c3e7022f27985db1de487812da09d604bdee4f1b2fb4280e4b78754c65"
     },
     "requirements.md": {
       "by": "reviewer",
@@ -23,17 +23,17 @@
     },
     "research.md": {
       "by": "reviewer",
-      "findings": 11,
-      "reviewed": "sha256:a5f840e810ce0af0283abdf0bb3d2c3d8584cb1753ded3d688a12702a6ed98f2",
+      "findings": 2,
+      "reviewed": "sha256:9de41a9dce967210b47adf47b81c13d0c3414ffd132ba7d6eda4585ad786d8b8",
       "round": 0,
-      "settled": "sha256:96399f4e0a929f85666a06d7e92eaf8a49054190b0207460243ae32e4d098fe7"
+      "settled": "sha256:27d34a701abac60dad53b2b562c2aac4c10df6c92eb025b321c874df2aa33901"
     },
     "tasks.md": {
       "by": "reviewer",
-      "findings": 4,
-      "reviewed": "sha256:a81667cc669c62ae84e80e5e87f4aabfaec20ae082fa9ec63b11325ccf9a90a5",
+      "findings": 2,
+      "reviewed": "sha256:eb9fcf8bd39c6f8646404d5c8cf5afe150acd8e752d0eb9792e8f269c29ce2b2",
       "round": 0,
-      "settled": "sha256:d34bc874f257dba48c6b6b13e9d5b8fbce5b1f5961bd528a396e2c2faf397f5f"
+      "settled": "sha256:7fe509570af6c79376c42bff16051093246aa9733a55f6e19fcf47da124a21b6"
     }
   },
   "version": 1

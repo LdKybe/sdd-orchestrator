@@ -2,15 +2,18 @@
 
 始める前に確かめること:
 
-- kiro-plugin-repo-split のタスク 5.2 が済んでいること。fetch したあとの `origin/main` にある `.kiro/specs/kiro-plugin-repo-split/cutover.md` に、本番で確認した結果が書いてあることを見る。無ければ、始めずにスペック管理者に報告する。
 - `origin/main` を、このブランチに取り込んであること。取り込んだ試験の中に、本物の時間切れに頼る試験や、待ち時間の上限が短すぎる試験が、新しく加わっていないかを、検索し、コードを読んで確かめる。加わっていれば、スペック管理者に報告する。
+
+kiro-plugin-repo-split のタスク 5.2 の結果は、待たなくてよい。このスペックの変更は、まだ `main` に入れないので、利用者がインストールする版には混ざらないからである。
 
 始めたあとに守ること:
 
-- kiro-plugin-repo-split のタスク 7 が済むまで、`main` に入れない。それまでは、ブランチ `agent/real-time-test-removal` の上で進める。
+- `main` に入れるのは、kiro-plugin-repo-split のタスク 7 と、web の試験の直し(web の `main` に入ること)の、両方が済んだあとにする。それまでは、ブランチ `agent/real-time-test-removal` の上で進める。
+- `main` に入れるまでの間に、`origin/main` の kiro に変更が入ったら、取り込み直す。増えた試験を、上と同じやり方で確かめる。kiro の本体が変わっていれば、2.1 の一覧を作り直し、タスク 4 のミューテーションテストを走らせ直す。試験を消したあとの作り直し方は、設計の「実装を始める時期と、`main` に入れる時期」にある。
+- ミューテーションテストは、kiro-plugin-repo-split のタスク 5.2 と 7.2 の時間が決まったら、重ならないようにずらす。
 - 今の仕様(`.kiro/baseline/`)への反映は、`split_baseline.py finish` が済むまで行わない。
 
-このスペックで変えるのは、試験のコードと、決まりやスキルの文章だけである。kiro の本体は変えないので、タスク 2.1・2.2・4 は、今ある動きの試験だけを書くタスク(tests only)、タスク 1・3 は、動きを変えないタスク(non-behavioral)である。時々落ちる試験を探すために、試験を繰り返し走らせることはしない。
+このスペックで変えるのは、試験のコードと、決まりやスキルの文章だけである。kiro の本体は変えないので、タスク 2.2・2.3・4 は、今ある動きの試験だけを書くタスク(tests only)、タスク 1・2.1・3 は、動きを変えないタスク(non-behavioral)である。時々落ちる試験を探すために、試験を繰り返し走らせることはしない。
 
 - [ ] 1. 決まりとスキルの文から、実時間を待ってよい場合をなくす
   - 試験の決まりの、終わりの合図を待つ項と、固まったプロセスの例外の項を、設計の「例外は、別の確かめ方に置き換える」にある文に替える。マーカーの文も、同じ所にある文に替える
@@ -18,12 +21,19 @@
   - 文面を確かめる試験は書かない(試験の決まりが禁じている)
   - 今の仕様 `spec-workflow` の R-35 の 2 と 3 が、どの要件に引き継がれるか(または消えるか)は、スペックの `behavior.md` にもう書いてある。替えた文のために足す物があるときだけ、書き足す
   - このタスクでできなくなることは、要件の Behavior Removals の D-1 と D-2 だけである
-  - 完了の条件: `plugins/kiro/` を `stuck-process`・`stuck process`・`real timeout`・`is allowed`・`is fine` で検索し、見つかった所を読むと、時間について「〜してよい」と書いた文が 1 つも残っていない。`scripts/host test` の trials と lint が通る
+  - 完了の条件: `plugins/kiro/` を `stuck-process`・`stuck process`・`real timeout`・`is allowed`・`is fine` で検索し、見つかった所を読むと、時間について「〜してよい」と書いた文が 1 つも残っていない。`scripts/host test` の backend・trials・lint が通る
   - _Boundary: plugins/kiro/rules/test-rules.md, plugins/kiro/skills/review/SKILL.md, plugins/kiro/skills/validate-impl/SKILL.md, plugins/kiro/skills/impl/templates/implementer-prompt.md, .kiro/specs/real-time-test-removal/behavior.md_
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 2.1, 2.2_
 
 - [ ] 2. サーバーの試験を、時間切れを試験の側から起こす形にする
-- [ ] 2.1 時間切れを起こす補助を作り、品質検査の道具の試験を書き直す
+- [ ] 2.1 消す試験が実行していた本体の関数の一覧を作る
+  - 試験を 1 つも消さないうちに行う。`origin/main` を取り込んだあとの版で作る
+  - 消す試験 4 個(`test_hung_tool_is_stopped_at_the_timeout`・`test_command_that_takes_too_long`・`test_git_that_takes_too_long`・`test_time_limit_of_the_real_clock`)だけを走らせてカバレッジを取り、中身が実行された本体の関数を全部、一覧にする。作り方は、設計の「変えていない本体の関数でも、ミューテーションテストの生き残りが無いことを確かめる」に従う
+  - 一覧を、ファイル、関数の名前、mutmut に渡す名前の表で、スペックの `mutation-targets.md` に書く
+  - 完了の条件: `mutation-targets.md` に、一覧と、作ったときのコミットと、走らせたコマンドが書いてある。一覧には、少なくとも `spawn_tool`・`behavior_tests.run`・`behavior_check.git`・`Runner.left`・`time_limit` が入っている
+  - _Boundary: .kiro/specs/real-time-test-removal/mutation-targets.md_
+  - _Requirements: 4.2_
+- [ ] 2.2 時間切れを起こす補助を作り、品質検査の道具の試験を書き直す
   - 決めたコマンドのときだけ、プロセスの終わりを待つ処理を時間切れにする補助を作る。最初の出力を合図として待つこと、渡された上限を記録すること、上限が無ければすぐに失敗すること、本体がプロセスを止めなかったときに、試験が待ち続けないようにする 60 秒の上限、試験の終わりの後始末は、設計の「時間切れは、`communicate` だけを替えて起こす」に従う
   - 終わらない道具の役をするスクリプトに、待ちに入る前に合図の 1 行を出させる。動きの説明のコメントも合わせる
   - `test_hung_tool_is_stopped_at_the_timeout` を消し、`test_tool_that_times_out_is_stopped` を書く。偽の道具が時間切れのときに返すのと同じ結果が返ること、渡した上限が設定の秒数であること、道具のプロセスが強制終了されていることを確かめる。マーカー `boundary` を付ける
@@ -33,8 +43,8 @@
   - _Boundary: plugins/kiro/backend/tests/expired_process.py, plugins/kiro/backend/tests/quality_boundary.py, plugins/kiro/backend/tests/test_kiro_boundary_quality_tools.py, .kiro/specs/real-time-test-removal/behavior.md_
   - _Interfaces: base.spawn_tool_
   - _Requirements: 1.3, 3.1, 3.2_
-- [ ] 2.2 既存の動きの検査の試験を書き直す
-  - `test_command_that_takes_too_long` を消し、`test_command_that_times_out_is_stopped_with_its_children` を書く。`kiro-behavior tests` が呼び出す関数(`behavior_check.main`)を使って、子プロセスを起動し、自分も終わらずに待ち続けるコマンドを走らせる。そのうえで、2.1 の補助で時間切れを起こす。終了コードとエラーの文、渡した上限、シェルと子プロセスの両方が止まったことを確かめる
+- [ ] 2.3 既存の動きの検査の試験を書き直す
+  - `test_command_that_takes_too_long` を消し、`test_command_that_times_out_is_stopped_with_its_children` を書く。`kiro-behavior tests` が呼び出す関数(`behavior_check.main`)を使って、子プロセスを起動し、自分も終わらずに待ち続けるコマンドを走らせる。そのうえで、2.2 の補助で時間切れを起こす。終了コードとエラーの文、渡した上限、シェルと子プロセスの両方が止まったことを確かめる
   - 両方が止まったことは、設計のとおり、名前付きパイプの読む側に EOF(書き込む側がすべて閉じた知らせ)が届くことで確かめる。合図の 1 行は、両方がパイプを開いたあとに出させ、EOF を待つ所には 60 秒の上限を付ける
   - 設定の上限は 1 秒をやめ、ふだんの長さ(60 秒)にする。試験の中で動く git は、本物のまま動かす
   - `test_git_that_takes_too_long` を消し、`test_git_that_times_out_cannot_be_checked` を書く。合図が要るので、出力のある git のコマンド(`git version`)を使う。渡した秒数がそのまま上限になることと、時間切れの理由の文を確かめる
@@ -43,7 +53,7 @@
   - 完了の条件: `test_kiro_boundary_behavior.py` と `test_kiro_behavior.py` の全部が通る。本物の時間切れを起こすための短い上限(0 秒、1 秒など)を使う試験が、`test_kiro_boundary_behavior.py` に残っていない
   - _Boundary: plugins/kiro/backend/tests/test_kiro_boundary_behavior.py, plugins/kiro/backend/tests/expired_process.py, .kiro/specs/real-time-test-removal/behavior.md_
   - _Interfaces: behavior_check.main, behavior_check.git_
-  - _Depends: 2.1_
+  - _Depends: 2.2_
   - _Requirements: 1.2, 1.3, 3.1, 3.2_
 
 - [ ] 3. (P) 画面の試験の待ち時間の上限を、1 か所で決める
@@ -56,11 +66,11 @@
   - _Requirements: 1.4, 3.1, 3.3_
 
 - [ ] 4. 試験を消しても、品質が下がっていないことを確かめる
-  - 本体を変えていないので、ふだんの品質検査では、消した試験が実行していた関数が試されない。設計の「変えていない本体の関数でも、ミューテーションテストの生き残りが無いことを確かめる」にある 5 つの関数を、名前で指定して、ミューテーションテストを走らせる。走らせ方は `plugins/kiro/backend/setup.cfg` の初めのコメントと `.kiro/settings/quality.yaml` に、関数を名前で指定する書き方(`<モジュール>.<鍵>__mutmut_*`。`<鍵>` は、mutmut が関数ごとに付ける名前)は `plugins/kiro/backend/kiro_spec/quality/adapters/mutmut.py` にある。前の写し `plugins/kiro/backend-mutants/` があれば、先に消す
+  - 本体を変えていないので、ふだんの品質検査では、消した試験が実行していた関数が試されない。2.1 の一覧(`mutation-targets.md`)の関数を全部、名前で指定して、ミューテーションテストを走らせる。走らせ方は `plugins/kiro/backend/setup.cfg` の初めのコメントと `.kiro/settings/quality.yaml` に、関数を名前で指定する書き方(`<モジュール>.<鍵>__mutmut_*`。`<鍵>` は、mutmut が関数ごとに付ける名前)は `plugins/kiro/backend/kiro_spec/quality/adapters/mutmut.py` にある。前の写し `plugins/kiro/backend-mutants/` があれば、先に消す
   - 生き残り(ミューテーションテストが本体をわざと書き換えたのに、どの試験も気づかなかった箇所)が出たら、設計の「Test Interfaces」の表にある関数を呼び出して、その書き換えに気づく試験を足す。除外のコメントと、対象から外す設定は使わない。どんな試験でも気づけない書き換えなら、スペック管理者に報告する。品質検査の設定も変えない
   - 設計の「実時間を待たずには確かめられない動き」の表が、実装した試験と合っていることを読んで確かめる。合わなければ、直さずにスペック管理者に報告する
-  - 完了の条件: 5 つの関数のどれにも、ミューテーションテストが実際に試した書き換えが 1 つ以上あり、生き残りが 0 である。`scripts/host test` の全部と、`kiro-quality check --phase final`(起点は `CLAUDE.md` にある値)が合格する
-  - _Boundary: plugins/kiro/backend/tests/test_kiro_boundary_quality_tools.py, plugins/kiro/backend/tests/test_kiro_boundary_behavior.py, plugins/kiro/backend/tests/test_kiro_behavior.py, .kiro/specs/real-time-test-removal/behavior.md_
+  - 完了の条件: 一覧の全部の関数で、生き残りが 0 で、試験で試されなかった書き換えも無い。数え方は、設計のとおり、品質検査に合わせる。関数ごとの書き換えの数と生き残りの数が、`mutation-targets.md` に書いてある。書き換えの対象が 1 つも無い関数は、そのことが書いてある。`scripts/host test` の全部と、`kiro-quality check --phase final`(起点は `CLAUDE.md` にある値)が合格する
+  - _Boundary: plugins/kiro/backend/tests/test_kiro_boundary_quality_tools.py, plugins/kiro/backend/tests/test_kiro_boundary_behavior.py, plugins/kiro/backend/tests/test_kiro_behavior.py, .kiro/specs/real-time-test-removal/mutation-targets.md, .kiro/specs/real-time-test-removal/behavior.md_
   - _Interfaces: base.spawn_tool, behavior_tests.run, behavior_check.git, behavior_check.main_
-  - _Depends: 1, 2.2, 3_
+  - _Depends: 1, 2.3, 3_
   - _Requirements: 3.4, 4.1, 4.2, 4.3_
