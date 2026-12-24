@@ -94,7 +94,7 @@
   - _Boundary: scripts/host, lean_install, yaml_packages_
   - _Interfaces: host.main, lean_tools.main, yaml_packages.ensure_
   - _Requirements: 1.2, 7.1_
-- [ ] 2.3 決めたコミットの web を用意する道具を作る
+- [x] 2.3 決めたコミットの web を用意する道具を作る
   - 指定したコミットを取得し、sdd の kiro へのリンクを張り、依存パッケージをインストールする。もう一度走らせても同じ結果になる
   - 取得に失敗したとき、用意ができていないとき、コミットが違うときは、理由と直し方を示して終了コード 2 を返す
   - 手元の小さなリポジトリから取得してリンクを張る 1 件を、実際の git で確かめ、`boundary` のマークを付ける

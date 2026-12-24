@@ -2,18 +2,128 @@
 """決めたコミットの web(agent-web-developer)を用意し、その上で kiro のテストを走らせる。
 
   scripts/host setup            host.json のコミットの web を .host/ に用意する
-  scripts/host test [部分 …]    テストを走らせる
+  scripts/host test [部分 …]    テストを走らせる。省くと全部
+
+.host/ は使い捨てで、中の変更は setup のたびに消える。
+終了コード: 0 = 全部成功、1 = 走らせた物の失敗、2 = 使い方の誤りか、用意ができていない。
 """
 
+import json
+import re
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
 
+PARTS = ("backend", "frontend", "lean", "trials", "scripts", "lint")
+USAGE = f"使い方: scripts/host setup | scripts/host test [{'|'.join(PARTS)} …]"
 
-def main(argv: list[str], *, root: Path, run: Callable[..., subprocess.CompletedProcess[str]]) -> int:
-    print("SKELETON")
-    return 97
+Run = Callable[..., subprocess.CompletedProcess[str]]
+
+
+class NotReady(Exception):
+    """用意ができていない理由と、直し方。"""
+
+
+class Host:
+    """.host/ に置いた web と、その上で走らせる sdd。"""
+
+    def __init__(self, root: Path, run: Run) -> None:
+        self.root, self.run = root, run
+        self.web = root / ".host"
+        self.kiro = root / "plugins/kiro"
+        self.backend = self.web / "app/backend"
+        self.frontend = self.web / "app/frontend"
+        self.ready = self.web / ".git/kiro-ready"  # setup が最後まで済んだ印。中身はコミット
+        self.repo, self.sha = self._pinned()
+
+    def _pinned(self) -> tuple[str, str]:
+        try:
+            pinned = json.loads((self.root / "host.json").read_text(encoding="utf-8"))
+            repo, sha = pinned["repo"], pinned["sha"]
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            raise NotReady(f"host.json を読めません: {error!r}") from None
+        if not re.fullmatch(r"[0-9a-f]{40}", str(sha)):
+            raise NotReady(f"host.json の sha が、40 桁のコミットではありません: {sha}")
+        return repo, sha
+
+    # ---- setup ----
+
+    def setup(self) -> None:
+        self.ready.unlink(missing_ok=True)
+        self._fetch()
+        self._link(self.web / "app/plugins/kiro", self.kiro)
+        self._install(["uv", "sync", "--frozen"], self.backend)
+        self._install(["npm", "ci"], self.frontend)
+        self._link(self.root / "node_modules", self.frontend / "node_modules")
+        self.ready.write_text(self.sha, encoding="utf-8")
+
+    def _fetch(self) -> None:
+        url = self.repo if "://" in self.repo else f"https://github.com/{self.repo}"
+        if not (self.web / ".git").is_dir():
+            self._download(["git", "clone", "--quiet", "--no-checkout", url, str(self.web)], self.root)
+        if self._git("cat-file", "-e", f"{self.sha}^{{commit}}").returncode != 0:
+            self._download(["git", "fetch", "--quiet", url, self.sha], self.web)
+        linked = self.web / "app/plugins/kiro"
+        if linked.is_symlink():  # 残したまま切り替えて、リンクの先の sdd の kiro に触れないように
+            linked.unlink()
+        switched = self._git("checkout", "--quiet", "--force", "--detach", self.sha)
+        if switched.returncode != 0:
+            raise NotReady(f".host/ を {self.sha} に切り替えられません:\n{switched.stderr}")
+
+    def _git(self, *args: str) -> subprocess.CompletedProcess[str]:
+        return self.run(["git", *args], cwd=self.web, capture_output=True, text=True)
+
+    def _download(self, command: list[str], cwd: Path) -> None:
+        done = self.run(command, cwd=cwd, stderr=subprocess.PIPE, text=True)
+        if done.returncode != 0:
+            raise NotReady(
+                f"web を取得できません({self.repo}):\n{done.stderr}"
+                f"認証のエラーなら、GitHub の PAT の対象に {self.repo} が入っているかを確かめてください"
+            )
+
+    def _install(self, command: list[str], cwd: Path) -> None:
+        if self.run(command, cwd=cwd, text=True).returncode != 0:
+            raise NotReady(f"依存パッケージをインストールできません({' '.join(command)}、{cwd})")
+
+    @staticmethod
+    def _link(link: Path, target: Path) -> None:
+        if link.is_dir() and not link.is_symlink():
+            shutil.rmtree(link)
+        link.unlink(missing_ok=True)
+        link.symlink_to(target)
+
+    # ---- test ----
+
+    def check_ready(self) -> None:
+        again = "scripts/host setup を走らせてください"
+        if not self.ready.is_file():
+            raise NotReady(f".host/ の用意ができていません。{again}")
+        head = self._git("rev-parse", "HEAD").stdout.strip()
+        for there in (self.ready.read_text(encoding="utf-8"), head):
+            if there != self.sha:
+                raise NotReady(f".host/ のコミット {there} が、host.json の {self.sha} と違います。{again}")
+
+    def test(self, parts: list[str]) -> bool:
+        self.check_ready()
+        return True
+
+
+def main(argv: list[str], *, root: Path, run: Run) -> int:
+    command, *parts = argv or [""]
+    if command not in ("setup", "test") or (command == "setup" and parts) or set(parts) - set(PARTS):
+        print(USAGE, file=sys.stderr)
+        return 2
+    try:
+        host = Host(root, run)
+        if command == "setup":
+            host.setup()
+            return 0
+        return 0 if host.test(parts or list(PARTS)) else 1
+    except NotReady as reason:
+        print(f"scripts/host: {reason}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
