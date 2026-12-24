@@ -107,7 +107,7 @@ def start (c : Check) (fresh : Bool) (v : View) (running : List Key) (records : 
   else if running.any (fun k => decide (keyOf c v = some k)) then .wait
   else reuseOrRun c v records
 
-/-- 待っていた検査が終わったあとに、どうするかを決める。`before`・`after` は待つ前とあとの様子、`seen` は待つ前からあった記録の番号。
+/-- 先に走っていた検査が終わったあとに、どうするかを決める。`before`・`after` は待つ前とあとの様子、`seen` は待つ前からあった記録の番号。
     様子が変わっていれば初めから決め直し、変わっていなければ、待っている間に残った記録だけを使う。 -/
 def resume (c : Check) (before after : View) (seen : List Nat) (running : List Key) (records : List Record) : Action :=
   if keyOf c before = keyOf c after then

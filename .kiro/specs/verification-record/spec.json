@@ -1,16 +1,16 @@
 {
   "feature_name": "verification-record",
   "created_at": "2026-12-24T16:14:15Z",
-  "updated_at": "2026-12-24T17:22:37Z",
+  "updated_at": "2026-12-24T20:07:39Z",
   "language": "ja",
-  "phase": "requirements-generated",
+  "phase": "design-generated",
   "requirement_sources": true,
   "baseline": true,
   "baseline_start": "baf28c6b7dd07b94712284601c25070cbbed9d76",
   "behavior_check": true,
   "wording_review": true,
-  "change_size": "standard",
-  "change_size_reason": "large の条件には、どちらも当てはまらない。記録は、読めないときに検査を走らせ直せば済む控えで、変えるのは機能 spec-workflow の中だけである。変えるファイルは 5 つを超えるので、small ではない。",
+  "change_size": "large",
+  "change_size_reason": "品質検査のコマンドが使う共有の部品(入力の中身の判定と、記録の置き場)の形を、このスペックが決める。別のスペック(quality-check-speed)が持ち続ける機能との境なので、設計のときに standard から上げた。",
   "lean_target": true,
   "lean_target_reason": "記録と、いまの入力から、検査を走らせるか、記録の結果を使うかを決める規則を、式で書ける。たとえば、記録の結果を返すとき、その記録は、いまの入力と同じ入力に対して終わりまで走った検査の物である。",
   "approvals": {
@@ -19,7 +19,7 @@
       "approved": true
     },
     "design": {
-      "generated": false,
+      "generated": true,
       "approved": false
     },
     "tasks": {
@@ -27,5 +27,8 @@
       "approved": false
     }
   },
+  "lean_models": [
+    "VerificationRecord"
+  ],
   "ready_for_implementation": false
 }
