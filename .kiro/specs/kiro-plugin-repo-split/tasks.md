@@ -86,7 +86,7 @@
   - `web-import` のコミットと元の SHA を、対応の表で両方向に比べ、ファイルの有無、中身、実行権限の差が 0 である
   - _Boundary: plugins/kiro, lean, .claude-plugin/marketplace.json, .kiro/baseline, .kiro/steering, .kiro/trials, host.json, README.md_
   - _Requirements: 1.1, 1.3, 2.1, 3.1_
-- [ ] 2.2 新しい関数とコマンドを、まず固定の値を返す形で作る
+- [x] 2.2 新しい関数とコマンドを、まず固定の値を返す形で作る
   - `scripts/host`、`kiro-lean` の `install` と `run`、YAML のパッケージを用意する関数を、固定の値を返す形で作る。YAML を読み書きするファイルを、入口と中身の 2 つに分け、入口からその関数を呼ぶ
   - インストール先のフォルダ(`<tools>`)の場所を返す関数を作り、`lean_install` と `yaml_packages` の両方から使えるようにする
   - インストールの処理は実装しない。`ruamel` がある環境では、今までどおり YAML を読み書きできる

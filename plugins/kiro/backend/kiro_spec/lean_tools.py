@@ -77,6 +77,9 @@ def _worktree(directory: Path) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
+    if args == ["install"] or args[:1] == ["run"]:
+        print("SKELETON")
+        return 97
     if args != ["init"]:
         print("使い方: kiro-lean init", file=sys.stderr)
         return 2

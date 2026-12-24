@@ -1,0 +1,20 @@
+#!/usr/bin/env -S uv run --no-project python
+"""決めたコミットの web(agent-web-developer)を用意し、その上で kiro のテストを走らせる。
+
+  scripts/host setup            host.json のコミットの web を .host/ に用意する
+  scripts/host test [部分 …]    テストを走らせる
+"""
+
+import subprocess
+import sys
+from collections.abc import Callable
+from pathlib import Path
+
+
+def main(argv: list[str], *, root: Path, run: Callable[..., subprocess.CompletedProcess[str]]) -> int:
+    print("SKELETON")
+    return 97
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:], root=Path(__file__).resolve().parents[1], run=subprocess.run))
