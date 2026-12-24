@@ -6,6 +6,7 @@ qa-check を、パッケージの無い Python で、インストール先を一
 
 import fcntl
 import os
+import select
 import subprocess
 import sys
 
@@ -68,6 +69,7 @@ def test_a_child_left_by_a_killed_install_keeps_the_lock(tmp_path):
     started, go = tmp_path / "started", tmp_path / "go"
     os.mkfifo(started)
     os.mkfifo(go)
+    signal_in = os.open(started, os.O_RDONLY | os.O_NONBLOCK)
     uv = tmp_path / "bin" / "uv"  # 始まったことを知らせ、合図まで終わらない
     uv.parent.mkdir()
     uv.write_text(f"#!/bin/sh\necho x > '{started}'\nread x < '{go}'\n", encoding="utf-8")
@@ -83,9 +85,11 @@ def test_a_child_left_by_a_killed_install_keeps_the_lock(tmp_path):
     parent = subprocess.Popen(
         [sys.executable, "-S", "-P", "-c", code], env=env, stderr=subprocess.DEVNULL
     )
-    started.read_text()
+    begun = select.select([signal_in], [], [], 30)[0]  # uv が始まらなければ、待ち続けずに失敗する
+    os.close(signal_in)
     parent.kill()
     parent.wait()
+    assert begun
 
     fd = os.open(tmp_path / "claude" / "kiro" / "tools" / "python", os.O_RDONLY)
     try:

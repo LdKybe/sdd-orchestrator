@@ -307,7 +307,8 @@ def _mark_of(error: Exception) -> tuple[int | None, int | None]:
 
 
 def _line_column(text: str, position: int | None) -> tuple[int | None, int | None]:
-    # 見逃しを数えない理由: 位置は文字のある場所なので、len(text) と同じにはならない
+    # -1 は、文字が無いこと(find の結果)を表す
+    # 見逃しを数えない理由: 位置は文字のある場所か -1 なので、len(text) との境目を変えても同じになる
     if position is None or not 0 <= position <= len(text):  # pragma: no mutate: 上の理由
         return None, None
     before = text[:position]
