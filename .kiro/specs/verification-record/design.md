@@ -237,7 +237,7 @@ lean/Models/VerificationRecord/     # モデル。設計で書いた (2.1〜2.5,
 - `CLAUDE.md`(sdd) — テストと品質検査を `kiro-check` から走らせる方法(10.1)
 - `lean/lakefile.toml`・`lean/README.md` — モデルの登録(設計で済んだ)
 
-**届けるときに変える物**: `plugins/kiro/plugin.json` と `plugins/kiro/.claude-plugin/plugin.json` の `version`。ほかの仕事と重なるので、このスペックのタスクには入れず、`main` に入れるときに決める。
+**届けるときに変える物**: `plugins/kiro/plugin.json` と `plugins/kiro/.claude-plugin/plugin.json` の `version`。このブランチでは上げず、`main` に入れるときに上げる。
 
 ## System Flows
 
@@ -477,6 +477,46 @@ checks:
 - `lean-check` のほかのどの検査にも、`versions` に、`.host/` のコミット(`git -C .host rev-parse HEAD`)、`uv`、`node`、`.host/` の Python の版を書く。`host.json` だけを変えて `scripts/host setup` を忘れたときも、`.host/` の違いが鍵に出る。
 - `.kiro/specs/`、`.kiro/steering/`、`.kiro/baseline/`、最上位の書類は、どの範囲にも入らない(10.3)。
 - 上の範囲は、テストのコードを読んで決めた(`research.md`)。実装では、範囲の外のファイルを全部消した写しで検査を走らせ、もとの作業フォルダと同じ数のテストが通ることを確かめてから確定する。足りなければ、範囲を広げる(10.1)。
+
+### web に渡す設定の書き方
+
+この節は、web(agent-web-developer)で設定を書く人が、ここだけを読んで作業できるように書く。web の設定そのものを書くことは、このスペックの範囲の外である。作業は、`kiro-check` の入った kiro をインストールしたあとに始める。`command -v kiro-check` が場所を出せば、入っている。
+
+**書く場所**: web のリポジトリの最上位の `.kiro/settings/checks.yaml`。コミットする。検査を走らせる作業フォルダの中の物が読まれる。設定の見本は、`kiro-root` が出すフォルダの `templates/settings/checks.yaml` にある。
+
+**書かないときの動き**: ファイルが無くても `kiro-check` は使える。古い結果を誤って使うことは無いが、書類を 1 つ変えただけでも検査がやり直される。
+
+| キー | 書く物 | 書かないとき |
+|---|---|---|
+| `version` | `1` | 設定の誤りになる |
+| `inputs.<範囲>.include` | 検査の結果を変えうるファイルの書き方の並び。最上位からの相対で、`**`・`*`・`?` が使える | 設定の誤りになる |
+| `inputs.<範囲>.exclude` | `include` から除く物 | 何も除かない |
+| `checks.<検査>.command` | コマンドの引数の並び。シェルは通らない | 設定の誤りになる |
+| `checks.<検査>.cwd` | 走らせるフォルダ | 最上位 |
+| `checks.<検査>.env` | 足す環境変数 | 何も足さない |
+| `checks.<検査>.inputs` | 範囲の名前の並び | git が無視しない全部のファイルを数える |
+| `checks.<検査>.versions` | 版を出すコマンドの並び。git の管理に入らない物の違いも、ここで数える | OS と CPU、起動するコマンドの実体、kiro の版だけを数える |
+| `checks.<検査>.commits` | コミットを渡すオプション。例: `['--base', '--head=HEAD']` | コミットの内容を数えない。`kiro-quality` だけは、書かなくても数える |
+| `checks.<検査>.makes` | 検査が作り、あとの手順で使う物。例: `[app/frontend/dist]` | 作った物が残っているかを確かめない |
+| `checks.<検査>.verdicts` | 合否の判定まで進んだ終了コード | `[0, 1]` |
+| `checks.<検査>.no_verdict` | 「走らせられなかった」ことを示す出力の行の正規表現 | 終了コードだけで決める。`kiro-quality` だけは、既定の正規表現を使う |
+| `checks.<検査>.always` | いつも走らせるなら `true` | `false` |
+
+知らないキーは、設定の誤りになる。
+
+**手順**:
+1. 検査を並べる。バックエンドのテスト、画面のテスト、画面のビルド、lint、Lean の検査、品質検査、e2e。
+2. 検査ごとに、結果を変えうるファイルを、テストのコードを読んで調べる。web では、テストがほかのフォルダも読む。kiro が web にあったときに調べた例では、バックエンドのテストは `lean/` と、実物の QA の記録(`.kiro/specs/*/qa/*.yaml`)を読み、画面のテストは `lean/` と、バックエンドのテストのデータの一部を読んでいた。kiro が移ったあとの形で、調べ直す。
+3. `uv.lock` と `package-lock.json` を、それに頼る検査の範囲に入れる。
+4. 画面のビルドには `makes` を書く。e2e には `always: true` を書く。品質検査には `commits` を書き、範囲に `.kiro/settings/quality.yaml` を入れる。
+5. 迷うファイルは、範囲に入れる。入れすぎても、検査が余分に走るだけで済む。
+
+**正しいかの確かめ方**:
+1. `kiro-check run --role 実装者 <検査>` を 2 回続けて走らせる。2 回目の最後の行が `kiro-check: 記録の結果` で始まれば、記録が使えている。設定の誤りがあれば、終了コード 2 と理由が出る。`記録なし:` と出たら、続く理由を直す。`always` を書いた検査は、2 回とも走る。
+2. 範囲に入れたファイルを 1 つ変えて、もう一度走らせる。`kiro-check: 走らせた` と出ればよい。変更は元に戻す。
+3. `.kiro/specs/` の下の、範囲に入れていない書類を変えて、もう一度走らせる。`記録の結果` と出ればよい。変更は元に戻す。
+4. 範囲の漏れを見る。使い捨ての作業フォルダで、その検査の範囲に入らないファイルを全部消し、検査を直接走らせる。もとの作業フォルダと同じ数のテストが通れば、漏れは見つからなかったことになる。落ちたら、読めなかったファイルを範囲に足す。
+5. `kiro-check narrowed --base <変更の前のコミット>` で、狭めた範囲が並ぶことを見る。
 
 ### 役の決まり(rules/check-records.md)
 
@@ -933,6 +973,12 @@ theorem narrowing_is_reported (hit : String → String → Bool) (old new : List
 | ファイルの書き込み: ロック(`deps.turns`) | 別のプロセスがロックを持つ間は待ち、`kiro-check` だけを強制終了しても検査の本体が終わるまでは待ち、終わると進むこと。必ず走らせる起動は待たないこと | 走っている鍵の並びを持ち、待ったかどうかを返す `turns` | 4.1, 4.2, 4.3 |
 | 時計(`deps.clock`) | none(本物は、時刻と休みを渡すだけ) | 進めた分だけ進む時計 | 1.1, 7.1, 8.1, 8.2 |
 
+### 時間を待たないこと
+どのテストも、実時間がたつのを待たない。
+- 待つ間の休みは、`deps.clock` を通す。順番待ちを見るテストでは、本物のロックを使うときも、時計を偽物にする。休みに入ったことを合図にして、ロックを持つ側を終わらせる。
+- 本物のプロセスには、標準入力が閉じるまで終わらない短いコマンドを使う。始まったことは、そのコマンドが出す 1 行を読んで知る。終わらせるときは、標準入力を閉じるか、シグナルを送り、プロセスの終わりを待つ。決めた秒数だけ眠るコマンドは使わない。
+- 日数やかかった時間は、偽の時計を進めて作る。
+
 ### `checks.cli.main` の `run`
 - 走らせると、記録の項目が全部そろい、出力と終了コードがそのまま返り、知らせの行に役と時刻が出る。標準出力には何も足されない(1.1、1.5、7.1)
 - 同じ中身でもう一度起動すると、走らせずに同じ出力と終了コードが返る。役が違っても同じ。不合格でも同じ(2.1、2.2)
@@ -990,6 +1036,12 @@ theorem narrowing_is_reported (hit : String → String → Bool) (old new : List
 | たまたま通ったテストの結果を使い続ける | 低い | 中 | 最終の検証で、テストの全件を 1 回は走らせる |
 | 役が記録を自分で書く | ごく低い | 高 | 決まりで禁じ、報告に載せる。テストの全件は最終検証者が走らせる |
 
+### main に入れる順と、共有のファイル
+- `main` に入れる順は、統括者が決めた。kiro-plugin-repo-split のタスク 7 のあとに、pending-approval-notice、verification-record、quality-check-speed、quality-settings-screen、real-time-test-removal の順である。
+- `review` と `validate-impl` の `SKILL.md` は、このスペックが先に変え、real-time-test-removal があとから合わせる。
+- `.kiro/steering/roadmap.md` と、`plugin.json` の `version` は、このブランチでは変えない。版は `main` に入れるときに上げる。
+- kiro-plugin-repo-split のタスク 5〜7 で kiro に直しが入ったら、`origin/main` を取り込んでから進める。
+
 ### ほかの仕事と重なるファイル
 
 | ファイル | 重なる仕事 | 重なる所 |
@@ -1001,4 +1053,4 @@ theorem narrowing_is_reported (hit : String → String → Bool) (old new : List
 | `plugins/kiro/README.md` | quality-settings-screen | 一覧の表と説明。別の行 |
 | `lean/README.md`、`lean/lakefile.toml` | quality-check-speed(モデルを足すとき) | 表とライブラリの並び |
 
-あとから `main` に入る側が、競合を解消する。
+競合は、上の順で、あとから `main` に入る側が解消する。
