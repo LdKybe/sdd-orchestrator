@@ -1,5 +1,6 @@
 """検査を子プロセスとして走らせる。"""
 
+import os
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,6 +21,7 @@ class Stopped:
     """シグナルで止まった。"""
 
     signal: int
+    stderr: bytes = b""
 
 
 @dataclass(frozen=True)
@@ -38,3 +40,8 @@ class Spawn(Protocol):
     def __call__(
         self, command: Sequence[str], cwd: Path, env: Mapping[str, str], keep: int | None
     ) -> Finished | Stopped | Unstartable: ...
+
+
+def caller_env() -> dict[str, str]:
+    """kiro-check を呼んだ側の環境変数。"""
+    return dict(os.environ)

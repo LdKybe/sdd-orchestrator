@@ -192,7 +192,7 @@ class FakeSpawn:
         self.during()
         if isinstance(self.result, Finished):
             sys.stdout.buffer.write(self.result.stdout)
-            sys.stderr.buffer.write(self.result.stderr)
+        sys.stderr.buffer.write(self.result.stderr)
         return self.result
 
 
