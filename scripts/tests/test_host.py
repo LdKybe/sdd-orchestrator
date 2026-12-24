@@ -322,6 +322,54 @@ class TrialsTest(RunTest):
         self.assertEqual(self.ran(), [(f"{UNITTEST} .kiro/trials/tests", ".")])
 
 
+class LintTest(RunTest):
+    def setUp(self) -> None:
+        super().setUp()
+        self.run.out = {
+            "--show-files": f"{self.root}/plugins/kiro/backend/routes.py\n",
+            "--listFilesOnly": f"{self.root}/plugins/kiro/frontend/index.tsx\n",
+        }
+
+    def test_the_four_checks_run_on_the_real_folder_of_kiro(self):
+        self.assertEqual(self.host("test", "lint")[0], 0)
+        lines = self.ran()
+        ruff = "uv run --frozen ruff check --config pyproject.toml"
+        self.assertIn(
+            (f"{ruff} {self.root}/plugins {self.root}/scripts/host {self.root}/scripts/tests",
+             ".host/app/backend"),
+            lines,
+        )
+        self.assertIn(
+            (f"npx oxlint -c {self.root}/scripts/oxlintrc.json {self.root}/plugins/kiro/frontend",
+             ".host/app/frontend"),
+            lines,
+        )
+        self.assertIn(("npx tsc -b", ".host/app/frontend"), lines)
+        wording = [line for line, cwd in lines if "lint/ui-wording.ts" in line]
+        self.assertEqual(len(wording), 1)
+        self.assertIn("app/plugins/kiro/frontend/**/*.{ts,tsx}", wording[0])
+
+    def test_a_check_that_sees_no_file_of_kiro_fails(self):
+        for word, other in (("--show-files", "web.py\n"), ("--listFilesOnly", "")):
+            with self.subTest(word):
+                seen = self.run.out[word]
+                self.run.out[word] = other
+                code, out, _ = self.host("test", "lint")
+                self.run.out[word] = seen
+                self.assertEqual(code, 1)
+                self.assertIn("kiro のファイルを 1 つも見ていません", out)
+
+    def test_each_failing_check_fails_the_part_after_the_others_have_run(self):
+        checks = ("pyproject.toml /", "oxlint", "ui-wording", "tsc -b")
+        for word in checks:
+            with self.subTest(word):
+                self.run.calls.clear()
+                self.run.fail = {word: (1, "")}
+                self.assertEqual(self.host("test", "lint")[0], 1)
+                lines = "\n".join(self.run.lines())
+                self.assertEqual([check for check in checks if check not in lines], [])
+
+
 class PartsTest(RunTest):
     def test_only_the_chosen_parts_run_and_a_failure_does_not_stop_the_rest(self):
         self.run.fail["lean/check"] = (1, "")

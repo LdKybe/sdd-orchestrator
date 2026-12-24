@@ -1,0 +1,25 @@
+{
+  "$schema": "../node_modules/oxlint/configuration_schema.json",
+  // web の lint の決まりに、kiro だけの決まりを加える(scripts/host test lint が使う)
+  "extends": ["../.host/app/frontend/.oxlintrc.json"],
+  "overrides": [
+    {
+      // kiro の見た目の部品は、会話の仕組みが無い環境でもそのまま使えるよう、会話の口を直に読み込まず、
+      // SpecScreensHost (lib/host.ts) を通す。会話の口を使ってよいのは host/・slots/・index.tsx だけ
+      "files": ["**/kiro/frontend/{pages,components,lib}/**/*.{ts,tsx}"],
+      "excludeFiles": ["**/*.test.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "paths": [
+            { "name": "@/lib/api", "allowImportNames": ["getJson", "request", "HttpError"], "message": "会話の口は SpecScreensHost を通す" },
+            { "name": "../api", "importNames": ["fetchSpecOwner", "fetchConversationKiro"], "message": "会話の口は SpecScreensHost を通す" }
+          ],
+          "patterns": [
+            { "group": ["../host/*", "../slots/*"], "message": "会話に頼る部品は SpecScreensHost を通す" },
+            { "group": ["@/**", "!@/components/markdown", "!@/components/ui/*", "!@/lib/api", "!@/lib/format", "!@/lib/utils"], "message": "本体の部品は、会話に頼らないと確かめた物だけを使う" }
+          ]
+        }]
+      }
+    }
+  ]
+}

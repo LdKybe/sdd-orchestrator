@@ -22,6 +22,18 @@ PARTS = ("backend", "frontend", "lean", "trials", "scripts", "lint")
 LEAN_TOOLS = ("check", "formulas", "OracleLib.lean", ".gitignore")
 USAGE = f"使い方: scripts/host setup | scripts/host test [{'|'.join(PARTS)} …]"
 
+# 画面の文の検査。web の検査を、kiro の画面だけに走らせる(.host/app/frontend で動かす)
+UI_WORDING = """
+import { globSync } from 'node:fs'
+import { DEFAULT_OPTIONS, main } from './lint/ui-wording.ts'
+const globs = ['app/plugins/kiro/frontend/**/*.{ts,tsx}']
+const seen = globSync(globs, { cwd: DEFAULT_OPTIONS.root }).length
+const { code, lines } = main({ ...DEFAULT_OPTIONS, globs })
+if (seen === 0) lines.push('kiro のファイルを 1 つも見ていません: ui-wording')
+for (const line of lines) console.log(line)
+process.exitCode = seen === 0 ? 1 : code
+"""
+
 Run = Callable[..., subprocess.CompletedProcess[str]]
 
 
@@ -156,7 +168,33 @@ class Host:
         return self._unittest(".kiro/trials/tests")
 
     def lint(self) -> bool:
-        return False  # 2.7 で作る
+        """4 つの検査を全部走らせる。どれも、kiro の実際のファイルに走らせる。
+
+        ruff と画面の文の検査は、リンクの先をたどらず、kiro を 1 つも見ないまま成功することがある。
+        そのため、見たファイルが 0 個なら失敗にする(oxlint は、自分で失敗にする)。
+        """
+        ruff = ["uv", "run", "--frozen", "ruff", "check", "--config", "pyproject.toml"]
+        places = [str(self.root / p) for p in ("plugins", "scripts/host", "scripts/tests")]
+        oxlint = ["npx", "oxlint", "-c", str(self.root / "scripts/oxlintrc.json")]
+        listed = ["npx", "tsc", "-p", "tsconfig.app.json", "--listFilesOnly"]
+        web = self.frontend_dir
+        checks = [
+            self._sees_kiro([*ruff, "--show-files", *places], self.backend_dir),
+            self._ok([*ruff, *places], self.backend_dir),
+            self._ok([*oxlint, str(self.kiro / "frontend")], web),
+            self._ok(["node", "--input-type=module", "-e", UI_WORDING], web),
+            self._sees_kiro(listed, web),
+            self._ok(["npx", "tsc", "-b"], web),
+        ]
+        return all(checks)
+
+    def _sees_kiro(self, command: list[str], cwd: Path) -> bool:
+        """検査が見るファイルの一覧に、kiro の物があるか。"""
+        listed = self.run(command, cwd=cwd, stdout=subprocess.PIPE, text=True)
+        if "/plugins/kiro/" in listed.stdout:
+            return True
+        print(f"kiro のファイルを 1 つも見ていません: {' '.join(command)}")
+        return False
 
     def _unittest(self, folder: str) -> bool:
         return self._ok([sys.executable, "-m", "unittest", "discover", "-s", folder], self.root)

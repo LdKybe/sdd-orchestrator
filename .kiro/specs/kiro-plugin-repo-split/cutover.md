@@ -92,6 +92,23 @@ web(agent-web-developer)の会話と sdd(sdd-orchestrator)の会話が、コミ�
 - push の前に、鍵・トークン・メールアドレス・IP アドレスを探した。見つかったのは、テストの見本の値だけである。
 - `main` を先に push し、既定のブランチが `main` であることを確かめてから、`web-import` を push した。PAT で書き込めることも確かめられた。
 
+### sdd で走らせたテスト(2.4〜2.7)
+
+`scripts/host test`(部分を指定しない)の結果。`lint` の既知の 2 件のために、終了コードは 1 である。
+
+| 部分 | 件数 | 元の数(kiro の列)との比べ |
+|---|---|---|
+| `backend` | 2926 件合格 | 2930 件から、消した 2 ファイルの 4 件(`test_kiro_boundary_sync_installed.py` の 3 件と `test_kiro_boundary_image_step.py` の 1 件)を引いた数と同じ |
+| `frontend` | 528 件合格 | 同じ |
+| `lean` | モデル 7 個の検査が全部通過、道具のテスト 52 件合格 | 同じ |
+| `trials` | 74 件合格 | 同じ |
+| `scripts` | 24 件合格 | sdd で加えた `scripts/host` のテスト |
+| `lint` | 誤り 2 件(下の既知の誤り) | 同じ |
+
+- **既知の lint の誤り**: `plugins/kiro/backend/kiro_spec/attention.py` の 1 行目と、`plugins/kiro/backend/tests/test_kiro_conversation.py` の 235 行目。どちらも行の長さ(E501)で、`keep-existing-behavior` が直す。sdd では直さず、検査からも外していない。
+- わざと誤りを入れたファイルを、ruff・oxlint・画面の文の検査・型の検査の 4 つがそれぞれ見つけた。
+- ブラウザのテスト 4 本を、`.host/` でビルドした画面で走らせ、どれも終了コード 0 だった。
+
 ## インストールする版(タスク 4)
 
 | 版 | コミットの SHA |

@@ -124,7 +124,7 @@
   - _Boundary: scripts/host, lean, .kiro/trials_
   - _Interfaces: host.main_
   - _Requirements: 1.1, 1.2_
-- [ ] 2.7 lint と型の検査を走らせられるようにする
+- [x] 2.7 lint と型の検査を走らせられるようにする
   - 元の SHA には、行の長さの誤りが 2 件ある(`backend/kiro_spec/attention.py` の 1 行目、`backend/tests/test_kiro_conversation.py` の 235 行目)。`keep-existing-behavior` が直すので、sdd では直さず、検査からも外さず、既知の誤りとして写しの `cutover.md` に記録する
   - ruff、oxlint、画面の文の検査、画面の型の検査を、kiro の実際の場所に対して走らせる。kiro だけの決まりを sdd の設定に入れる
   - 対象のファイルが 0 個なら失敗にする
