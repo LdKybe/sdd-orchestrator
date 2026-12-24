@@ -1136,3 +1136,67 @@ words:
   instead: Python のインタプリタ
   why: 何が止まった状態か分からない
   allow: []
+- word: 上限に達することに頼る
+  instead: 上限の秒数が過ぎないと合格しない
+  why: rely on reaching a limit をそのまま訳した言い方
+  allow: []
+- word: 道具の台本
+  instead: 道具の役をするスクリプト
+  why: script を「台本」とは、ふつう呼ばない
+  allow: []
+- word: プロセスの境目
+  instead: 外部のプロセスを呼び出す所
+  why: process boundary をそのまま訳した言い方
+  allow: []
+- word: 眠って見に行
+  instead: sleep で待っては調べる
+  why: sleep をそのまま訳した言い方で、人が眠るように読める
+  allow: []
+- word: 試験の行き先
+  instead: 消した試験が確かめていた動きを、どの試験で確かめるか
+  why: 別の場所へ移したように読める
+  allow: []
+- word: 見逃しの一覧
+  instead: 確かめられなくなることを許す動きの一覧
+  why: うっかり見落とした物の一覧とも読める
+  allow: []
+- word: 見逃しの見積もり
+  instead: 確かめられなくなる動きの見積もり
+  why: うっかり見落とした物の見積もりとも読める
+  allow: []
+- word: パイプの終わり
+  instead: パイプの読む側に EOF が届くこと
+  why: end of file をそのまま訳した言い方で、末尾の場所とも読める
+  allow: []
+- word: 子プロセスを残して待つ
+  instead: 子プロセスを起動し、自分も終わらずに待ち続ける
+  why: いつ残すのか、何を待つのかが分からない
+  allow: []
+- word: どの試験も通ら
+  instead: どの試験も実行しない
+  why: 試験に合格しない、とも読める
+  allow: []
+- word: の入口から
+  instead: (呼び出すコマンドや関数の名前を書く)
+  why: コマンドや関数を「入口」とは、ふつう呼ばない
+  allow: []
+- word: ファイルの終わりが届
+  instead: EOF(書き込む側がすべて閉じた知らせ)が届く
+  why: end of file をそのまま訳した言い方で、末尾の場所とも読める
+  allow: []
+- word: を通す試験
+  instead: を実行する試験
+  why: 試験に合格させる、とも読める
+  allow: []
+- word: その場で終わりまで待つ
+  instead: 呼び出したまま、プロセスが終わるまで待つ
+  why: 何の終わりを待つのか分からない
+  allow: []
+- word: 時間切れ付きの待ち
+  instead: 上限の時間を決めて待つ処理
+  why: timeout 付きの wait をそのまま訳した言い方
+  allow: []
+- word: プロセスを直に終わらせ
+  instead: プロセスを直接終わらせ
+  why: 「まもなく」とも読める
+  allow: []
