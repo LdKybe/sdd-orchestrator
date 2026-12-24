@@ -1,0 +1,45 @@
+# How the project's tests are started, for `kiro-behavior tests`. The rule is the plugin's rules/behavior.md (`kiro-root` prints the plugin's folder).
+# The command puts the old version of rewritten tests next to the present source, in a temporary copy of the repository, and runs them there.
+# Copy this file to .kiro/settings/behavior.yaml and write the project's tests.
+# Until then, a spec that rewrites tests cannot be checked: `tests` and `final` exit 2.
+version: 1
+
+# One entry per way to start tests. The project's folders in the patterns are written from the top of the project.
+# In a pattern, `**` is any number of folders, and `*` and `?` stay inside one folder.
+tests: []
+
+# A project that cannot run its tests keeps `tests: []` and writes the reason.
+# The reports then say that the old tests were not checked.
+# reason: The tests need the test bench.
+
+# Example: Python tests run with pytest.
+# tests:
+# - name: backend                 # shown in messages
+#   root: app/backend             # folder the commands run in
+#   include: ['app/backend/tests/**/test_*.py']   # the test files this entry runs
+#   helpers: ['app/backend/tests/**']   # files that go back to the old version with the tests (files matching include are left out). Default: none
+#   setup: [[uv, sync, -q]]       # commands that install the libraries, run before the tests in each copy. Default: none
+#   # {files} (an argument of its own) becomes the test files, from root; {report} the JUnit XML the command must write.
+#   # Without --continue-on-collection-errors, one file that cannot be read hides the results of the others.
+#   # When include reaches outside root, --rootdir must be a folder that holds all the tests.
+#   command: [uv, run, pytest, -q, --continue-on-collection-errors, '--junitxml={report}', '{files}']
+#   timeout_seconds: 1800         # limit of one command. Default: 1800
+#   # HOME is a temporary folder and CLAUDE_CONFIG_DIR is removed, so that a test cannot touch the user's settings.
+#   # {home} becomes the real home folder: use it for caches.
+#   env: {UV_CACHE_DIR: '{home}/.cache/uv'}
+
+# Example: TypeScript tests run with vitest.
+# - name: frontend
+#   root: app/frontend
+#   include: ['app/frontend/src/**/*.test.ts', 'app/frontend/src/**/*.test.tsx']
+#   helpers: ['app/frontend/src/test/**']
+#   setup: [[npm, ci, --no-audit, --no-fund]]
+#   command: [npx, vitest, run, --reporter=junit, '--outputFile={report}', '{files}']
+#   env: {npm_config_cache: '{home}/.npm'}
+
+# Test files that are not run, each with a reason. They are listed in the output and in the validation report.
+# A rewritten test that matches neither an include nor an exclude makes the check exit 2.
+# Do not exclude a file to make a failure go away.
+# exclude:
+# - include: ['app/backend/tests/manual/**']
+#   reason: They need a device that only the developer has.

@@ -9,7 +9,7 @@
 | `plugin.json` | 宣言(足す物) |
 | `backend/` | サーバー。`kiro_spec/` は本体を読み込まない純粋なパッケージ |
 | `frontend/` | 画面 |
-| `bin/` | 検査と反映と品質の確かめと Lean の道具のコマンド(`qa-check`・`requirements-check`・`kiro-wording`・`kiro-baseline`・`kiro-quality`・`kiro-lean`)と、役ごとの道具の制限(`kiro-guard`)、このフォルダの場所(`kiro-root`)。イメージではコマンドの道に入る |
+| `bin/` | 検査と反映と品質の確かめと Lean の道具のコマンド(`qa-check`・`requirements-check`・`kiro-wording`・`kiro-baseline`・`kiro-behavior`・`kiro-quality`・`kiro-lean`)と、役ごとの道具の制限(`kiro-guard`)、このフォルダの場所(`kiro-root`)。イメージではコマンドの道に入る |
 | `lean-tools/` | `kiro-lean init` がプロジェクトの `lean/` に写す Lean の道具。道具の原本で、このリポジトリの `lean/` にも、ここから置く |
 | `.claude-plugin/`・`skills/`・`agents/`・`hooks/`・`rules/`・`templates/`・`libexec/` | Claude Code のプラグインとしての中身(下の「Claude Code のプラグイン」) |
 
@@ -86,6 +86,26 @@ kiro-wording hook                                       # PostToolUse フック�
 - 対象は、`spec.json` に `"wording_review": true` があるスペック(初期化のひな形が書く)と、`spec.json` がまだ無いフォルダ(聞き取りの段階。`brief.md` がまだ無く、質問だけがあるときも含む)。前からあるスペックは対象にしない。
 - フックは、書類や質問のファイルへの書き込みで一覧の言葉を伝え(実装に入る前は終了コード 2)、読み直しを受けていないことを知らせる。読み直しを受けていないファイルが残ったまま `spec.json` を書くと、2 で止める。実装に入ったあと(タスクの承認か `ready_for_implementation` が `true`)は、一覧の言葉を知らせるだけにする。会話の出来事には登録しない。
 - 中身は `backend/kiro_spec/wording/`(入口 `cli.py`、設定 `settings.py`、照合 `words.py`、ファイルの読み分け `documents.py`、記録 `record.py`、フックの判定 `hook.py`)。開発では `KIRO_WORDING_BACKEND`・`KIRO_WORDING_PYTHON` で上書きでき、リポジトリの中では `PYTHONPATH=app/plugins/kiro/backend uv run --project app/backend python -m kiro_spec.wording.cli <呼び方>` でも動く。
+
+## 既存の動きの確かめ
+
+利用者が頼んでいないのに消えた既存の動きを見つけるコマンド。スペックが始まったときのコミットと今を比べ、無くなった物のそれぞれに、行き先(新しい要件・利用者が決めた削除・移した先など)が書かれているかを確かめる。決まりは `rules/behavior.md`(消してよい根拠、書類の形、検査の読み方、別の AI への頼み方)で、書類を書くスキルと実装・検証のスキルがこれを指す。
+
+```sh
+# プロジェクトの最上位で走らせる
+kiro-behavior requirements <スペック>   # 要件の段階。今の要件のうち消える項目の行き先と、消すと決めた項目の根拠
+kiro-behavior tests <スペック>          # 書き換えたテストの前の版を、複製の中で今のソースに対して走らせ、結果を記録する
+kiro-behavior final <スペック>          # 最終の段階。開始時点のコミットと今を比べる
+kiro-behavior hook                      # PreToolUse フックの入口(hooks/behavior-check が呼ぶ)
+# 終了コード: 0 = 合格か対象外、1 = 不合格(無くなった物と、書ける行き先を出す)、2 = 確かめられなかった。0 だけが合格
+```
+
+- 対象は、`spec.json` に `"behavior_check": true` があるスペック(初期化のひな形が書く)。前からあるスペックと、現行仕様に取り込み済みのスペックは対象にしない。
+- 読む書類は、`brief.md` の `## 利用者の言葉`、`requirements.md` の `## Behavior Removals`(消すと決めた項目と根拠)、スペックのフォルダの `behavior.md`(行き先)。`tests` は、結果を `behavior-tests.json` に書く。手で直さない。
+- 前の版のテストの起動の仕方は、プロジェクトの `.kiro/settings/behavior.yaml`(ひな形は `templates/settings/behavior.yaml`)に書く。起動の仕方ごとに、走らせるテスト(`include`)、一緒に前の版に戻す補助のファイル(`helpers`)、準備(`setup`)、コマンド(`command`)を持つ。走らせないテストは `exclude` に理由を付けて書き、テストを走らせられないプロジェクトでは `tests: []` と `reason` を書く。書き換えたテストがあるのに設定が無いか、どれにも合わないときは、2 で終わる。
+- フック `hooks/behavior-check` は、対象のスペックの `spec.json` に「要件を書き終えた」「実装が済んだ」と書き込むとき・コミットするときと、`kiro-baseline apply`・`archive` の前に検査を走らせ、終了コードが 0 でなければその操作を止める。対象でないスペックは止めない。関係の無いコミットは、ふつうは止めないが、フォルダの場所が変数で書かれたときと、同じフォルダを 2 つ以上の会話が使っているときは、止めることがある(どちらも、合格しないか、確かめられない記録があるとき)。
+- 終了コード 0 は、数えられる物が行き先の無いまま消えていないことだけを示す。テストの無い動きが足した行で止まった場合や、行き先の説明が事実と違う場合は見つけられない(一覧は決まりの「What the check cannot see」)。そのために、別の AI が要件のときと最終の検証のときに読む。
+- 中身は `backend/kiro_spec/` の `behavior.py`(判定の規則だけ。Lean のモデル `lean/Models/BehaviorKeep` と差分テスト `backend/tests/test_kiro_behavior_lean.py` で確かめる)、`behavior_doc.py`(書類の読み取り)、`behavior_diff.py`(git の差分の読み取り)、`behavior_tests.py`(前の版のテスト)、`behavior_check.py`(入口)。開発では `KIRO_BEHAVIOR_BACKEND`・`KIRO_BEHAVIOR_PYTHON` で上書きできる(使い方は下の `kiro-quality` と同じ)。
 
 ## 品質の確かめ
 

@@ -60,6 +60,10 @@ The settings file is read-only for this skill. An invocation value applies to th
 
 **Validate approvals**: if a spec file is missing or tasks are not approved in spec.json, stop and suggest completing the earlier phases (`/kiro:spec-requirements`, `/kiro:spec-design`, `/kiro:spec-tasks`). A `small` spec has no tasks to approve and is checked this way instead: it needs `spec.json` and generated requirements (`requirements.md`, `approvals.requirements.generated: true`); without them, stop and suggest `/kiro:spec-requirements {feature}`. Its requirements must also be approved. With `-y`, record the approval first: `approvals.requirements.approved: true`, `ready_for_implementation: true`, and `updated_at`. Without `-y`, if `approvals.requirements.approved` is not `true`, do not start: say that the requirements are not approved yet and how to approve them (an approval reply to `/kiro:spec-requirements {feature}`, or `/kiro:impl {feature} -y`).
 
+**The approval is committed**: when `spec.json` has `"behavior_check": true` and the approval of the requirements is not in a commit yet (you just recorded it with `-y`, or `spec.json` shows it as an uncommitted change), commit it at once with the requirements, as "Commit the approval" in `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md` says, before the first change. It is a commit of its own, not part of a task's.
+
+**Existing behavior of a `small` spec**: when `spec.json` has `"behavior_check": true`, run `kiro-behavior requirements {feature}` before the first change. Unless it exits 0, do not start: say what it printed, and point to `/kiro:spec-requirements {feature}` (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`). A `standard` or `large` spec was checked before its design.
+
 **Discover validation commands**:
 - Inspect repository-local sources of truth in this order: project scripts/manifests (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, app manifests), task runners (`Makefile`, `justfile`), CI/workflow files, existing e2e/integration configs, then `README*`
 - Derive `TEST_COMMANDS`, `BUILD_COMMANDS`, and `SMOKE_COMMANDS`, preferring commands repo automation already uses. For smoke, choose the lightest trustworthy liveness check for the app shape (root URL load, Electron launch, CLI `--help`, health endpoint, existing simulator/e2e harness).
@@ -76,6 +80,7 @@ On every invocation, and again before each sub-task, read the state from `tasks.
   - `task`: every such sub-task.
   - `major`: such sub-tasks only under a major task whose sub-tasks are all `[x]` or `_Blocked:_`. A major task still in progress keeps its sub-tasks waiting.
   - `none`: nothing is pending.
+  - A sub-task with `_Behavior check:_` is pending as soon as it is `[x]`, with every value of `review`, `none` included (see **Existing behavior**).
   - The item of a `small` spec is a sub-task that is its own major task, so with `task` or `major` it is pending once it is `[x]`.
   - Exception: a range with a sub-task blocked by its review (`_Blocked: review <major or task-id>: ..._`, see **Blocked range**) is not pending until that block is cleared.
 - If a review is pending, run **Review** for it before starting the next sub-task.
@@ -132,10 +137,11 @@ With `implementer = subagent`, dispatch a fresh implementer for this sub-task vi
   - The task's kind (skeleton, behavioral, tests only, or non-behavioral) and the interfaces its tests go through: the task's `_Interfaces:_` and their rows of the design's `### Test Interfaces` table (for a tests-only task without the annotation, the whole table)
   - The design's `### Test Boundaries` table (or the line that replaces it; for a design without the section, that the four kinds of boundary apply) and the path of `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`, which the tests follow
   - Relevant `## Implementation Notes` entries, so earlier mistakes are not repeated
+  - What it may remove (see **Existing behavior**): the path of `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`, the items of `## Behavior Removals`, and these instructions: remove no existing behavior and no test of it that the items do not cover; when the task cannot be done without it, return `BLOCKED` with what the user would no longer be able to do in `BLOCKER`; in `CONCERNS`, list each thing removed or moved, with where it went and why. The one who removes it knows why; you check the list against the diff and write the accounts in `behavior.md`
 - The implementer builds its own Task Brief, implements, and returns a `## Status Report`. It leaves tasks.md and commits to you, because you decide completion after your own verification.
 - Read the status only from the exact `- STATUS:` field. If the block is missing or the value is not one of the three, ask once more for the block alone (continue the same implementer if the host allows it, otherwise dispatch a fresh one with the same context); if it is still unreadable, stop with a report. Until you have a readable value, the task does not move on.
 - `READY_FOR_REVIEW` → go to step 3.
-- `NEEDS_CONTEXT` or `BLOCKED` → re-dispatch once with the full original context plus what was missing (the `MISSING` item, or what `BLOCKER_REMEDIATION` asks for). If that does not resolve it, continue in **Debug**. The exception is a `NEEDS_CONTEXT` whose `MISSING` names a behavior that no listed interface reaches: the design is missing an interface, so handle it as a point the spec does not settle (step 1), without re-dispatching with an interface of your own and without debugging. For a `small` spec, a `BLOCKED` whose `BLOCKER` is a decision that meets a `large` criterion is a signal of **Leaving `small`**, not a reason to re-dispatch or debug.
+- `NEEDS_CONTEXT` or `BLOCKED` → re-dispatch once with the full original context plus what was missing (the `MISSING` item, or what `BLOCKER_REMEDIATION` asks for). If that does not resolve it, continue in **Debug**. The exception is a `NEEDS_CONTEXT` whose `MISSING` names a behavior that no listed interface reaches: the design is missing an interface, so handle it as a point the spec does not settle (step 1), without re-dispatching with an interface of your own and without debugging. A `BLOCKED` whose `BLOCKER` is existing behavior that would have to go is handled as **Existing behavior** says, also without re-dispatching and without debugging. For a `small` spec, a `BLOCKED` whose `BLOCKER` is a decision that meets a `large` criterion is a signal of **Leaving `small`**, not a reason to re-dispatch or debug.
 
 **3. Verify yourself**: run the verification method and the relevant test commands now, read the output, and apply `kiro:verify-completion` before marking the task done. A summary, including your own memory of an earlier run, is not evidence; the current code state is.
 - For a skeleton task, run the outermost interface and see the fixed value.
@@ -150,7 +156,18 @@ With `implementer = subagent`, dispatch a fresh implementer for this sub-task vi
 - For a `small` spec, check the signals of **Leaving `small`** before each commit.
 - Use the message format in **Commits** below.
 
-**5. Review at the boundary**: after the commit, if the configured `review` boundary is reached, have the finished range reviewed before starting the next sub-task (see **Review**).
+**5. Review at the boundary**: after the commit, if the configured `review` boundary is reached, or the sub-task carries `_Behavior check:_`, have the finished range reviewed before starting the next sub-task (see **Review**).
+
+### Existing behavior
+
+What the spec does not mention stays (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`). This holds for every task, whether or not the spec takes part in the check.
+- **Remove only what the requirements remove.** Existing behavior, and a test of it, is removed only when an item of `## Behavior Removals` in `requirements.md` (`D-1`) covers it. That a task or the design names a file to replace does not cover the other things the file does: find them, and carry them over. Before deleting or rewriting code, read what it does today and who calls it.
+- **Do not change a test to fit a loss.** When an existing test fails, the first question is whether the behavior it checks was asked to change. If not, repair the code, not the test.
+- **Write the account when you remove something.** For a spec with `"behavior_check": true`, write where it went in `behavior.md` of the spec's folder, in the form the check prints, in the same commit. If no account is true, the behavior goes back in.
+- **When you cannot go on without removing something the requirements keep**, do not remove it. Handle it as a judgment question (see **Questions to the user**), saying what the user would no longer be able to do, and leave the task `_Blocked:_` until the answer.
+- **After the last task** of a spec with `"behavior_check": true`, before **Final Validation** (and before returning to the caller, as the agent `kiro:implementer`): do the procedure "`tests`, commit, `final`: one procedure" of `behavior.md` once. For an old test that fails, bring the behavior back or write its account, as "An old test that fails" there says. Go on until `final` exits 0; commit a change to the source as a `fix(...)` of the task it belongs to and accounts as `docs(<feature>): behavior accounts`. Exit 2 is not a pass: report it with its reason.
+- **A sub-task with `_Behavior check: <what the next task cannot undo>_`** stands right before a task that git cannot undo. When it is done, before asking for its review, do the procedure "`tests`, commit, `final`: one procedure" of `behavior.md` until `final` exits 0 (with no rewritten test there is no record to commit). Then have it reviewed at once, with every value of `review`: with `none`, that sub-task alone; with `major`, together with the unreviewed sub-tasks of its major task so far. Do not start the next task unless that review is `APPROVED`: the next one destroys what a later check could no longer bring back. If the review is rejected and the source changes, do the procedure again before the next review.
+- **Deploying before the final validation**, when you are asked to: do the same procedure right before, and do not deploy unless `final` exits 0.
 
 ### Commits
 
@@ -266,7 +283,7 @@ When you launch one, pass focused inputs (task text, spec paths and section numb
 
 ## Review
 
-**Boundary**: `task` → after each finished sub-task. `major` → when every sub-task of that major task is `[x]` or `_Blocked:_`; the review covers all its unreviewed `[x]` sub-tasks. `none` → no reviewer during the run, and the final report says mid-run review was skipped. For a `small` spec, the boundary of `task` and `major` is reached once, when the item is `[x]`, and the whole change is one range; with `none`, write `_Review skipped: review = none_` under the item in the commit that marks it `[x]`.
+**Boundary**: `task` → after each finished sub-task. `major` → when every sub-task of that major task is `[x]` or `_Blocked:_`; the review covers all its unreviewed `[x]` sub-tasks. `none` → no reviewer during the run, and the final report says mid-run review was skipped. A sub-task with `_Behavior check:_` is reviewed right after it is done with every value (see **Existing behavior**). For a `small` spec, the boundary of `task` and `major` is reached once, when the item is `[x]`, and the whole change is one range; with `none`, write `_Review skipped: review = none_` under the item in the commit that marks it `[x]`.
 
 **Find the range**: task ids such as `1.1` repeat across specs, so match this feature's commits only. For each sub-task under review run `git log --format=%H -E --all-match --grep '^Task: <id>$' --grep '^(feat|fix)\(<feature>\): '` with the dots in `<id>` escaped (`1\.1`); each pattern matches any line of the message, and both must match. This lists the task and fix commits and leaves out other specs and `docs(...)` commits. When commits of other sub-tasks fall inside the range (a `conditions approved` commit that lands after later tasks), pass the listed commits to the reviewer as the review target. `<base>` is the parent (`<oldest>^`) of the oldest commit listed across all sub-tasks under review; the range is `<base>..HEAD`. For a `small` spec, `<id>` is `small`, so the range covers every commit of the change. For a switched spec whose item has no `_Reviewed:_`, the first review of the run also lists its `Task: small` commits (the same search with `<id>` = `small`), so the range starts before them.
 
@@ -279,6 +296,7 @@ When you launch one, pass focused inputs (task text, spec paths and section numb
 - Change range: the commit list and `<base>..HEAD`. `<base>` is also the commit the reviewer gives the quality gate (`kiro-quality check --phase task --base <base>`, check 6.5 of `kiro:review`), so always name it
 - Evidence location: the commit messages (`Red:`, `Tests:`, `Concerns:`)
 - Task-relevant validation commands and relevant `## Implementation Notes` entries
+- For a sub-task with `_Behavior check:_`: that it carries the mark, the text of the next task, and the Design Decision that says what cannot be brought back (check 6.7 of `kiro:review`)
 - For a `small` spec, the inputs that `templates/reviewer-prompt.md` lists for it, in place of the target tasks, `_Boundary:_`, and the design sections
 - For a switched spec whose range includes its `Task: small` commits: the path of `implementation.md`, and that those commits are the earlier `small` change on which the design and tasks build. The reviewer checks them against `requirements.md` and `design.md`, not against the `_Boundary:_` of the target tasks. The design's table is the list of test interfaces for the range; the tests of the `Task: small` commits are checked against `## Test Interfaces` and `## Test Boundaries` of `implementation.md`
 
@@ -312,8 +330,8 @@ At most two debug rounds per sub-task. A round is the debugger plus one repair a
 
 ## Final Validation
 
-When the queue is empty, run the **Resume Scan** once more so any pending review happens first. Then:
-- **You are the agent `kiro:implementer`**: do not run `/kiro:validate-impl`; the agent `kiro:validator` does. When every sub-task is `[x]` and no `_Conditions pending:_` remains, return the tasks done, the commits, the review verdicts, and any remaining concern. Otherwise return what the last case below lists. Mid-run review still follows the `review` setting.
+When the queue is empty, run the **Resume Scan** once more so any pending review happens first. When every sub-task is `[x]`, do the check after the last task (see **Existing behavior**). Then:
+- **You are the agent `kiro:implementer`**: do not run `/kiro:validate-impl`; the agent `kiro:validator` does. When every sub-task is `[x]` and no `_Conditions pending:_` remains, return the tasks done, the commits, the review verdicts, the exit codes of `kiro-behavior tests` and `final`, and any remaining concern. Otherwise return what the last case below lists. Mid-run review still follows the `review` setting.
 - **Every sub-task in the spec is `[x]`** (for a `small` spec, its item; whatever the `review` value), no `_Conditions pending:_` remains, and you are not the agent `kiro:implementer`: run `/kiro:validate-impl {feature}` as the GO/NO-GO gate.
   - GO → apply `kiro:verify-completion` to the feature-level claim with the validation result and fresh supporting evidence, then report success.
   - NO-GO → fix only the concrete findings (a test named on the report's `- TEST_INTERFACES:` line is rewritten to go through the listed interfaces; a test named on its `- TEST_RULES:` line is rewritten to follow `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`), as commits in the usual format, and validate again; after 3 remediation rounds still NO-GO, stop and report the remaining findings.

@@ -6,6 +6,7 @@
   "phase": "initialized",
   "requirement_sources": true,
   "baseline": true,
+  "behavior_check": true,
   "wording_review": true,
   "approvals": {
     "requirements": {

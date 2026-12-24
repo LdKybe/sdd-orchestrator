@@ -11,6 +11,7 @@ kiro の規則を Lean で書き、守るべき条件を証明し、実装(Pytho
 | `Models/QualityGate` | 品質の確かめ(設定と、道具ではかった結果から決まる検証の合否と不合格の理由、基準を緩めた設定の変更の挙げ方) | `Models/QualityGate/README.md` |
 | `Models/MutationScope` | ミューテーションテストの範囲(変更が触れた関数の決め方)。実装は `plugins/kiro/backend/kiro_spec/quality/scope.py` | `Models/MutationScope/README.md` |
 | `Models/BaselineReflect` | スペックの差分の、今の仕様への反映。実装は `plugins/kiro/backend/kiro_spec/baseline.py` | `Models/BaselineReflect/README.md` |
+| `Models/BehaviorKeep` | 既存の動きの確かめ(無くなった要件・テスト・ファイル・消えた行のまとまりの数え方と、行き先と根拠から決まる不合格の理由)。実装は `plugins/kiro/backend/kiro_spec/behavior.py` | `Models/BehaviorKeep/README.md` |
 
 モデルの書き方、検査が止める物、設計書への写し、版の上げ方は、Lean の道具の説明 `plugins/kiro/lean-tools/README.md` にある。ここには、このリポジトリだけのことを書く。
 

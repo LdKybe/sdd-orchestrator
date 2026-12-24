@@ -15,6 +15,13 @@
 | `Models/SpecHolders` | スペックを進めている会話の記録と引き継ぎ、スペック一覧の行、仕事の記録の担当の移し替え。実装は `app/plugins/kiro/backend/kiro_spec/holders.py` | `Models/SpecHolders/README.md` |
 | `Models/QualityGate` | 品質の確かめ(設定と、道具ではかった結果から決まる検証の合否と不合格の理由、基準を緩めた設定の変更の挙げ方) | `Models/QualityGate/README.md` |
 | `Models/SkillCommand` | スキルの呼び出しの表示(Claude Code が残す記録の文を、利用者の送った文に戻す規則) | `Models/SkillCommand/README.md` |
+| `Models/ChildSessions` | 子の会話(親と子の関係、だれがどの会話を終了・アーカイブできるか、アーカイブと戻す範囲、報告と合否の届け先)。実装は `app/backend/app/child_rules.py` | `Models/ChildSessions/README.md` |
+| `Models/SidebarNesting` | 会話の一覧のネスト表示(終了していない会話と終了した会話の分け方、親の下に付ける行、折りたたみで隠れる行、隠れた会話のマーク)。実装は `app/frontend/src/lib/sidebar-groups.ts` | `Models/SidebarNesting/README.md` |
+| `Models/AgentRunLimit` | 同時に動く会話の数の上限と、待ちの列。実装は `app/backend/app/run_limit.py` | `Models/AgentRunLimit/README.md` |
+| `Models/ChildStopReport` | 子の会話が返事を終えるときに続けさせるかと、親の会話への知らせ。実装は `app/backend/app/stop_rules.py` | `Models/ChildStopReport/README.md` |
+| `Models/WorkRecords` | 仕事の記録(出来事の並びから状態を決める規則)。実装は `app/backend/app/work_model.py` | `Models/WorkRecords/README.md` |
+| `Models/PluginVersions` | git からインストールしたプラグインの版(インストール・更新・前の版に戻す・外す操作での記録の変わり方と、組み込みの物とインストールした物のどちらを使うかの規則)。実装は `app/backend/app/plugin_version_rules.py` | `Models/PluginVersions/README.md` |
+| `Models/BehaviorKeep` | 既存の動きの確かめ(無くなった要件・テスト・ファイル・消えた行のまとまりの数え方と、行き先と根拠から決まる不合格の理由)。実装は `app/plugins/kiro/backend/kiro_spec/behavior.py` | `Models/BehaviorKeep/README.md` |
 
 ## 版と置き場
 

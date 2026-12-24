@@ -13,6 +13,8 @@ A requirement comes from one of these, and from nothing else:
 
 Steering, existing code, other specs, common practice, and your own judgment of what a good feature has are not sources. They may show that something is missing; what is missing then becomes a proposal (below), not a requirement.
 
+**A removal of existing behavior needs more.** Only the user's own words (the brief's `## 利用者の言葉`; without a brief, the Project Description) or an answer can be its ground. The brief's `Scope` is a summary an agent wrote: a removal that stands there and not in the user's words is not requested. Behavior that nothing mentions is kept (the plugin's `rules/behavior.md`).
+
 The brief's `Scope` → `Out` and `Out of Boundary` are sources for what the document excludes.
 
 ## Source marks
@@ -70,6 +72,7 @@ Then:
 
 - `NOT_TRACEABLE`: take the criterion (or the part named) out of the draft and add it to the proposals. Do not argue for it and do not send it back for a second opinion; if it matters, the user will choose it. The rule about dropping proposals you cannot recommend applies to it too.
 - `WRONG_MARK`: correct the mark.
+- A criterion that removes existing behavior and that the reviewer finds in the brief's `Scope` only is `TRACEABLE` here, but it still needs its ground in the user's words or an answer. That is checked afterwards by `kiro-behavior requirements` and the second AI (the plugin's `rules/behavior.md`), which this review does not replace.
 - The review runs once per draft. Criteria added afterwards from chosen proposals are the user's choice and are not reviewed again.
 
 If the host cannot launch subagents (you are a subagent yourself), do the same check yourself, criterion by criterion, quoting the source words for each, and report the review as `inline`; otherwise it is `independent`. Say which in the message that asks for approval, in the language of the spec (in Japanese: 「点検は別の AI」 for `independent`, 「点検は本人」 for `inline`).

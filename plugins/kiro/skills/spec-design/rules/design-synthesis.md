@@ -26,4 +26,5 @@ For each component and abstraction layer in the emerging design, ask: is this ne
 - Remove components that exist "just in case" or for hypothetical future requirements not in the current spec
 - Flatten unnecessary abstraction layers — if an interface has only one implementation with no foreseeable second, it may not need the indirection
 - Prefer fewer, cohesive components over many fine-grained ones
+- Simplify how things are built, not what the user can do: existing behavior is never dropped to make the design simpler. Only an item of the requirements' `## Behavior Removals` removes it (the plugin's `rules/behavior.md`)
 - The right design is the smallest one that satisfies all requirements and remains extensible at the interface level

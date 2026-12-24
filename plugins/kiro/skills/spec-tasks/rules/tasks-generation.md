@@ -34,6 +34,14 @@ A test that verifies a behavior is written in the task that builds that behavior
 
 The real check of a boundary (`Real check` in the design's `### Test Boundaries`) is written in the task that builds the code crossing that boundary, carries the mark `boundary`, and is kept to the fewest the design names. No task adds end-to-end tests that run real processes or ports beyond those. Tests follow the plugin's `rules/test-rules.md`.
 
+### Existing behavior
+A task removes only what the requirements list under `## Behavior Removals`, and says which item (`D-1`). Do not write a task that deletes "what is no longer used" or its tests in general terms: name what goes. What the requirements do not list stays (the plugin's `rules/behavior.md`).
+
+When the design names work that destroys or converts something git cannot bring back, such as stored data:
+- Put that work alone into one task, after every other task of the plan. Nothing else goes into it.
+- Mark the task right before it with `_Behavior check: <what cannot be brought back by the next task>_`. That task is reviewed as soon as it is done, with the check of existing behavior, and the destroying task does not start until it passes.
+- A plan without such work carries no mark.
+
 ### Dependencies
 Ordering covers most dependencies. Write `_Depends: 1.2, 2.3_` (beside `_Requirements:_`) only when the dependency is not obvious from order: a task in another major-task group, or a `(P)` task that still needs specific prior work.
 
@@ -75,6 +83,7 @@ Run this on the draft before `tasks.md` is written. Repair task-plan-local issue
 - For a Lean target, every operation of the model has a differential-test task, every condition in `unproved.txt` has an alternative-test task, and the model is taken in by a task before them.
 - For a spec with a recorded change size (`change_size` in `spec.json`), so is every file in the File Structure Plan, every Design Decision that constrains the implementation, and every Testing Strategy item. A `standard` design may define no components, and then these are what coverage is checked against.
 - A design is not sent back for a section it does not have: a `standard` design leaves out the sections the change does not need. Send it back when task boundaries cannot be drawn from its Boundary Commitments and File Structure Plan (together with its Design Decisions and Testing Strategy, which every design with a recorded size has): stop without writing `tasks.md` and return to design.
+- No task removes behavior that `## Behavior Removals` does not list. Work that the design says git cannot undo is in one task of its own after the others, and the task right before it carries `_Behavior check:_`.
 - If coverage cannot be added cleanly because requirements or design are ambiguous, contradictory, or underspecified, stop and return to that phase. Do not paper over the gap in `tasks.md`.
 
 **Executability**

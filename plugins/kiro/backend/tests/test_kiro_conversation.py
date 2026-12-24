@@ -232,7 +232,8 @@ def test_summary_of_a_removed_project_has_no_qa(workspace):
 
 
 def test_the_store_is_not_read_again_while_it_is_unchanged(workspace):
-    # 保存データは大きく、会話の画面は、スペックと QA のボタンの情報を出来事のたびに取り直す。変わるまで読み直さない
+    # 保存データは大きく、会話の画面は、スペックと QA のボタンの情報を出来事のたびに取り直す。
+    # 変わるまで読み直さない
     a = leading("first", "second", "third")
     summary(a["id"])
     with opened_files() as opened:

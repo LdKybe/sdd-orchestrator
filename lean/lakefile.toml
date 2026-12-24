@@ -3,7 +3,7 @@
 # 条件の文(Statements)は本体が sorry なので、既定のビルドの対象に入れない(lean/check の比較の段がビルドする)。
 name = "lean_models"
 
-defaultTargets = ["OracleLib", "QaAnswer", "BaselineReflect", "QualityGate", "MutationScope", "OrchestrationGuard", "SpecAttention", "SpecHolders"]
+defaultTargets = ["OracleLib", "QaAnswer", "BaselineReflect", "QualityGate", "MutationScope", "OrchestrationGuard", "SpecAttention", "SpecHolders", "BehaviorKeep"]
 
 [[lean_lib]]
 name = "OracleLib"
@@ -105,3 +105,17 @@ root = "Models.SpecHolders.Oracle"
 [[lean_lib]]
 name = "SpecHoldersStatements"
 roots = ["Models.SpecHolders.Statements"]
+
+# 既存の動きを勝手に消さないための検査のモデル(Models/BehaviorKeep/README.md)
+[[lean_lib]]
+name = "BehaviorKeep"
+roots = ["Models.BehaviorKeep.Defs", "Models.BehaviorKeep.Proofs", "Models.BehaviorKeep.Oracle"]
+
+[[lean_exe]]
+name = "behavior_keep_oracle"
+root = "Models.BehaviorKeep.Oracle"
+
+# 条件の文。本体が sorry なので、既定のビルドの対象に入れない
+[[lean_lib]]
+name = "BehaviorKeepStatements"
+roots = ["Models.BehaviorKeep.Statements"]

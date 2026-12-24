@@ -14,8 +14,9 @@ Lean のモデル SpecAttention の操作を、決まりの関数 kiro_spec.atte
 
 act の全体(受けるか断るかと、操作のあとの状態)は、画面と同じ ScreenService を通し、一時フォルダに
 書いたスペックで比べる。エージェントがする resolve だけは、依頼と要件のファイルを直に書き換える。
-作った入力が、モデルが返す結果の種類の全部に届いたことを数えて確かめる。Lean が無い・ビルドできない
-所では、飛ばさずに失敗する(tests.lean_oracle)。
+作った入力が、モデルが返す結果の種類の全部に届いたことを数えて確かめる。乱数だけでは届かない回が
+あるので、種類ごとに 1 つ以上の決まった入力を `example` で必ず通し、残りを乱数で作る。
+Lean が無い・ビルドできない所では、飛ばさずに失敗する(tests.lean_oracle)。
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ from itertools import count
 from pathlib import Path
 from typing import Any
 
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from kiro_places import LEAN_DIR
 from kiro_spec import attention, screens
@@ -52,11 +53,16 @@ any_specs = st.fixed_dictionaries(
         "archived": st.booleans(),
     }
 )
-# 承認待ちは 4 つの値がそろったときだけなので、そのままでは珍しい。承認待ちのスペックを混ぜて、
-# 結果の種類の全部に、乱数によらず届くようにする
+# 承認待ちは 4 つの値がそろったときだけなので、そのままでは珍しい。承認待ちのスペックを混ぜる
 WAITING = {"written": True, "approved": False, "openRevision": False, "archived": False}
 model_specs = st.one_of(any_specs, any_specs.map(lambda spec: {**spec, **WAITING}))
 model_seen = st.fixed_dictionaries({"approval": st.booleans(), "questions": numbers})
+
+
+def a_spec(**given: Any) -> dict[str, Any]:
+    """決まった入力のスペック。書かない値は、承認待ちで質問の無いスペックの物。"""
+    rest = {"name": "a", "updated": 0, "hasQa": True, "rev": 0, "unanswered": []}
+    return {**rest, **WAITING, **given}
 
 
 SAME = (True, False)
@@ -161,6 +167,18 @@ def test_acts_through_the_screen_match_model(
     acts = st.sampled_from(["approve", "revise", "resolve", "archive", "unarchive"])
 
     @quick
+    @example(a_spec(), "approve", 0)
+    @example(a_spec(approved=True), "approve", 0)
+    @example(a_spec(), "approve", 1)
+    @example(a_spec(), "revise", 0)
+    @example(a_spec(approved=True), "revise", 0)
+    @example(a_spec(), "revise", 1)
+    @example(a_spec(), "resolve", 0)
+    @example(a_spec(), "resolve", 1)
+    @example(a_spec(), "archive", 0)
+    @example(a_spec(), "archive", 1)
+    @example(a_spec(archived=True), "unarchive", 0)
+    @example(a_spec(archived=True), "unarchive", 1)
     @given(model_specs, acts, st.integers(0, 1))
     def run(spec: dict[str, Any], act: str, rev: int) -> None:
         if act == "resolve":  # 依頼が無ければ、エージェントが対処済にする物も無い
@@ -201,6 +219,8 @@ def test_waits_match_model(lean: LeanOracle) -> None:
     kinds: set[str] = set()
 
     @quick
+    @example(a_spec(unanswered=[1]))
+    @example(a_spec(archived=True))
     @given(model_specs)
     def run(spec: dict[str, Any]) -> None:
         expected = lean.call("waits", spec=spec)
@@ -222,6 +242,9 @@ def test_accepts_matches_the_acts_the_model_takes(lean: LeanOracle) -> None:
     kinds: set[tuple[bool, bool]] = set()
 
     @quick
+    @example(a_spec(), "approve", 0)
+    @example(a_spec(approved=True), "approve", 0)
+    @example(a_spec(), "approve", 1)
     @given(model_specs, st.sampled_from(["approve", "revise"]), st.integers(0, 1))
     def run(spec: dict[str, Any], act: str, rev: int) -> None:
         expected = lean.call("act", spec=spec, act=act, rev=rev)["spec"] is not None
@@ -237,6 +260,9 @@ def test_qa_list_matches_model(lean: LeanOracle) -> None:
     kinds: set[str] = set()
 
     @quick
+    @example([a_spec(archived=True), a_spec(name="b", hasQa=False)])
+    @example([a_spec(), a_spec(name="b")])
+    @example([a_spec(), a_spec(name="b", unanswered=[1])])
     @given(st.lists(model_specs, max_size=4, unique_by=lambda s: s["name"]))
     def run(specs: list[dict[str, Any]]) -> None:
         expected = lean.call("qa_list", specs=specs)["names"]
@@ -260,6 +286,10 @@ def test_notices_match_model(lean: LeanOracle) -> None:
     kinds: set[tuple[bool, bool]] = set()
 
     @quick
+    @example({"approval": False, "questions": []}, a_spec(unanswered=[1]))
+    @example({"approval": False, "questions": []}, a_spec())
+    @example({"approval": True, "questions": []}, a_spec(unanswered=[1]))
+    @example({"approval": True, "questions": []}, a_spec())
     @given(model_seen, model_specs)
     def run(seen: dict[str, Any], spec: dict[str, Any]) -> None:
         expected = lean.call("notify", seen=seen, spec=spec)
@@ -280,6 +310,9 @@ def test_settle_matches_model(lean: LeanOracle) -> None:
     kinds: set[str] = set()
 
     @quick
+    @example({"approval": True, "questions": [1]}, a_spec(unanswered=[1]))
+    @example({"approval": True, "questions": [1, 2]}, a_spec(approved=True, unanswered=[1]))
+    @example({"approval": True, "questions": [1]}, a_spec())
     @given(model_seen, model_specs)
     def run(seen: dict[str, Any], spec: dict[str, Any]) -> None:
         expected = lean.call("settle", seen=seen, spec=spec)["next"]
@@ -294,6 +327,10 @@ def test_settle_matches_model(lean: LeanOracle) -> None:
     assert kinds == {"approval kept True", "approval kept False", "all", "some", "none"}
 
 
+def a_panel(name: str, **given: Any) -> dict[str, Any]:
+    return {"name": name, "unanswered": 0, "own": False, "revision": 0, **given}
+
+
 def test_panel_order_matches_model(lean: LeanOracle) -> None:
     kinds: set[str] = set()
     panels = st.fixed_dictionaries(
@@ -306,6 +343,10 @@ def test_panel_order_matches_model(lean: LeanOracle) -> None:
     )
 
     @quick
+    @example([a_panel("a"), a_panel("b", unanswered=1)])
+    @example([a_panel("a"), a_panel("b", own=True)])
+    @example([a_panel("a"), a_panel("b", revision=1)])
+    @example([a_panel("a"), a_panel("b")])
     @given(st.lists(panels, max_size=4, unique_by=lambda p: p["name"]))
     def run(given_panels: list[dict[str, Any]]) -> None:
         expected = lean.call("panel", panels=given_panels)["names"]

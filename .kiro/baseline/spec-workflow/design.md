@@ -16,6 +16,8 @@
 
 日本語の点検も受け持つ。スペックの書類と QA の質問文は、利用者に知らせる前に、書いたエージェントとは別の AI が読み直し、指摘された言葉の一覧による機械の検査を受ける。スペック管理者が書いた質問は、本人が点検し、本人が点検したことを伝える。機械の検査は、書いた直後に Hook から走る。読み直しは Hook から起動できないので、コマンド `kiro-wording` が読み直した中身のハッシュを記録し、今の中身と違えば「まだ読み直しを受けていない」と伝える。会話欄の返事と報告は点検しない。
 
+既存の動きを残すことも受け持つ。スペックに書かれていない既存の動きは残す物とし、消すと決める根拠は、利用者の言葉か、確定した質問の回答だけにする。コマンド `kiro-behavior` が、スペックを始める前のソースと今のソースを比べて、無くなった物(現行仕様の条件、テスト、ファイル、行、前の版が通らなくなったテスト)を数え、行き先の書かれていない物が 1 つでもあれば止める。要件を書くときと最終の検証で走り、完了の記録と現行仕様への取り込みの前には、フックが走らせる。機械で決められない文の意味は、書いた本人ではない AI が読む。
+
 ## 境界
 
 ### 受け持つ物
@@ -30,6 +32,7 @@
 - 設定の画面が書く設定の読み場所の決まり(`app/plugins/kiro/rules/project-settings.md`)と、それを指すスキルの文
 - 品質の確かめ: コマンド `kiro-quality`(引数、終了コード、結果の JSON の形)、設定のファイル `.kiro/settings/quality.yaml` の形・既定の値・検査(読むだけ)、合否の判定の規則(`kiro_spec/quality/gate.py` と Lean のモデル `lean/Models/QualityGate/`)、道具とのつなぎ(coverage.py の JSON、lcov、mutmut、StrykerJS、ruff、oxlint)、除外コメントの見分け方と理由の書き方、スキルの中の品質の確かめの手順と報告の行、決まりの文書 `app/plugins/kiro/rules/quality-gate.md`。範囲が「差分」のミューテーションテストの範囲の規則と数え方(`kiro_spec/quality/scope.py` と Lean のモデル `lean/Models/MutationScope/`)、差分から行を消した所を読むこと(`diff.Repo.cuts`)、関数の単位の表(`functions.py`)
 - 日本語の点検: コマンド `kiro-wording`(`lint`・`reviewed`・`settle`・`status`・`hook`)、Hook `app/plugins/kiro/hooks/wording-check` とその登録、言葉の一覧と設定 `.kiro/settings/wording.yaml` の形、読み直しの記録 `.kiro/specs/<名前>/wording-review.json` の形、読み直し役の決まり `app/plugins/kiro/rules/wording-review.md`、書類を書く各スキルが読み直しを受ける手順、`spec.json` のキー `wording_review`
+- 既存の動きを残すこと: 決まり `app/plugins/kiro/rules/behavior.md` と、それを指すスキルとエージェントの定義の文、消すと決めた項目の一覧(`requirements.md` の `## Behavior Removals`)、無くなった物の行き先の記録 `.kiro/specs/<名前>/behavior.md` の形、コマンド `kiro-behavior`(`requirements`・`tests`・`final`・`hook`)と Hook `app/plugins/kiro/hooks/behavior-check`、判定の規則(`kiro_spec/behavior.py` と Lean のモデル `lean/Models/BehaviorKeep/`)、テストの起動の設定 `.kiro/settings/behavior.yaml` と前の版のテストの結果 `.kiro/specs/<名前>/behavior-tests.json` の形、`spec.json` のキー `behavior_check`
 
 ### 受け持たない物
 - スペックを進めている会話の記録の形と、決め方(`spec-viewer`)。この機能のスキルの手順はそれを記録せず、スペックのフォルダに書いた会話をアプリが記録する
@@ -44,6 +47,8 @@
 - Lean のモデルと差分テストの決まり
 - `/kiro:spec-batch` の手順そのもの、役の呼び出し方と道具の制限(`kiro-orchestration`)、受け渡しの道具(`spawn_agent`・`request_work`・`report`)、ワークツリーの作り方
 - 画面の文言の検査(`ui-wording.ts`)、ロードマップと steering の書類の日本語の点検、読み直しを受けていない質問を画面で隠すこと
+- すでに消えた動きを戻すこと、済んだスペックの書類、スペックを使わない修正での、既存の動きの検査
+- 要件の出どころの印の決まり(`requirements-sources.md` の印の付け方)
 
 ## 構成
 
@@ -74,6 +79,10 @@
 | `app/plugins/kiro/hooks/wording-check` | スペックのフォルダの直下の Markdown・質問のファイル・`spec.json` への書き込みだけを通し、判定は `kiro-wording hook` に渡す |
 | `app/plugins/kiro/rules/wording-review.md`、`qa-review.md`、`qa-record.md`、書類を書く各スキル | 読み直し役に渡す物・見る観点・返し方・回数・一覧の育て方・知らせる直前の確かめは `wording-review.md` だけに書き、スキルと質問の決まりはそこを指す |
 | `.kiro/settings/wording.yaml`(ひな形は `templates/settings/wording.yaml`) | プロジェクトの言葉の一覧(`words`)、読み直しの回数の上限(`review.max_reviews`)、対象の書類(`review.documents`) |
+| `app/plugins/kiro/bin/kiro-behavior`、`backend/kiro_spec/` の `behavior.py`・`behavior_doc.py`・`behavior_diff.py`・`behavior_tests.py`・`behavior_check.py` | 既存の動きの検査のコマンド。`behavior` は判定だけの純粋な関数(Lean のモデル `BehaviorKeep` の写し)で、ほかの `kiro_spec` のファイルを読み込まない。`behavior_doc` は書類とテストの名前、`behavior_diff` は git の差分、`behavior_tests` は前の版のテストの起動と記録、`behavior_check` は入口。向きは `files`・`baseline_doc` → `requirements_check`・`baseline`・`qa_yaml` → `behavior_doc`・`behavior_diff`・`behavior_tests` → `behavior_check`(左が読み込まれる側) |
+| `app/plugins/kiro/hooks/behavior-check` | `spec.json` への書き込みと、`git commit`・`kiro-baseline` を含む Bash のコマンドの前に動き、`kiro-behavior` に渡す。対象のスペックかどうかは `kiro-behavior` が決める |
+| `app/plugins/kiro/rules/behavior.md` | 消す根拠、理由として認めない推論、書類の形、検査の読み方、別の AI への頼み方、途中で検査する条件。各スキルはここを指し、その段階で走らせるコマンドだけを書く |
+| `.kiro/settings/behavior.yaml`(ひな形は `templates/settings/behavior.yaml`) | 前の版のテストの起動の仕方(`tests`)と、走らせないテストとその理由(`exclude`) |
 
 依存の向きは、指示とスキル → 共通の QA の規則 → QA のひな形の一方向。共通の規則がスキルや役の名前を挙げるのは、適用範囲を示す所、聞き取りだけの決まり(`discovery-qa.md`)を指す所、だれが何をするか(質問を書く、答えを受け取る、承認を記録するなど)を言う所。
 
@@ -334,6 +343,57 @@ _From: wording-status-early_
 _From: spec-japanese-check_
 - **決めたこと**: コマンドが無いとき、設定・`spec.json`・記録・質問が読めないとき、予期しない誤りのときは、わけを添えて「検査できませんでした」を終了コード 2 で伝える(書き込みは取り消さない)。
 - **理由**: 検査が黙って抜けるより、抜けたことが分かる方がよい。
+
+### 消えた物は、始める前のソースとの差分で見つける
+_From: keep-existing-behavior_
+- **決めたこと**: 最終の検証は、スペック開始時点のコミット(`baseline_start`)と今のコミットを比べ、消えたテストの名前・ファイル・行のまとまり(空行で区切る)と、外れた実行の権限を、無くなった物に数える。現行仕様の書類やテストが無い動きも、行が消えていれば数える。要件の段階ではまだ差分が無いので、書き換えるか消す現行仕様の条件だけを数える。
+- **理由**: 仕様にもテストにも書かれていない動きがあり、正しいのはソースだけである。
+
+### 書き換えと移動は機械で見分けて除き、除いた物は「読む物」に出す
+_From: keep-existing-behavior_
+- **決めたこと**: 同じ場所に足された 1 行に語が全部残る行(書き換え)、英数字と日本語の文字が 20 以上ある並びのまま同じ種類のファイルに移った行(移動)、コメントだけの行、語の無い行には、行き先を求めない。足された行 1 つは、消えた行 1 つにしか対応させない。ロックファイル、画像、空白だけの変更、テストの中で消えた行なども合否に使わない。空行のほかは、除いた物と数えない物の場所を、別の AI が読む一覧「読む物」に出す。
+- **理由**: 語で比べれば言語によらない。数えない物が黙って残ると、無いことと見分けられない。
+
+### 書き換えたテストは、前の版を今のソースに対して走らせる
+_From: keep-existing-behavior_
+- **決めたこと**: `kiro-behavior tests` が、名前を残して中身を変えたテストの、始める前の版を今のソースに対して走らせ、始める前は通っていて今は落ちるか走らない物を、無くなった物に数える。補助のファイルは前の版で試し、落ちたら今の版で試す。走らせるのは、書き換えたテストのあるファイルだけ。結果は、ソースの内容から計算した値と一緒に `behavior-tests.json` に記録する。`final` はテストを走らせずにこれを読み、今のソースと合わなければ終了コード 2 にする。実装が全部済んだときと、最終の検証のときに 1 回ずつ走らせる。
+- **理由**: 行を足すだけで動きを止めた変更は、消えた行に出ない。ソースと結び付ければ、古い記録は使えない。
+
+### 無くなった物には行き先を 1 つずつ書かせ、無ければ止める
+_From: keep-existing-behavior_
+- **決めたこと**: `behavior.md` の `## Accounts` に、移した先・消すと決めた項目(`D-番号`)・このスペックの要件の番号・利用者から見える動きではない(`internal: 理由`)・別の変更が消した(`commit <SHA>`)のどれかを書く。現行仕様の条件には `internal` を使えず、条件の移した先は、このスペックで新しく書いた条件に限る。`*` でまとめて書けるのは、行き先が `D-番号` のときだけで、残ったファイルには使えない。現行仕様の無い機能では、`## Sources` に今の動きを作っているファイルを書く。
+- **理由**: 文の意味が同じかは機械で決められないが、書かれずに消えたことは数えられる。
+
+### 消す根拠は引用で書かせ、機械で突き合わせる
+_From: keep-existing-behavior_
+- **決めたこと**: `## Behavior Removals` の項目の末尾に、利用者の言葉の引用か質問の番号を書く。引用は brief の `## 利用者の言葉`(brief が無ければ `## Project Description (Input)`)に同じ文があること、質問は確定していて回答があることを確かめる。承認のあとに足した項目は、回答を根拠に持たなければ不合格にする。消す物が無くても `- なし` と書く。brief の Scope は根拠にしない。
+- **理由**: エージェントの推論に「依頼から決まること」という出どころが付いた例があり、印だけでは防げない。
+
+### 文の意味は、書いた本人ではない AI が 2 回読み、その判定で止める
+_From: keep-existing-behavior_
+- **決めたこと**: 要件を書くときは、消す項目が「利用者が決めた」か「推論」か、書き換えた条件が「同じ」か「弱くなった」か、一覧に無いのに消える動きが無いかを見る。最終の検証では、「読む物」とコードの差分を読む。書き手の理由は渡さない。残った指摘があれば、承認を求めず、`GO` にしない。`/kiro:spec-batch` では、サブエージェントが要件を書いた所で一度呼んだ側に返し、呼んだ側が点検を頼む。
+- **理由**: 書いた本人は自分の推論を根拠と見なす。サブエージェントは別の AI を起動できない。
+
+### 実装の途中では、戻せない物を消す作業の前だけ確かめる
+_From: keep-existing-behavior_
+- **決めたこと**: タスクごとの点検には入れない。git で戻せない物(保存されたデータ、検証の前の本番への反映)を消す作業があるときだけ、その作業を独立したタスクにし、直前のタスクに `_Behavior check: <理由>_` を付けて、点検で `kiro-behavior final` を走らせる。`--review none` でも、印のあるタスクは点検する。
+- **理由**: ほかの物は、最終の検証で見つけて戻せる。毎回走らせると時間と使用量が増える(Q-01)。
+
+### 比べる起点は、ほかの変更を取り込んだ所にも置き、別のスペックだけが消した物は除く
+_From: keep-existing-behavior_
+- **決めたこと**: 開始時点に加えて、マージの親と、このスペックのコミットか、ブランチに直接入ったスペックの名前が無いコミットの親も起点にする。開始時点のほかの起点では、ほかのコミットが開始時点よりあとに足した物だけを数える。同じ物は 1 回だけ数える。コミットメッセージの先頭のスペックの名前と `git blame` で、だれの変更かを決める。
+- **理由**: 起点を分かれ目に動かすと、途中で main に入れた分の削除が見つからない。開始時点だけでは、別のスペックがあとから足した動きの削除が見つからない。
+
+### 完了の記録と取り込みは、検査に合格するまでフックが断る
+_From: keep-existing-behavior_
+- **決めたこと**: 終了コードは 0 が合格(対象外を含む)、1 が不合格、2 が確かめられなかった。`spec.json` に「要件を書き終えた」「実装が完了した」と書く前、その記録をコミットする前、`kiro-baseline apply`・`archive` の前に、フックが検査し、0 でなければ断る。取り込みの前は、完了の記録を信じずに検査をやり直す。検査するフォルダは、書き込む場所か、コマンドの `cd`・`git -C` から決める。検査は 9 分を上限とし、超えたら 2 にする。取り込みが断られたら、差分取込みが理由を統括者に返し、スペック管理者が最終検証者を呼び直す。`baseline_start` の書き換えと、`behavior_check` を外すことは、履歴から見つけて不合格にする。
+- **理由**: スキルの文だけでは、飛ばされたときに止まらない。取り込みの手順(`kiro-baseline`)は変えずに止められる。
+
+### 対象は `behavior_check` が `true` のスペックだけにする
+_From: keep-existing-behavior_
+- **決めたこと**: 初期化のひな形が `"behavior_check": true` を書く。キーの無いスペックと、取り込みの済んだスペックは対象外で、終了コード 0。git の外と、コミットの無いリポジトリでは、キーを書かず、検査が動かないことを利用者に伝える。
+- **理由**: 前からの書類を誤りにしない。始める前のソースが無ければ比べられない。
+- **残る限界**: 終了コード 0 は「動きが消えていない」という意味ではない。テストの無い動きを、行や語を足して変えたとき、行き先に誤ったことを書いたとき、ソースの外(データ、外部のライブラリ、本番の設定)で動きが変わったときなどは、機械では見つからない。検査で見つからない物は `rules/behavior.md` に挙げてある。
 
 ## Lean Model
 
@@ -1023,5 +1083,262 @@ theorem missed_counted (range : List Nat) (ms : List Mutant) (m : Mutant)
 - 書き換えの結果の読み方(道具の状態を `caught`・`missed`・`other` に分けること、走らなかった物を `none` にすること)はモデルの外。分け方は quality-gate の決まり(見逃しは生き残ったとどの試験も通らない、時間切れは気づいた)のまま。
 - 数えた結果を合否にするのは quality-gate の判定(モデル `QualityGate`)。`unreadable` は「確かめられなかった」、`measured` の見逃しの数は「見逃し」として渡す。
 - 範囲が「全体」と「なし」のときは、このモデルを使わない。
+
+<!-- lean-formulas:end -->
+
+<!-- lean-formulas:begin model=BehaviorKeep -->
+
+> この枠の中は、`lean/formulas sync` がモデルのフォルダ `lean/Models/BehaviorKeep/` から写した物です。正はモデルのフォルダにあり、ここを手で書き換えません。証明の中身は載せません。
+
+### 状態の定義
+
+#### `Kind`
+
+物の種類。`criterion` は現行仕様の条件、`code` はテスト、ファイル、ソースの行のまとまり。
+
+```lean
+inductive Kind where
+  | criterion
+  | code
+  deriving DecidableEq, Repr
+```
+
+#### `Item`
+
+比べる物の 1 つ。`key` は物を指す名前(重ならない)、`name` は前と今で同じ物かを見分ける文字列(条件の文、テストの名前、ファイルの場所)。
+
+```lean
+structure Item where
+  kind : Kind
+  key : String
+  name : String
+  deriving DecidableEq, Repr
+```
+
+#### `Fate`
+
+無くなった物の行き先。`moved` は書き換えた先か移した先の物、`internal` は利用者から見える動きではない、`foreign` は別の変更が消した(`true` はそのコミットを確かめられたこと)、`removed` は消すと決めた項目の番号。
+
+```lean
+inductive Fate where
+  | moved (target : String)
+  | internal
+  | foreign (confirmed : Bool)
+  | removed (id : Nat)
+  deriving DecidableEq, Repr
+```
+
+#### `Claim`
+
+行き先の記録の 1 行。`key` は無くなった物の名前。
+
+```lean
+structure Claim where
+  key : String
+  fate : Fate
+  deriving DecidableEq, Repr
+```
+
+#### `Removal`
+
+消すと決めた項目の 1 つ。`sourced` は根拠(利用者の言葉の引用か、確定した質問の回答)があること、`agreed` は承認された要件にあるか、回答を根拠に持つこと。
+
+```lean
+structure Removal where
+  id : Nat
+  sourced : Bool
+  agreed : Bool
+  deriving DecidableEq, Repr
+```
+
+#### `Problem`
+
+不合格の理由。`noFate` は行き先が無い、`badTarget` は移した先が正しくない、`notInternal` は条件を内部の物として扱った、`notForeign` は別の変更が消したと確かめられない、`noRemoval` は消すと決めた項目が無い、`unsourced` は根拠が無い、`notAgreed` は承認も回答も無い。
+
+```lean
+inductive Problem where
+  | noFate (key : String)
+  | badTarget (key : String)
+  | notInternal (key : String)
+  | notForeign (key : String)
+  | noRemoval (key : String)
+  | unsourced (id : Nat)
+  | notAgreed (id : Nat)
+  deriving DecidableEq, Repr
+```
+
+#### `Line`
+
+開始時点のソースにあって、今は無い行。`words` は行の中の語、`elsewhere` は同じ行が、まとまって別の場所に移っていること、`others` は、消したのが別のスペックのコミットだけであること。
+
+```lean
+structure Line where
+  words : List String
+  elsewhere : Bool
+  others : Bool
+  deriving DecidableEq, Repr
+```
+
+#### `Piece`
+
+続けて消えた行を、空行で区切ったまとまり。行き先は、このまとまりごとに書く。
+
+```lean
+structure Piece where
+  key : String
+  lines : List Line
+  deriving DecidableEq, Repr
+```
+
+#### `Hunk`
+
+差分の 1 か所。`pieces` は消えた行のまとまり、`added` は、同じ場所に足された行の 1 つずつの語。
+
+```lean
+structure Hunk where
+  pieces : List Piece
+  added : List (List String)
+  deriving DecidableEq, Repr
+```
+
+### 操作
+
+| 名前 | 説明 |
+|---|---|
+| `dropName` | 並びから、名前が `n` の最初の物を 1 つ取り除く。 |
+| `missing` | 前にあって今は無い物。名前が同じ物を 1 つずつ組にして、組にならなかった前の物を、前の順に並べる。 |
+| `fresh` | 今あって前には無かった物。名前が同じ物を 1 つずつ組にして、組にならなかった今の物。 |
+| `fateOf` | 無くなった物の行き先を探す。同じ物の行き先が 2 つあれば、先に書かれている方を使う。 |
+| `targetOk` | 移した先として正しいか。条件の移した先は、このスペックで新しく書いた条件に限る(前からそのままある条件を指すと、無くなったことが隠れる)。ほかの物の移した先は、今ある物ならよい。 |
+| `examine` | 無くなった物の 1 つを確かめる。正しい行き先があれば `none`、無ければ不合格の理由。 |
+| `examineRemoval` | 消すと決めた項目の 1 つを確かめる。根拠が無ければ `unsourced`、承認も回答も無ければ `notAgreed`。 |
+| `covers` | 足された行 `added` に、消えた行の語 `words` が全部残っているか。 |
+| `takeCover` | 消えた行の語が全部残っている最初の足された行を、書き換えた先として使う。使った行は取り除く。無ければ `none`。 |
+| `matters` | 行き先を調べる行か。語の無い行(記号だけの行)、別の場所に移った行、別のスペックだけが消した行は調べない。 |
+| `scanLines` | まとまりの行を順に見て、消えた行(書き換えた先の無い行)があるかと、残った足された行を返す。 |
+| `scanPieces` | 差分の 1 か所から、消えた行のあるまとまりを、無くなった物として取り出す。足された行は、1 か所の中で 1 度しか使わない。 |
+| `lostPieces` | 差分の全部から、消えた行のあるまとまりを取り出す。 |
+| `judge` | 検査。無くなった物、消えた行のあるまとまり、消すと決めた項目の 1 つずつを確かめ、不合格の理由を並べる。空なら合格。 |
+| `countName` | 物 `x` の名前が、並びに出る回数。 |
+| `countMatters` | まとまりの並びにある、行き先を調べる行の数。 |
+
+### 条件
+
+#### `criterion_never_lost`(証明済み)
+
+**合格したなら、前にあった現行仕様の条件は、今もあるか、新しく書いた条件に移っているか、根拠があり、承認か回答もある削除の対象になっている。**
+
+`judge` が空のとき、前の条件 `x` は、同じ文が今もあるか、行き先が新しい条件を指す `moved` か、根拠があり承認か回答もある項目を指す `removed`。
+
+```lean
+theorem criterion_never_lost (before now : List Item) (hunks : List Hunk) (claims : List Claim) (removals : List Removal) (x : Item)
+    (hj : judge before now hunks claims removals = []) (hx : x ∈ before) (hk : x.kind = .criterion) :
+    (∃ y ∈ now, y.name = x.name) ∨
+      (∃ t, fateOf claims x.key = some (.moved t) ∧ ∃ y ∈ fresh before now, y.key = t) ∨
+      (∃ r ∈ removals, fateOf claims x.key = some (.removed r.id) ∧ r.sourced = true ∧ r.agreed = true)
+```
+
+#### `no_silent_loss`(証明済み)
+
+**合格したなら、無くなった物には必ず行き先が書かれている(黙って消えた物は無い)。**
+
+`judge` が空のとき、前にあって今は無い物 `x` の行き先は `none` ではない。
+
+```lean
+theorem no_silent_loss (before now : List Item) (hunks : List Hunk) (claims : List Claim) (removals : List Removal) (x : Item)
+    (hj : judge before now hunks claims removals = []) (hx : x ∈ missing before now) :
+    fateOf claims x.key ≠ none
+```
+
+#### `criterion_never_internal`(証明済み)
+
+**現行仕様の条件を、「利用者から見える動きではない」という理由で片付けることはできない。**
+
+無くなった物 `x` が条件で、行き先が `internal` なら、`judge` は空にならない。
+
+```lean
+theorem criterion_never_internal (before now : List Item) (hunks : List Hunk) (claims : List Claim) (removals : List Removal) (x : Item)
+    (hx : x ∈ missing before now) (hk : x.kind = .criterion) (hf : fateOf claims x.key = some .internal) :
+    judge before now hunks claims removals ≠ []
+```
+
+#### `no_silent_line_loss`(証明済み)
+
+**合格したなら、語が消えた行を含むまとまりには、必ず行き先が書かれている(残ったファイルの中から、黙って消えた行は無い)。**
+
+`judge` が空のとき、まとまり `p` に、行き先を調べる行 `l` があり、`l` の語が全部残る行が同じ場所に足されていなければ、`p` の行き先は `none` ではない。
+
+```lean
+theorem no_silent_line_loss (before now : List Item) (hunks : List Hunk) (claims : List Claim) (removals : List Removal)
+    (h : Hunk) (p : Piece) (l : Line)
+    (hj : judge before now hunks claims removals = []) (hh : h ∈ hunks) (hp : p ∈ h.pieces) (hl : l ∈ p.lines)
+    (hm : matters l = true) (hn : ∀ a ∈ h.added, covers l.words a = false) :
+    fateOf claims p.key ≠ none
+```
+
+#### `one_added_line_answers_once`(証明済み)
+
+**1 つの足された行を、いくつもの消えた行の書き換えた先として使うことはできない。**
+
+`judge` が空で、差分の 1 か所で、行き先を調べる行の数が足された行の数より多ければ、行き先の書かれたまとまりが、そこに 1 つはある。
+
+```lean
+theorem one_added_line_answers_once (before now : List Item) (hunks : List Hunk) (claims : List Claim) (removals : List Removal)
+    (h : Hunk) (hj : judge before now hunks claims removals = []) (hh : h ∈ hunks)
+    (hc : h.added.length < countMatters h.pieces) :
+    ∃ p ∈ h.pieces, fateOf claims p.key ≠ none
+```
+
+#### `refuses_unfounded_removal`(証明済み)
+
+**根拠の無い削除か、承認も回答も無い削除が 1 つでもあれば、合格しない。**
+
+項目 `r` の `sourced` か `agreed` が `false` なら、`judge` は空にならない。
+
+```lean
+theorem refuses_unfounded_removal (before now : List Item) (hunks : List Hunk) (claims : List Claim) (removals : List Removal) (r : Removal)
+    (hr : r ∈ removals) (hb : r.sourced = false ∨ r.agreed = false) :
+    judge before now hunks claims removals ≠ []
+```
+
+#### `counts_every_loss`(証明済み)
+
+**同じ名前の物がいくつもあるとき、減った数だけ「無くなった」と数える。**
+
+名前が `n` の、無くなった物の数は、前の数から今の数を引いた値(今の方が多ければ 0)。
+
+```lean
+theorem counts_every_loss (before now : List Item) (n : String) :
+    countName n (missing before now) = countName n before - countName n now
+```
+
+#### `adding_only_passes`(証明済み)
+
+**既存の物を残したまま足すだけの変更は、何も書かなくても合格する。**
+
+今ある物の並びが、前にあった物をすべて並べたあとに、新しく足した物を並べた形で、差分のどこにも消えた行が無ければ、行き先も削除も無しで `judge` は空。
+
+```lean
+theorem adding_only_passes (before added : List Item) (hunks : List Hunk) (hp : ∀ h ∈ hunks, h.pieces = []) :
+    judge before (before ++ added) hunks [] [] = []
+```
+
+### 証明できなかった条件
+
+ありません。
+
+### 仮定
+
+- 前にあった物と今ある物の一覧と、差分の一覧は、モデルの外で作る。書類とテストの名前の読み取り、git の差分の読み取り、行を語に分けること、空行での区切り、コメントだけの行を除くことは、実装のふつうのテストで確かめる。
+- `elsewhere`(別の場所に移った行)と `others`(別のスペックだけが消した行)は、モデルの外で決めた結果を受け取る。
+- 行を消さずに動きを変える変更(途中で処理を終える行を足す、など)と、語が全部残る書き換えは、無くなった物に数えない。書き換えには、記号や順番だけの変更のほかに、語を足した物(`if a` を `if a and b` にする、など)と、同じ語が 2 つ以上あって、その数が減っただけの物(`f(a, a)` を `f(a, b)` にする、など)も入る。`covers` は、語があるかどうかだけを見て、数を見ない。
+- 名前が同じ物は、同じ物として扱う。名前を残したまま中身を書き換えたテストは、前の版が今のソースで通らないときだけ、別の名前を付けた「前にあった物」として渡す。通るかどうかは、モデルの外で確かめた結果を受け取る。
+- 移した先として今ある物を書けば、前の物と関係の無い物でも通る(条件だけは、このスペックで新しく書いた条件に限る)。移した先が正しいかは、別の AI が読む。
+- 書き換えた先の条件が、前の条件と同じことを求めているかは扱わない(別の AI が読み比べる)。
+- `sourced` は、引用した文が利用者の言葉の節にあるか、挙げた質問が確定していて回答があることを、モデルの外で確かめた結果。引用した文が本当に利用者の書いた物か、その文が削除を頼んでいるかは扱わない。
+- `agreed` は、承認された時点の要件に同じ項目があるか、項目が回答を根拠に持つことを、モデルの外で確かめた結果。要件を書く段階では、まだ承認の前なので、いつも真として渡す。
+- 種類の違う物の名前(`name`)は重ならない。実装は、名前の頭に種類の印を付けて作る。
+- 物の名前(`key`)と、消すと決めた項目の番号は、重ならない。重なりがあれば、モデルに渡す前に、書類を読み取る段階で誤りとして扱う。
+- `*` でまとめて書いた行は、モデルに渡す前に、当てはまる物 1 つにつき 1 行に展開する。
 
 <!-- lean-formulas:end -->

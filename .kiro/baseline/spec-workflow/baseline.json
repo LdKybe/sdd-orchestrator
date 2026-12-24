@@ -1,7 +1,7 @@
 {
   "feature": "spec-workflow",
-  "revision": 12,
-  "next_id": 54,
+  "revision": 13,
+  "next_id": 60,
   "changes": [
     {
       "revision": 1,
@@ -204,6 +204,21 @@
         2,
         4
       ]
+    },
+    {
+      "revision": 13,
+      "spec": "keep-existing-behavior",
+      "seeded_from": [],
+      "added": [
+        54,
+        55,
+        56,
+        57,
+        58,
+        59
+      ],
+      "replaced": [],
+      "removed": []
     }
   ]
 }
