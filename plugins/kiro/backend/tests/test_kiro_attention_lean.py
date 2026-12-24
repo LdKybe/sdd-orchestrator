@@ -14,7 +14,8 @@ Lean のモデル SpecAttention の操作を、決まりの関数 kiro_spec.atte
 
 act の全体(受けるか断るかと、操作のあとの状態)は、画面と同じ ScreenService を通し、一時フォルダに
 書いたスペックで比べる。エージェントがする resolve だけは、依頼と要件のファイルを直に書き換える。
-counts(件数)も、フォルダに書いたスペックを ScreenService.counts で数えて比べる。
+counts(件数)と spec_list(スペックの一覧の並び)も、フォルダに書いたスペックを
+ScreenService.counts と ScreenService.spec_rows に通して比べる。
 作った入力が、モデルが返す結果の種類の全部に届いたことを数えて確かめる。乱数だけでは届かない回が
 あるので、種類ごとに 1 つ以上の決まった入力を `example` で必ず通し、残りを乱数で作る。
 Lean が無い・ビルドできない所では、飛ばさずに失敗する(tests.lean_oracle)。
@@ -30,7 +31,7 @@ from typing import Any
 from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from kiro_places import LEAN_DIR
-from kiro_spec import attention, screens
+from kiro_spec import attention, files, screens
 from kiro_spec.screens import FolderHost, ScreenService, SpecDetail
 from screen_project import Folder, now, revision
 
@@ -277,6 +278,60 @@ def test_counts_through_the_screen_match_model(
     run()
     cases = [f"approval {a}, answer {b}" for a in (True, False) for b in (True, False)]
     assert all(kinds[case] > 0 for case in [*cases, "archived"]), kinds
+
+
+def put_row(folder: Folder, row: dict[str, Any]) -> None:
+    """スペックを書き、全部のファイルを、その行の更新の時刻にする(一覧はいちばん新しい物を使う)。"""
+    put_spec(folder, row["spec"])
+    for path in files.walk(folder.path(row["spec"]["name"])):
+        if files.is_file(path):
+            files.set_mtime(path, (100 + row["changed"]) * 1_000_000_000)
+
+
+def a_row(changed: int, **given: Any) -> dict[str, Any]:
+    return {"spec": a_spec(**given), "changed": changed}
+
+
+def waits_kind(lean: LeanOracle, spec: dict[str, Any]) -> tuple[bool, bool]:
+    waits = lean.call("waits", spec=spec)
+    return waits["approval"], waits["answer"]
+
+
+def test_spec_rows_order_matches_model(
+    lean: LeanOracle, tmp_path: Path, fake_file_sync: object
+) -> None:
+    # 場合ごとの、作った入力の数
+    kinds: Counter[str] = Counter()
+    folders = count()
+    model_rows = st.fixed_dictionaries({"spec": model_specs, "changed": st.integers(0, 2)})
+
+    @quick
+    @example([a_row(0, name="b"), a_row(0)])
+    @example([a_row(0, name="b", approved=True), a_row(0, approved=True)])
+    @example([a_row(1, approved=True), a_row(0, name="b")])
+    @example([a_row(0), a_row(1, name="b", approved=True, unanswered=[1])])
+    @example([a_row(1), a_row(0, name="b", approved=True, unanswered=[1])])
+    @given(st.lists(model_rows, max_size=4, unique_by=lambda row: row["spec"]["name"]))
+    def run(rows: list[dict[str, Any]]) -> None:
+        folder, service, project = service_of(tmp_path / str(next(folders)))
+        for row in rows:
+            put_row(folder, row)
+        # 同じ時刻の物は、渡した順(名前の順)のまま残る
+        given_rows = sorted(rows, key=lambda row: row["spec"]["name"])
+        expected = lean.call("spec_list", rows=given_rows)["names"]
+        assert [row["name"] for row in service.spec_rows(project)] == expected, rows
+        waits = [waits_kind(lean, row["spec"]) for row in rows]
+        groups = [(any(w), row["changed"]) for w, row in zip(waits, rows, strict=True)]
+        if len(set(groups)) < len(groups):
+            kinds["same time"] += 1
+        if len({any(w) for w in waits}) == 2:
+            kinds["waiting and settled"] += 1
+        if {(True, False), (False, True)} <= set(waits):
+            kinds["approval only and answer only"] += 1
+
+    run()
+    cases = ["same time", "waiting and settled", "approval only and answer only"]
+    assert all(kinds[case] > 0 for case in cases), kinds
 
 
 def test_accepts_matches_the_acts_the_model_takes(lean: LeanOracle) -> None:
