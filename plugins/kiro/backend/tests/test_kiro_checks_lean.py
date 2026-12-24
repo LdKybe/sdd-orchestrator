@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import base64
 import itertools
+import re
 import zlib
 from collections import Counter
 from dataclasses import dataclass
@@ -349,3 +350,66 @@ def test_record_matches_the_model(lean: LeanOracle, world) -> None:
 
     compare()
     assert set(seen) == {True, False}, seen
+
+
+# --- narrowings ----------
+
+GLOBS = ["src/**", "docs/**", "src/a", "src/b"]
+NAMES = ["p", "q"]
+
+
+@st.composite
+def scopes(draw: st.DrawFn) -> tuple[list[dict[str, Any]], list[str] | None]:
+    """範囲の並びと、検査に書いた名前。検査に書ける名前は、範囲にある物だけ。"""
+    names = draw(st.lists(st.sampled_from(NAMES), unique=True, max_size=2))
+    some = st.lists(st.sampled_from(GLOBS), unique=True, min_size=1, max_size=3)
+    ranges = [
+        {"name": name, "include": draw(some), "exclude": draw(st.one_of(st.just([]), some))}
+        for name in names
+    ]
+    used = st.lists(st.sampled_from(names), unique=True, min_size=1) if names else st.none()
+    return ranges, draw(st.one_of(st.none(), used, used))
+
+
+LINES = {
+    "scoped": re.compile("c: 入力の範囲を書いた: .+()"),
+    "dropped": re.compile("c: 範囲「(.+)」を外した"),
+    "lessInclude": re.compile("c: 範囲「(.+)」の含める物を減らした: .+"),
+    "moreExclude": re.compile("c: 範囲「(.+)」の除く物を増やした: .+"),
+}
+
+
+def narrowing(line: str) -> dict[str, Any]:
+    """出た 1 行を、モデルの形に直す。"""
+    [(kind, found)] = [(k, m) for k, one in LINES.items() if (m := one.fullmatch(line))]
+    return {"kind": kind, "name": found[1] or None}
+
+
+def test_narrowings_match_the_model(lean: LeanOracle, world) -> None:
+    seen: Counter[str] = Counter()
+
+    @FIXED
+    @given(old=scopes(), new=scopes())
+    def compare(old: Any, new: Any) -> None:
+        project = world((Kind("x", None, False, False), Kind("y", None, False, False))).project
+        for ranges, names in (old, new):
+            inputs = {
+                one["name"]: {key: value for key, value in one.items() if key != "name" and value}
+                for one in ranges
+            }
+            check = {"command": ["tool"], **({} if names is None else {"inputs": names})}
+            project.settings({"inputs": inputs, "checks": {"c": check}})
+            if "old" not in project.git.commits:
+                project.git.commit("old")
+        done = project.main("narrowed", "--base", "old")
+        assert done.code == 0
+        lines = done.out.decode().splitlines()
+        found = [] if lines == ["狭めた変更はありません"] else [narrowing(one) for one in lines]
+        expected = lean.call(
+            "narrowings", old=old[0], new=new[0], old_names=old[1], new_names=new[1]
+        )["narrowings"]
+        assert found == expected
+        seen.update([one["kind"] for one in expected] or ["無い"])
+
+    compare()
+    assert set(seen) == {*LINES, "無い"}, seen

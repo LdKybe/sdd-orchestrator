@@ -169,7 +169,7 @@
   - _Depends: 4.4_
   - _Interfaces: checks.cli.main_
   - _Requirements: 4.1, 4.2_
-- [ ] 6.3 範囲を狭めた変更の見つけ方を、モデルと比べる
+- [x] 6.3 範囲を狭めた変更の見つけ方を、モデルと比べる
   - 操作 `narrowings` のテストを、入口の関数を通して書く。作った入力で、モデルの返す種類の変更の全部と、変更が無い場合が起きる
   - Lean が無ければ、飛ばさずに失敗する
   - _Boundary: backend/tests/test_kiro_checks_lean.py_
