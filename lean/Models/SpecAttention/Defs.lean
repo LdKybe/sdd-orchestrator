@@ -115,7 +115,7 @@ def notifyApproval (seen : Seen) (s : Spec) : Bool :=
 def notifyAnswer (seen : Seen) (s : Spec) : Bool :=
   (openQuestions s).any (fun q => !seen.questions.contains q)
 
-/-- QA のボタンが開く QA の候補で `a` を `b` より前(か同じ所)に置いてよいか。未回答のある方、その会話が担当の方、更新の新しい方の順に先に。 -/
+/-- QA のボタンが開く QA の候補で `a` を `b` より前(か同じ所)に置いてよいか。未回答の質問がある QA を先に、同じならその会話が担当する QA を先に、それも同じなら更新の新しい QA を先に。 -/
 def panelBefore (a b : Panel) : Bool :=
   if decide (0 < a.unanswered) = decide (0 < b.unanswered) then
     if a.own = b.own then decide (b.revision ≤ a.revision) else a.own
