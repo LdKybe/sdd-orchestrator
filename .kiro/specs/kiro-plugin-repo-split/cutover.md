@@ -11,12 +11,12 @@ web(agent-web-developer)の会話と sdd(sdd-orchestrator)の会話が、コミ�
 - タスク 2〜4 は全部済み、点検にも合格した。
 - インストールに使う版は 1.18.2 と 1.18.4 で、SHA は「インストールする版(タスク 4)」にある。どちらも push 済みで、変えない。
 - 説明に残っていた、移す前の場所(`app/plugins/kiro/…`)を直した(「直さずに残した物」の 1)。
+- 最後の全体テストに合格した(「最後の全体テスト」)。
 
 **次にすること**
 
-1. sdd のスペック管理者が、`main` の先頭で最後の全体テスト(`scripts/host test`)を走らせ、結果をこのファイルに書く。
-2. Web 側のタスク 5〜7 が済むのを待つ。sdd ですることは無い。Web 側で要る物は、「Web チャットの側の会話への依頼」と「タスク 5 で気を付けること」にある。
-3. 最後の検証が `GO` になり、web でこのスペックを今の仕様に反映したら、`design.md` の「Migration Strategy」の手順 2 を行う。web の会話が手順 3 を終えたら、手順 4 を行う。それまで、sdd の今の仕様を変えるスペックを反映しない。
+1. Web 側のタスク 5〜7 が済むのを待つ。sdd ですることは無い。Web 側で要る物は、「Web チャットの側の会話への依頼」と「タスク 5 で気を付けること」にある。
+2. 最後の検証が `GO` になり、web でこのスペックを今の仕様に反映したら、`design.md` の「Migration Strategy」の手順 2 を行う。web の会話が手順 3 を終えたら、手順 4 を行う。それまで、sdd の今の仕様を変えるスペックを反映しない。
 
 ## 取り込みに使うコミット
 
@@ -301,6 +301,22 @@ web(agent-web-developer)の会話と sdd(sdd-orchestrator)の会話が、コミ�
 `59bdcab` と `ad5513f` の違いは、この `cutover.md` だけである。
 
 Claude Code では、SHA を指定した登録は、`claude plugin update` だけでは新しい版に進まない。登録の `ref` を 1.18.4 の SHA に変えてから登録し直し、更新する。違う SHA で `claude plugin marketplace add` をするだけでは、設定の `extraKnownMarketplaces` と合わないというエラーになる。Web チャットの画面での同じ操作は、試していない。
+
+### 最後の全体テスト
+
+スペック管理者が走らせ、2026-12-24 16:58 UTC に終わった。`b47791595451d0f97100a5daed37dbe767fa26fc` で始め、途中で HEAD が `45b0d3f` に進んだが、差はこの `cutover.md` だけである。
+
+| 確認 | 結果 |
+|---|---|
+| `scripts/host test` | 終了コード 0。`backend` 3379、`frontend` 528(31 ファイル)、`lean` のモデル 8 と道具 55、`trials` 74、`scripts` 24、`lint` 0 件 |
+| `kiro-baseline check` | 5 つの機能とも終了コード 0 |
+| `plugins/` を 1.18.4(`ad5513feab2afdee759fa944e97e67bc3bc18fca`)と比べる | 差分なし |
+
+このときに走らせていない物は、次の 3 つである。
+
+- `kiro-quality check --phase final`(前に実装者が `59bdcab` で走らせ、合格した)
+- ブラウザのテスト(`plugins/kiro/frontend/e2e/`)
+- 最後の検証
 
 ## Web チャットの側の会話への依頼
 
