@@ -4,12 +4,13 @@
 """
 
 import sys
-from collections.abc import Iterator
+import threading
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
-from kiro_spec import files
+from kiro_spec import files, yaml_packages
 
 INSTALLED = "installed"  # 偽物の uv が、インストール先に置くファイル
 
@@ -59,7 +60,57 @@ def hold_locks_as(monkeypatch: pytest.MonkeyPatch, number: int) -> None:
     """ロックを、本物と同じに、開いたファイルの番号を渡す物にする(インメモリの実装は渡さない)。"""
 
     @contextmanager
-    def lock(path: Path) -> Iterator[int]:
+    def lock_polling(path: Path, wait: Callable[[], None]) -> Iterator[int]:
         yield number
 
-    monkeypatch.setattr(files.FILES, "lock", lock)
+    monkeypatch.setattr(files.FILES, "lock_polling", lock_polling)
+
+
+class MemoryLocks:
+    """インメモリの `lock_polling`。
+
+    `busy` は、ほかのプロセスがロックを持っているように見せる回数。
+    """
+
+    def __init__(self) -> None:
+        self.busy: float = 0
+        self._locks: dict[Path, threading.Lock] = {}
+
+    @contextmanager
+    def __call__(self, path: Path, wait: Callable[[], None]) -> Iterator[None]:
+        while self.busy > 0:
+            self.busy -= 1
+            wait()
+        lock = self._locks.setdefault(path, threading.Lock())
+        while not lock.acquire(blocking=False):
+            wait()
+        try:
+            yield
+        finally:
+            lock.release()
+
+
+class Clock:
+    """ロックを待つ時計。休むと、待たずに時刻だけが進む。"""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.now = 1000.0
+        self.sleeps: list[float] = []
+        monkeypatch.setattr(yaml_packages, "clock", lambda: self.now)
+        monkeypatch.setattr(yaml_packages, "sleep", self.sleep)
+
+    def sleep(self, seconds: float) -> None:
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+
+def signal_when_waiting(monkeypatch: pytest.MonkeyPatch, go: threading.Event) -> threading.Event:
+    """ロックを待ち始めたら立つ合図。休みは、`go` が立つまで続く。"""
+    waiting = threading.Event()
+
+    def sleep(seconds: float) -> None:
+        waiting.set()
+        assert go.wait(10)
+
+    monkeypatch.setattr(yaml_packages, "sleep", sleep)
+    return waiting

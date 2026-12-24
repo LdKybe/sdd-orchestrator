@@ -294,3 +294,4 @@
 - 3 の点検: インストールの途中で `kiro-lean` だけが止められると、起動した `elan` などが残って書き続ける。`yaml_packages.install_lock` が、起動するコマンドにロックを引き継がせるので、次のインストールは、残った物が終わるまで待つ。そのために `files.lock` は、開いたファイルの番号を渡すようにした(web のインメモリの実装は渡さないので、テストでは `yaml_environment.hold_locks_as` を使う)。
 - 3 の点検: CRLF のファイルで、値に `"\r"` のエスケープがあると、誤りの場所が、その値でなく、ファイルの最初の改行を指す。kiro を移す前からある動きなので、変えずにテストで固定した。
 - 3.5: 前の版のテストは、リポジトリの複製の中で走る。`.host/` は git の管理に入らないので、`.kiro/settings/behavior.yaml` の `setup` で、複製ごとに `scripts/host setup` を走らせる(GitHub の PAT が要る。パッケージのキャッシュがあれば 1 分ほど)。
+- 1.18.4: ロックを待つテストは、`yaml_environment.py` の `Clock`(待たずに時刻だけを進める)と、`files.FILES.lock_polling.busy`(ほかのプロセスが持っているように見せる回数)を使う。web のインメモリの実装に無い口 `lock_polling` は、kiro の `conftest.py` が加える。

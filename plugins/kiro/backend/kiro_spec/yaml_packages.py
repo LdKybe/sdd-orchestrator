@@ -11,6 +11,7 @@ import os
 import signal
 import subprocess
 import sys
+import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from functools import partial
@@ -25,6 +26,13 @@ NAMES = "ruamel.yaml と ruamel.yaml.clib"
 # インストールするパッケージの版と、配布物のハッシュ
 REQUIREMENTS = Path(__file__).with_name("yaml-requirements.txt")
 INSTALL_SECONDS = 15
+# ほかのインストールを待つ上限。1 回のインストールの、2 つのコマンドの打ち切りの時間の合計
+WAIT_SECONDS = 2 * INSTALL_SECONDS
+# ロックを取り直す間隔
+POLL_SECONDS = 0.2
+# ロックを待つときの時計と休み(試験は、待たずに時刻だけを進める物に替える)
+clock = time.monotonic
+sleep = time.sleep
 # 失敗の理由に載せる、コマンドの出力の長さ(終わりの方を残す)
 MAX_REASON_CHARS = 500
 # インストールした場所(引数)だけを加えた Python で走らせる。C で書かれた読み取りが無いと、
@@ -87,14 +95,40 @@ def run_to_end(
 
 
 @contextmanager
-def install_lock(folder: Path, run: Run) -> Iterator[Run]:
+def install_lock(folder: Path, run: Run, *, name: str, limit: float) -> Iterator[Run]:
     """folder のロックを取り、ロックを引き継がせてコマンドを走らせる `run` を渡す。
 
     自分だけが止められると、起動したコマンドは残って、一時フォルダに書き続けることがある。ロックは
     そのコマンドが終わるまで外れないので、次のインストールが同じ場所に同時に書くことは無い。
+
+    ロックをすぐに取れなければ、name のために待っていることを 1 回だけ知らせる。limit 秒を過ぎたら、
+    待つのをやめて CommandFailed。ロックを持っているプロセスは止めない。
     """
-    with files.lock(folder) as held:
+    with files.lock_polling(folder, _waiter(folder, name, limit)) as held:
         yield run if held is None else partial(run, pass_fds=(held,))
+
+
+def _waiter(folder: Path, name: str, limit: float) -> Callable[[], None]:
+    """ロックを取れないたびに呼ぶ関数。少し休む。上限を過ぎたら CommandFailed。"""
+    deadline: float | None = None
+
+    def wait() -> None:
+        nonlocal deadline
+        if deadline is None:
+            deadline = clock() + limit
+            print(
+                f"ほかのインストールが終わるのを待っています({name} のため。最長 {limit} 秒)",
+                file=sys.stderr,
+            )
+        elif clock() >= deadline:
+            raise CommandFailed(
+                f"ほかのインストールが {limit} 秒以内に終わりませんでした。"
+                f"{folder} をロックしているインストールのプロセスを確かめ、"
+                "終わらせてから、やり直してください"
+            )
+        sleep(POLL_SECONDS)
+
+    return wait
 
 
 def succeed(
@@ -123,7 +157,8 @@ def ensure(*, run: Run = run_to_end) -> None:
     try:
         files.make_dir(parent)
         # ほかのスレッドやプロセスがインストールしている間は待ち、そのあとで、もう一度探す
-        with install_lock(parent, run) as locked_run:
+        name = f"YAML のパッケージ({NAMES})"
+        with install_lock(parent, run, name=name, limit=WAIT_SECONDS) as locked_run:
             if not _loads_from(folder):
                 _install(folder, locked_run)
                 if not _loads_from(folder):

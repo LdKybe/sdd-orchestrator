@@ -13,8 +13,8 @@ import threading
 from pathlib import Path
 
 import pytest
-from kiro_spec import files, lean_tools
-from yaml_environment import hold_locks_as
+from kiro_spec import files, lean_tools, yaml_packages
+from yaml_environment import Clock, hold_locks_as, signal_when_waiting
 
 VERSION = "v4.36.0"
 TOOLCHAIN = f"leanprover/lean4:{VERSION}"
@@ -465,9 +465,91 @@ def test_the_storage_cannot_be_written(world, home, tools, capsys):
     assert "Lean をインストールできませんでした" in capsys.readouterr().err
 
 
-def test_two_at_the_same_time_fetch_once(world, home, mem_dir):
+def waiting_for(name: str, seconds: float) -> str:
+    return f"ほかのインストールが終わるのを待っています({name} のため。最長 {seconds} 秒)"
+
+
+def gave_up(tools: Path) -> str:
+    return (
+        "ほかのインストールが 2820 秒以内に終わりませんでした。"
+        f"{tools / 'install.lock'} をロックしているインストールのプロセスを確かめ、"
+        "終わらせてから、やり直してください"
+    )
+
+
+def test_waiting_for_another_install_is_shown_once(world, home, monkeypatch, capsys):
+    clock = Clock(monkeypatch)
+    files.FILES.lock_polling.busy = 3
+
+    assert lean_tools.main(["install"]) == 0
+
+    # 待つ上限は、Lean と bubblewrap の両方のインストールの、打ち切りの時間の合計
+    first, *rest = capsys.readouterr().err.splitlines()
+    assert first == waiting_for("Lean", sum(world.timeouts))
+    assert len(rest) == 4  # Lean と bubblewrap の、始まりと終わり
+    assert clock.sleeps == [0.2] * 3
+
+
+def test_waiting_for_lean_ends_at_the_limit(world, home, tools, monkeypatch, capsys):
+    clock = Clock(monkeypatch)
+    began = clock.now
+    files.FILES.lock_polling.busy = 100_000
+
+    assert lean_tools.main(["run", *COMMAND]) == 1
+
+    assert capsys.readouterr().err.splitlines() == [
+        waiting_for("Lean", 2820),
+        f"kiro-lean run: Lean をインストールできませんでした: {gave_up(tools)}",
+    ]
+    assert 2820 <= clock.now - began < 2820.3
+    assert world.commands == []
+
+
+def test_waiting_for_bwrap_ends_with_a_warning(world, home, tools, monkeypatch, capsys):
+    have_lean(home / ".elan")
+    Clock(monkeypatch)
+    files.FILES.lock_polling.busy = 100_000
+
+    assert lean_tools.main(["run", *COMMAND]) == 0
+
+    assert capsys.readouterr().err.splitlines() == [
+        waiting_for("bubblewrap", 2820),
+        f"kiro-lean: 警告: bubblewrap をインストールできませんでした: {gave_up(tools)}",
+    ]
+    assert world.commands == [COMMAND]
+
+
+def test_an_installed_bwrap_is_used_without_waiting(
+    world, home, tools, mem_dir, monkeypatch, capsys
+):
+    have_lean(home / ".elan")
+    put(tools / BWRAP / "bwrap")
+    clock = Clock(monkeypatch)
+    files.FILES.lock_polling.busy = 1
+
+    assert lean_tools.main(["run", *COMMAND]) == 0
+
+    assert clock.sleeps == []
+    assert files.FILES.lock_polling.busy == 1  # ロックを取りに行かない
+    assert capsys.readouterr().err == ""
+    assert world.commands == [COMMAND]
+    assert world.envs[-1]["PATH"] == f"{home / '.elan' / 'bin'}:{tools / BWRAP}:{mem_dir / 'bin'}"
+
+
+def test_a_bwrap_installed_while_waiting_is_used(world, home, tools, monkeypatch):
+    have_lean(home / ".elan")
+    files.FILES.lock_polling.busy = 1
+    monkeypatch.setattr(yaml_packages, "sleep", lambda seconds: put(tools / BWRAP / "bwrap"))
+
+    assert lean_tools.main(["run", *COMMAND]) == 0
+
+    assert world.commands == [COMMAND]
+
+
+def test_two_at_the_same_time_fetch_once(world, home, mem_dir, monkeypatch):
     put(mem_dir / "bin" / "bwrap")
     world.go.clear()
+    waiting = signal_when_waiting(monkeypatch, world.go)
     codes: list[int] = []
     threads = [
         threading.Thread(target=lambda: codes.append(lean_tools.main(["install"])))
@@ -475,9 +557,8 @@ def test_two_at_the_same_time_fetch_once(world, home, mem_dir):
     ]
     threads[0].start()
     assert world.entered.wait(10)
-    files.FILES.lock_waited.clear()
     threads[1].start()
-    assert files.FILES.lock_waited.wait(10)
+    assert waiting.wait(10)
     world.go.set()
     for thread in threads:
         thread.join(10)

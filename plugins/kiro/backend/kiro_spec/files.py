@@ -80,6 +80,9 @@ class Files(Protocol):
     def make_temp_dir(self, prefix: str) -> Path: ...
     def make_temp_file(self, prefix: str, data: bytes, *, mode: int = 0o600) -> Path: ...
     def lock(self, path: Path) -> AbstractContextManager[int | None]: ...
+    def lock_polling(
+        self, path: Path, wait: Callable[[], None]
+    ) -> AbstractContextManager[int | None]: ...
 
 
 _IGNORED = (errno.ENOENT, errno.ENOTDIR, errno.EBADF, errno.ELOOP)
@@ -111,6 +114,15 @@ def _os_fsync(fd: int, path: Path) -> None:
 def _os_flock(fd: int) -> None:
     """ほかのプロセスと排他する錠。fd を閉じると外れる。"""
     fcntl.flock(fd, fcntl.LOCK_EX)
+
+
+def _try_flock(fd: int) -> bool:
+    """_os_flock と同じ錠を、待たずに取る。取れたか。"""
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return False
+    return True
 
 
 class OsFiles:
@@ -294,16 +306,38 @@ class OsFiles:
     @contextmanager
     def lock(self, path: Path) -> Iterator[int]:
         """ロックを取り、そのファイルの番号を渡す。番号を引き継いだ子がいる間は、外れない。"""
-        key = Path(path).absolute()
-        with self._guard:
-            thread_lock = self._locks.setdefault(key, threading.Lock())
-        with thread_lock:
+        with self._thread_lock(path):
             fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC)
             try:
                 self.flock(fd)
                 yield fd
             finally:
                 os.close(fd)
+
+    @contextmanager
+    def lock_polling(self, path: Path, wait: Callable[[], None]) -> Iterator[int]:
+        """`lock` と同じロックを取る。取れない間は、`wait` を呼んでは取り直す。
+
+        `wait` が例外を上げたら、取るのをやめる。
+        """
+        thread_lock = self._thread_lock(path)
+        while not thread_lock.acquire(blocking=False):
+            wait()
+        try:
+            fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC)
+            try:
+                while not _try_flock(fd):
+                    wait()
+                yield fd
+            finally:
+                os.close(fd)
+        finally:
+            thread_lock.release()
+
+    def _thread_lock(self, path: Path) -> threading.Lock:
+        """同じプロセスの別のスレッドとの排他に使う、パスごとの錠。"""
+        with self._guard:
+            return self._locks.setdefault(Path(path).absolute(), threading.Lock())
 
 
 FILES: Files = OsFiles()
@@ -452,6 +486,10 @@ def make_temp_file(prefix: str, data: bytes, *, mode: int = 0o600) -> Path:
 
 def lock(path: Path) -> AbstractContextManager[int | None]:
     return FILES.lock(_absolute(path))
+
+
+def lock_polling(path: Path, wait: Callable[[], None]) -> AbstractContextManager[int | None]:
+    return FILES.lock_polling(_absolute(path), wait)
 
 
 def _stat_or_none(path: Path | str) -> FileStat | None:

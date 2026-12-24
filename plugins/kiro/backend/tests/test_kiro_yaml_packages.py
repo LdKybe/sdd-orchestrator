@@ -19,7 +19,15 @@ from kiro_spec import files, qa_check, qa_yaml, yaml_packages
 from kiro_spec.quality import cli as quality_cli
 from kiro_spec.quality import diff
 from kiro_spec.wording import cli as wording_cli
-from yaml_environment import INSTALLED, hold_locks_as, install, loaded, without_ruamel
+from yaml_environment import (
+    INSTALLED,
+    Clock,
+    hold_locks_as,
+    install,
+    loaded,
+    signal_when_waiting,
+    without_ruamel,
+)
 
 NAMES = "ruamel.yaml と ruamel.yaml.clib"
 
@@ -224,8 +232,54 @@ def test_the_folder_cannot_be_written(tools):
     assert message.startswith(f"YAML のパッケージ({NAMES})をインストールできませんでした: ")
 
 
-def test_two_threads_install_once(tools):
+def waiting_for(seconds: float) -> str:
+    return (
+        "ほかのインストールが終わるのを待っています"
+        f"(YAML のパッケージ({NAMES}) のため。最長 {seconds} 秒)"
+    )
+
+
+def test_waiting_for_another_install_is_shown_once(tools, monkeypatch, capsys):
+    clock = Clock(monkeypatch)
+    files.FILES.lock_polling.busy = 3
+    uv = Uv()
+
+    yaml_packages.ensure(run=uv)
+
+    # 待つ上限は、1 回のインストールの打ち切りの時間の合計
+    first, *rest = capsys.readouterr().err.splitlines()
+    assert first == waiting_for(sum(uv.timeouts))
+    assert len(rest) == 2  # インストールの始まりと終わり
+    assert clock.sleeps == [0.2] * 3
+    assert uv.installs == 1
+
+
+def test_waiting_ends_at_the_limit_and_the_next_use_tries_again(tools, monkeypatch, capsys):
+    clock = Clock(monkeypatch)
+    began = clock.now
+    files.FILES.lock_polling.busy = 1000
+    uv = Uv()
+
+    message = unavailable(uv)
+
+    assert message == (
+        f"YAML のパッケージ({NAMES})をインストールできませんでした: "
+        "ほかのインストールが 30 秒以内に終わりませんでした。"
+        f"{tools} をロックしているインストールのプロセスを確かめ、"
+        "終わらせてから、やり直してください"
+    )
+    assert 30 <= clock.now - began < 30.3
+    assert uv.calls == []
+    assert capsys.readouterr().err.splitlines() == [waiting_for(30)]
+
+    files.FILES.lock_polling.busy = 0
+    yaml_packages.ensure(run=uv)
+    assert uv.installs == 1
+
+
+def test_two_threads_install_once(tools, monkeypatch, capsys):
     entered, go = threading.Event(), threading.Event()
+    waiting = signal_when_waiting(monkeypatch, go)
 
     class Slow(Uv):
         def __call__(self, command, **options):
@@ -245,15 +299,15 @@ def test_two_threads_install_once(tools):
     threads = [threading.Thread(target=use) for _ in range(2)]
     threads[0].start()
     assert entered.wait(10)
-    files.FILES.lock_waited.clear()
     threads[1].start()
-    assert files.FILES.lock_waited.wait(10)  # 2 つ目は、1 つ目が終わるのを待つ
+    assert waiting.wait(10)  # 2 つ目は、1 つ目が終わるのを待つ
     go.set()
     for thread in threads:
         thread.join(10)
 
     assert errors == []
     assert uv.installs == 1
+    assert capsys.readouterr().err.splitlines().count(waiting_for(30)) == 1
 
 
 class Process:

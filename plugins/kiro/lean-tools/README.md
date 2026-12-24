@@ -11,7 +11,7 @@
 
 - 版は `lean-toolchain` が正(今は `leanprover/lean4:v4.36.0`)。
 - Lean は `kiro-lean run <コマンド> …` を通して使う。この版の Lean を、`ELAN_HOME`、`~/.elan`、`<保存先>/elan` の順に探し、`PATH` に加えてコマンドを走らせる。どこにも無ければ、`<保存先>/elan` にインストールする。bubblewrap も、`PATH` に `bwrap` が無ければ `<保存先>/bwrap-<版>/` に置く。`<保存先>` は `<CLAUDE_CONFIG_DIR。無ければ ~/.claude>/kiro/tools` である。
-- 初めてのインストールは、約 3.1 GB を取り出し、数分かかることがある。先に済ませておくときは `kiro-lean install` を走らせる。自動でインストールできるのは x86_64 の Linux だけで、ほかの環境では [elan の公式の方法](https://github.com/leanprover/elan#installation)でインストールしておく。
+- 初めてのインストールは、約 3.1 GB を取り出し、数分かかることがある。先に済ませておくときは `kiro-lean install` を走らせる。自動でインストールできるのは x86_64 の Linux だけで、ほかの環境では [elan の公式の方法](https://github.com/leanprover/elan#installation)でインストールしておく。 ほかのインストールが動いているときは、そのことを表示し、終わるのを最長 47 分待つ。過ぎたら、理由を出して終わる。
 - 版を変えると、新しい版が別に入り、その分の容量を使う。古い版は自動では消えない。消すときは、`<保存先>/elan/toolchains/` の、使わなくなった版のフォルダ(`leanprover--lean4---v4.36.0` のような名前)を消す。`<保存先>/elan` を丸ごと消すと、次に使うときに、要る版だけがもう一度入る。
 - ビルドの生成物は `.lake/` に出る(git の管理の外)。
 
