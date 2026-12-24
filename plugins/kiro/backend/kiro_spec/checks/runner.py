@@ -11,7 +11,7 @@ from kiro_spec.checks import inputs, process, rules, settings
 from kiro_spec.checks.inputs import Git, Probe
 from kiro_spec.checks.parts import open_parts
 from kiro_spec.checks.process import Finished, Spawn, Stopped, Unstartable
-from kiro_spec.checks.rules import Unknown, timestamp
+from kiro_spec.checks.rules import Past, Unknown, timestamp
 from kiro_spec.checks.settings import BadSettings, Check
 from kiro_spec.checks.turns import Clock, Run, Turns
 
@@ -19,6 +19,8 @@ from kiro_spec.checks.turns import Clock, Run, Turns
 AREA = "checks"
 # 検査が作る物が無いか、読めなかった記録の `made`。いまの作業フォルダの、どの値とも違う
 NO_PRODUCT = "無い"
+# いまの作業フォルダの、検査が作る物が読めない。どの記録の `made` とも違う
+UNREADABLE = "読めない"
 
 
 class CannotRun(Exception):
@@ -53,9 +55,11 @@ class Request:
 
 @dataclass(frozen=True)
 class Outcome:
-    """起動 1 回の結果。`remarks` は、知らせの行の終わりに並べる文。"""
+    """起動 1 回の結果。`role` は、検査を走らせた役。`remarks` は、知らせの行の終わりに並べる文。"""
 
+    ran: bool
     title: str
+    role: str
     started_at: str
     seconds: float
     code: int
@@ -131,23 +135,59 @@ class _Launch:
 
     def run(self) -> Outcome:
         seen = self._look()
-        turn, remarks = self._begin(seen)
+        if isinstance(seen, Unknown):
+            return self._launch(seen, None, [])
+        past: Past | None = None
+        turn: Run | None = None
+        remarks: list[str] = []
+        try:
+            with self.deps.turns.deciding() as gate:
+                past = None if self._forced() else self._usable(seen)
+                if past is None:
+                    turn = gate.begin(seen.key)
+        except OSError as error:
+            reason = f"ロックを作れません({type(error).__name__})"
+            remarks = [f"順番を待たずに走らせた: {reason}"]
+        if past is not None:
+            return self._reuse(seen, past)
         try:
             return self._launch(seen, turn, remarks)
         finally:
             if turn is not None:
                 turn.end()
 
-    def _begin(self, seen: _Seen | Unknown) -> tuple[Run | None, Sequence[str]]:
-        """実行中を示すロックを取る。取れなければ、順番を待たずに走らせる理由を返す。"""
-        if isinstance(seen, Unknown):
-            return None, []
-        try:
-            with self.deps.turns.deciding() as gate:
-                return gate.begin(seen.key), []
-        except OSError as error:
-            reason = f"ロックを作れません({type(error).__name__})"
-            return None, [f"順番を待たずに走らせた: {reason}"]
+    def _forced(self) -> bool:
+        return self.request.fresh or self.check.always
+
+    # --- 記録の結果を使う ----------
+
+    def _usable(self, seen: _Seen) -> Past | None:
+        """使ってよい記録。"""
+        found = self.parts.store.find(AREA, seen.key)
+        pasts = [rules.read_past(one.number, one.data) for one in found]
+        return rules.pick([past for past in pasts if past is not None], self._made_now())
+
+    def _reuse(self, seen: _Seen, past: Past) -> Outcome:
+        """検査を走らせずに、記録の結果を返す。"""
+        process.emit(past.stdout, past.stderr)
+        facts = {
+            "started_at": past.started_at,
+            "seconds": past.seconds,
+            "code": past.code,
+        }
+        launch = {
+            **facts,
+            "role": self.request.role,
+            "time": self.deps.clock.now(),
+            "check": self.title,
+            "ran": False,
+            "by": past.role,
+            "record": past.number,
+            "key": seen.key,
+            "usable": True,
+        }
+        said = [f"記録 {past.number}", *self._note(launch)]
+        return Outcome(False, self.title, past.role, **facts, stderr=past.stderr, remarks=said)
 
     # --- 走らせる ----------
 
@@ -161,15 +201,20 @@ class _Launch:
         if isinstance(result, Unstartable):
             raise CannotRun(f"検査を起動できません: {result.detail}")
         facts = {
-            "role": self.request.role,
             "started_at": timestamp(started),
             "seconds": round(seconds, 3),
             "code": 128 + result.signal if isinstance(result, Stopped) else result.code,
         }
-        about = {**facts, "commit": commit, "run": None if turn is None else turn.number}
+        about = {
+            **facts,
+            "role": self.request.role,
+            "commit": commit,
+            "run": None if turn is None else turn.number,
+        }
         saved = self._save(seen, result, about)
         launch = {
             **facts,
+            "role": self.request.role,
             "time": started,
             "check": self.title,
             "ran": True,
@@ -179,7 +224,9 @@ class _Launch:
             "usable": saved.usable,
         }
         said = [*saved.remarks, *remarks, *self._note(launch)]
-        return Outcome(self.title, facts["started_at"], seconds, facts["code"], result.stderr, said)
+        return Outcome(
+            True, self.title, self.request.role, **facts, stderr=result.stderr, remarks=said
+        )
 
     def _save(
         self, seen: _Seen | Unknown, result: Finished | Stopped, about: Mapping[str, object]
@@ -231,13 +278,26 @@ class _Launch:
 
     def _made(self, code: int) -> str | None:
         """記録に付ける、検査が作った物のハッシュ。設定に書いていなければ None。"""
+        found = self._products()
+        if found is None:
+            return None
+        missing = isinstance(found, Unknown) or (code == 0 and not found.whole)
+        return NO_PRODUCT if missing else found.digest
+
+    def _made_now(self) -> str | None:
+        """いまの作業フォルダの、検査が作る物のハッシュ。設定に書いていなければ None。"""
+        found = self._products()
+        if found is None:
+            return None
+        return UNREADABLE if isinstance(found, Unknown) else found.digest
+
+    def _products(self) -> inputs.Made | Unknown | None:
         if not self.check.makes:
             return None
         try:
-            found = inputs.made(self.root, [self._expand(path) for path in self.check.makes])
-        except inputs.Unreadable:
-            return NO_PRODUCT
-        return NO_PRODUCT if code == 0 and not found.whole else found.digest
+            return inputs.made(self.root, [self._expand(path) for path in self.check.makes])
+        except inputs.Unreadable as error:
+            return Unknown(str(error))
 
     def _note(self, launch: Mapping[str, object]) -> Sequence[str]:
         """スペックの起動の控えに書く。"""

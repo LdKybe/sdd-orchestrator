@@ -1,6 +1,7 @@
 """検査を子プロセスとして走らせる。"""
 
 import os
+import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -45,3 +46,10 @@ class Spawn(Protocol):
 def caller_env() -> dict[str, str]:
     """kiro-check を呼んだ側の環境変数。"""
     return dict(os.environ)
+
+
+def emit(stdout: bytes, stderr: bytes) -> None:
+    """検査の出力を、そのまま自分の出力に流す。"""
+    for stream, data in ((sys.stdout, stdout), (sys.stderr, stderr)):
+        stream.buffer.write(data)
+        stream.buffer.flush()

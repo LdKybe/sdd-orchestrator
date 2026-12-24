@@ -626,3 +626,287 @@ def test_the_launches_of_a_spec_are_noted(project):
     assert second["key"] == project.key()
     [path] = files.walk(project.common / "kiro/records/usage")
     assert files.stat(path).mode == 0o600
+
+
+# --- 記録の結果を使う ----------
+
+REUSED = "kiro-check: 記録の結果("
+
+
+@pytest.mark.parametrize("code", [0, 1])
+def test_the_same_check_is_not_run_again_for_another_role(project, code):
+    project.check()
+    project.spawn.result = Finished(code, b"\xffout", b"err")
+    project.spawn.seconds = 290.6
+    project.run("tests", role="実装者")
+    project.clock.advance(1000)
+    project.spawn.result = Finished(9, b"another", b"")
+    done = project.run("tests", role="点検役")
+    assert len(project.spawn.calls) == 1
+    assert (done.code, done.out) == (code, b"\xffout")
+    [name] = [path.stem for path in files.walk(project.common) if path.suffix == ".json"]
+    assert done.err.decode() == (
+        f"err\n{REUSED}tests、記録を作った役 実装者、2026-12-24T10:00:00Z、291 秒、"
+        f"終了コード {code}、記録 {name})\n"
+    )
+    assert project.turns.log == ["gate", "begin", "open", "end", "gate", "open"]
+
+
+def test_the_newest_record_is_returned(project):
+    for code in (0, 1, 2):  # 2 は、判定まで進んでいない
+        project.spawn.result = Finished(code, b"%d" % code, b"")
+        project.run("--fresh", "--", "tool")
+    done = project.run()
+    assert (done.code, done.out) == (1, b"1")
+
+
+def test_changes_inside_the_range_run_the_check(project):
+    project.check(versions=[["v"]])
+    assert project.ran("tests")
+    assert not project.ran("tests")
+    project.write("src/a.py", "変えた")
+    assert project.ran("tests")
+    project.write("src/a.py", "変えた", mode=0o755)
+    assert project.ran("tests")
+    project.probe.answers[("v",)] = (0, b"2.0")
+    assert project.ran("tests")
+    assert project.ran("tests", "--", "-x")
+    assert not project.ran("tests")
+
+
+def test_changes_outside_the_range_do_not_run_the_check(project):
+    project.check()
+    project.git.commit("c1")
+    project.write("src/a.py", "コミットしていない")
+    assert project.ran("tests")
+    project.git.commit("c2")
+    project.write("docs/guide.md", "変えた")
+    assert not project.ran("tests")
+
+
+def test_without_a_range_every_file_runs_the_check(project):
+    assert project.ran()
+    assert not project.ran()
+    project.write("docs/guide.md", "変えた")
+    assert project.ran()
+
+
+def test_a_change_back_uses_the_first_record(project):
+    project.check()
+    project.run("tests")
+    project.write("src/a.py", "変えた")
+    project.run("tests")
+    project.write("src/a.py", "a")
+    assert not project.ran("tests")
+
+
+def test_documents_in_a_commit_do_not_run_the_quality_check(commits):
+    command = ["--", "env", "A=1", "kiro-quality", "check", "--base"]
+    commits.check(command=["tool"], commits=["--base"])
+    for words in (command, ["tests", "--", "--base"]):
+        assert commits.ran(*words, "c1")
+        if words is not command:  # 範囲を書いていない検査は、書類も数える
+            assert not commits.ran(*words, "docs")
+        assert commits.ran(*words, "code")
+        assert not commits.ran(*words, "c1")
+
+
+def test_fresh_runs_even_with_a_record(project):
+    project.run()
+    assert project.ran("--fresh", "--", "tool")
+    assert not project.ran()
+
+
+def test_always_runs_even_with_a_record(project):
+    project.check(always=True)
+    assert project.ran("tests") and project.ran("tests")
+    project.check(always=False)  # 鍵は変わらず、記録は残っている
+    assert not project.ran("tests")
+
+
+@pytest.mark.parametrize(
+    "result",
+    [Finished(2, b"", b""), Finished(1, b"", b"no space"), Stopped(signal.SIGTERM)],
+)
+def test_a_check_without_a_verdict_runs_again(project, result):
+    project.check(no_verdict=["^no space"])
+    project.spawn.result = result
+    assert project.ran("tests") and project.ran("tests")
+
+
+def test_a_failure_that_only_lacks_a_tool_runs_again(project):
+    project.git.commit("c1")
+    project.spawn.result = Finished(1, b'    "size_tool_missing"\n', b"")
+    assert project.ran(*QUALITY) and project.ran(*QUALITY)
+
+
+def edit_record(project: Project, **keys) -> None:
+    """記録の中身を、ハッシュを合わせたまま書き換える。値が「消す」のキーは消す。"""
+    [path] = [path for path in files.walk(project.common) if path.suffix == ".json"]
+    record = json.loads(files.read_bytes(path))
+    data = {k: v for k, v in {**record["data"], **keys}.items() if v != "消す"}
+    files.remove(path)
+    assert open_parts(project.root, project.git).save("checks", record["key"], data) is None
+
+
+WRONG = {
+    "run": [1, "消す"],
+    "role": [None, "消す"],
+    "started_at": [0, "消す"],
+    "seconds": ["1", None, True, "消す"],
+    "code": ["0", None, True, 1.0, "消す"],
+    "judged": [1, None, "消す"],
+    "made": [0, "消す"],
+    "stdout": ["%", "aaaa", 0, "消す"],
+    "stderr": ["%", "aaaa", 0, "消す"],
+}
+
+
+@pytest.mark.parametrize(
+    ("name", "value"), [(name, value) for name, values in WRONG.items() for value in values]
+)
+def test_a_record_of_another_form_is_not_used(project, name, value):
+    project.run()
+    edit_record(project, **{name: value})
+    assert project.ran()
+
+
+def test_an_edited_record_of_the_right_form_is_used(project):
+    project.run()
+    edit_record(project, seconds=3, run=None)
+    assert not project.ran()
+
+
+def test_a_broken_record_is_not_used(project):
+    project.run()
+    [path] = [path for path in files.walk(project.common) if path.suffix == ".json"]
+    files.write_atomic(path, files.read_bytes(path)[:-9])
+    assert project.ran()
+
+
+# --- 作った物が残っているか ----------
+
+
+@pytest.fixture
+def build(project) -> Project:
+    """`dist` を作る検査 `tests`。"""
+    project.git.ignored = ("dist",)
+    project.check(makes=["dist"])
+    project.spawn.during = lambda: project.write("dist/app.js", "built")
+    project.run("tests")
+    return project
+
+
+def test_a_product_that_is_still_there_is_used(build):
+    assert not build.ran("tests")
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        lambda p: p.write("dist/app.js", "変えた"),
+        lambda p: p.write("dist/more.js", "足した"),
+        lambda p: p.remove("dist/app.js"),
+        lambda p: files.remove_tree(p.root / "dist"),
+        lambda p: files.chmod(p.root / "dist/app.js", 0o000),
+        lambda p: p.write("dist/app.js", "built", mode=0o755),
+    ],
+)
+def test_a_product_that_is_gone_or_changed_runs_the_check(build, edit):
+    edit(build)
+    assert build.ran("tests")
+
+
+def test_a_link_as_a_product_counts_by_its_target(build):
+    def link(target: str) -> None:
+        if files.is_symlink(build.root / "dist"):
+            build.remove("dist")
+        files.remove_tree(build.root / "dist")
+        files.make_symlink(build.root / "dist", target)
+
+    build.git.ignored = ("dist", "out")
+    build.write("out/x", "x")
+    build.spawn.during = lambda: link("out")
+    assert build.ran("--fresh", "tests")
+    assert not build.ran("tests")
+
+
+def test_a_failure_without_a_product_is_used_while_there_is_none(project):
+    project.check(makes=["dist"])
+    project.spawn.result = Finished(1, b"", b"")
+    assert project.ran("tests")
+    assert not project.ran("tests")
+    files.make_dir(project.root / "dist")
+    assert project.ran("tests")
+
+
+def test_a_success_without_a_product_is_never_used(project):
+    project.check(makes=["dist"])
+    assert project.ran("tests") and project.ran("tests")
+
+
+def test_an_unreadable_product_is_never_used(build):
+    build.spawn.result = Finished(1, b"", b"")
+    build.spawn.during = lambda: files.chmod(build.root / "dist/app.js", 0o000)
+    assert build.ran("--fresh", "tests")
+    assert build.ran("tests")
+
+
+def test_starting_to_write_a_product_in_the_settings_runs_the_check(project):
+    project.check()
+    project.run("tests")
+    project.check(makes=["src"])
+    assert project.ran("tests")
+
+
+# --- 記録で済ませた回の控え ----------
+
+
+def test_a_launch_without_a_run_is_noted_too(project):
+    project.run("--", "tool", role="実装者")
+    project.clock.advance(100)
+    done = project.run("--spec", "s", "--", "tool", role="点検役")
+    [line] = project.usage("s")
+    record = [path.stem for path in files.walk(project.common) if path.suffix == ".json"][0]
+    assert line == {
+        "version": 1,
+        "time": (START + 105) * SECOND,
+        "role": "点検役",
+        "check": "tool",
+        "ran": False,
+        "by": "実装者",
+        "started_at": "2026-12-24T10:00:00Z",
+        "seconds": 5,
+        "code": 0,
+        "record": record,
+        "key": project.key(),
+        "usable": True,
+    }
+    assert done.notice.startswith(REUSED)
+
+    files.chmod(project.common / "kiro/records/usage", 0o500)
+    done = project.run("--spec", "t", "--", "tool")
+    assert done.notice.endswith(f"、記録 {record}、起動の控えを書けません(PermissionError))")
+
+
+def test_the_shared_parts_and_the_command_agree(project):
+    """共有の部品のハッシュが変わったときだけ、検査が走る。"""
+    project.check()
+    parts = open_parts(project.root, project.git)
+    project.run("tests")
+    before = parts.fingerprint(["code"])
+    edits = [
+        ("docs/guide.md", "外"),
+        ("src/a.py", "中"),
+        ("src/a.py", "中"),
+        ("src/b.py", "足した"),
+        (SETTINGS[:-5] + ".txt", "設定の隣"),
+    ]
+    seen = []
+    for path, text in edits:
+        project.write(path, text)
+        after = parts.fingerprint(["code"])
+        assert project.ran("tests") is (after != before)
+        seen.append(after != before)
+        before = after
+    assert seen == [False, True, False, True, False]

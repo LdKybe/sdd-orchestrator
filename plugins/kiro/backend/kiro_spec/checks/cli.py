@@ -83,8 +83,10 @@ def _run(request: Request, deps: Deps) -> int:
     done = runner.run(request, deps, files.resolve(files.cwd()))
     if done.stderr and not done.stderr.endswith(b"\n"):  # 知らせを、行の始まりから出す
         print(file=sys.stderr)
-    said = [done.title, request.role, _facts(done), *done.remarks]
-    _say(f"走らせた({'、'.join(said)})")
+    how, role = (
+        ("走らせた", done.role) if done.ran else ("記録の結果", f"記録を作った役 {done.role}")
+    )
+    _say(f"{how}({'、'.join([done.title, role, _facts(done), *done.remarks])})")
     return done.code
 
 

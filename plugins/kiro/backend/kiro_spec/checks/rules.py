@@ -5,10 +5,11 @@ import hashlib
 import json
 import re
 import zlib
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import PurePosixPath
+from typing import Any
 
 QUALITY = "kiro-quality"
 # 設定に書いていなくても、kiro-quality はコミットを読む
@@ -120,3 +121,57 @@ def _hides(word: str, name: str) -> bool:
     else:
         cut = word.startswith(name) and word[len(name) :][:1] not in ("", "=")
     return cut or re.search(rf"[\s'\"]{re.escape(name)}([\s=]|$)", word) is not None
+
+
+# --- 記録の結果を使ってよいか ----------
+
+
+@dataclass(frozen=True)
+class Past:
+    """残っている記録 1 件。"""
+
+    number: str
+    run: str | None
+    role: str
+    started_at: str
+    seconds: float
+    code: int
+    judged: bool
+    made: str | None
+    stdout: bytes
+    stderr: bytes
+
+
+_FORM = {
+    "run": (str, type(None)),
+    "role": (str,),
+    "started_at": (str,),
+    "seconds": (int, float),
+    "code": (int,),
+    "judged": (bool,),
+    "made": (str, type(None)),
+}
+
+
+def read_past(number: str, data: Mapping[str, Any]) -> Past | None:
+    """記録の中身を読む。決まった形になっていなければ None。"""
+    if any(name not in data or type(data[name]) not in form for name, form in _FORM.items()):
+        return None
+    try:
+        outputs = {name: _unpacked(data.get(name)) for name in ("stdout", "stderr")}
+    except (TypeError, ValueError, zlib.error):
+        return None
+    return Past(number, **{name: data[name] for name in _FORM}, **outputs)
+
+
+def _unpacked(text: Any) -> bytes:
+    return zlib.decompress(base64.b64decode(text, validate=True))
+
+
+def pick(pasts: Sequence[Past], made: str | None) -> Past | None:
+    """使ってよい記録のうち、いちばん新しい物。pasts は、鍵が同じ記録の、古い順の並び。
+
+    made は、検査が作る物の、いまの中身。
+    """
+    usable = [past for past in pasts if past.judged and past.made == made]
+    return usable[-1] if usable else None
