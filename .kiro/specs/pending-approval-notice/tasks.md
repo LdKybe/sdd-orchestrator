@@ -45,6 +45,7 @@
   - _Boundary: attention, ScreenService_
   - _Interfaces: ScreenService.counts, ScreenService.spec_rows_
   - _Requirements: 1.2, 1.3, 1.4, 1.5_
+  - _Reviewed: 2ddafa5_
 
 - [x] 3.2 本体に渡す関数を、取り決めのとおりに仕上げる
   - 先に `sidebar_counts` のテストを書く: キーは `specs` と `qa` の 2 つだけで、0 件でも両方を入れる。無いプロジェクトは `None` になる。プロジェクトはあるのに数えられないときは、例外が呼び出し元に伝わる(質問を 1 つ置いたプロジェクトで、YAML のパッケージを用意できない環境を作って確かめる。`uv` の起動は、失敗を返す偽物に替える)。会話の作業用フォルダで進んでいるスペックは、そのフォルダの状態で 1 回だけ数える
@@ -54,6 +55,7 @@
   - _Boundary: SidebarCounts_
   - _Interfaces: sidebar_counts_
   - _Requirements: 1.1, 1.4, 1.5, 1.6_
+  - _Reviewed: 2ddafa5_
 
 - [x] 3.3 スペックの一覧で、承認待ちか回答待ちのスペックを上に並べる
   - 先に `ScreenService.spec_rows` のテストを書く: 更新の古い承認待ちと回答待ちが、更新の新しいほかのスペックより上に来る。承認待ちか回答待ちのスペックどうしと、どちらでもないスペックどうしは、それぞれ更新の新しい順、同じ時刻なら名前の順になる。会話の作業用フォルダを指定した一覧も、同じ順になる
@@ -63,6 +65,7 @@
   - _Boundary: attention, ScreenService_
   - _Interfaces: ScreenService.spec_rows_
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.8, 2.9, 2.10, 2.11, 3.2_
+  - _Reviewed: 2ddafa5_
 
 - [x] 3.4 (P) スペックの一覧の画面が、受け取った順のまま出すことを確かめる
   - 更新の古い承認待ちのスペックが先にある応答を渡し、進行中の一覧がその順のまま出て、アーカイブ済みが混ざらないことを確かめるテストを足す。画面の動きは今のままで正しいので、このテストは足した時点で通る
@@ -71,6 +74,7 @@
   - _Boundary: SpecsPage_
   - _Interfaces: SpecsPage_
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10_
+  - _Reviewed: 2ddafa5_
 
 - [ ] 4. モデルに追加した操作(`counts` と `spec_list`)の差分テスト
 - [ ] 4.1 件数を、モデルの `counts` と比べる
