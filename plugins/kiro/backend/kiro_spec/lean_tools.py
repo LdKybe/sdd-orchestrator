@@ -10,8 +10,7 @@
 `lean-toolchain` に書いた物。
 
 `init` は次のとおりに動く。
-写す元は、プラグインの `lean-tools/`(イメージでは `/opt/app/plugins/kiro/lean-tools`。
-開発とテストは環境変数 `KIRO_LEAN_TOOLS` で上書きする)。
+写す元は、プラグインの `lean-tools/`(開発とテストは環境変数 `KIRO_LEAN_TOOLS` で上書きする)。
 プロジェクトは、カレントディレクトリを含む git のワークツリー。
 無いファイルだけを写し、すでにあるファイルは変えない。写した物と飛ばした物を 1 行に 1 つ出す。
 コミットはしない(Lean の対象のスペックの設計が、モデルと一緒にコミットする)。
@@ -28,7 +27,7 @@ from typing import Final
 
 from kiro_spec import files, lean_install
 
-DEFAULT_SOURCE: Final = "/opt/app/plugins/kiro/lean-tools"
+DEFAULT_SOURCE: Final = Path(__file__).resolve().parents[2] / "lean-tools"
 # 写す物。並びは出力の順。check と formulas は実行の権限を付ける
 FILES: Final = (
     "check",

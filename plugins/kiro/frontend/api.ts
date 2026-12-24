@@ -1,5 +1,5 @@
 /**
- * kiro の API の型と呼び出し。サーバーの kiro の API(app/plugins/kiro/backend の routes.py・conversation.py)は
+ * kiro の API の型と呼び出し。サーバーの kiro の API(plugins/kiro/backend の routes.py・conversation.py)は
  * /api/plugins/kiro の下にある。誤りの扱いは本体の共通の呼び出し (request・getJson) と同じ。
  */
 import { getJson, HttpError, request } from '@/lib/api'

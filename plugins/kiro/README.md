@@ -1,6 +1,6 @@
 # kiro のプラグイン
 
-スペック・ステアリング・QA の画面と API、kiro のスキル・役・決まり・ひな形・検査(フック)、会話への指示の文を、このフォルダにまとめる。置き場の決まりは `app/plugins/README.md`。
+スペック・ステアリング・QA の画面と API、kiro のスキル・役・決まり・ひな形・検査(フック)、会話への指示の文を、このフォルダにまとめる。Web チャットのプラグインの置き場の決まりは、web(agent-web-developer)の `app/plugins/README.md` にある。
 
 ## 置き場
 
@@ -9,7 +9,7 @@
 | `plugin.json` | 宣言(足す物) |
 | `backend/` | サーバー。`kiro_spec/` は本体を読み込まない純粋なパッケージ |
 | `frontend/` | 画面 |
-| `bin/` | 検査と反映と品質の確かめと Lean の道具のコマンド(`qa-check`・`requirements-check`・`kiro-wording`・`kiro-baseline`・`kiro-behavior`・`kiro-quality`・`kiro-lean`)と、役ごとの道具の制限(`kiro-guard`)、このフォルダの場所(`kiro-root`)。イメージではコマンドの道に入る |
+| `bin/` | 検査と反映と品質の確かめと Lean の道具のコマンド(`qa-check`・`requirements-check`・`kiro-wording`・`kiro-baseline`・`kiro-behavior`・`kiro-quality`・`kiro-lean`)と、役ごとの道具の制限(`kiro-guard`)、このフォルダの場所(`kiro-root`)。プラグインをインストールすると、名前で呼べる |
 | `lean-tools/` | `kiro-lean init` がプロジェクトの `lean/` に写す Lean の道具。道具の原本で、このリポジトリの `lean/` にも、ここから置く |
 | `.claude-plugin/`・`skills/`・`agents/`・`hooks/`・`rules/`・`templates/`・`libexec/` | Claude Code のプラグインとしての中身(下の「Claude Code のプラグイン」) |
 
@@ -17,21 +17,21 @@
 
 このフォルダは、アプリのプラグインと、Claude Code の標準のプラグインを兼ねる。入口は統括のスキル `/kiro:orchestration` で、呼んだ会話が統括者になり、役のエージェント(スペック管理者・設計者・実装者・最終検証者・差分取込み)を呼び出して、要件から現行仕様への取り込みまでを進める。スキルを 1 つずつ使うこともできる(`/kiro:discovery`、`/kiro:spec-requirements` など)。
 
-- **Web チャット**: 何もしなくてよい。kiro が有効なプロジェクトの、すべての会話に入る。会話を開始する画面で「統括を開始」を選ぶ。
+- **Web チャット**: 設定の画面のプラグインの欄で、リポジトリ `LdKybe/sdd-orchestrator` を指定してインストールし、再起動する。kiro が有効なプロジェクトの、すべての会話に入る。会話を開始する画面で「統括を開始」を選ぶ。
 - **Claude Code**: 次の 2 つを、会話の中で 1 行ずつ打つ。
 
   ```
-  /plugin marketplace add LdKybe/agent-web-developer
-  /plugin install kiro@agent-web-developer
+  /plugin marketplace add LdKybe/sdd-orchestrator
+  /plugin install kiro@sdd-orchestrator
   ```
 
-  手元のフォルダを試すだけなら、`claude --plugin-dir <このリポジトリ>/app/plugins/kiro` で読む。
+  手元のフォルダを試すだけなら、`claude --plugin-dir <このリポジトリ>/plugins/kiro` で読む。
 
 始めるときは、会話で `/kiro:orchestration <頼みたい仕事>` と打つ。待ち(要件の承認、QA の回答)で止まったら、書類の側で答えてから、同じ会話に `続き: <スペックの名前>` と打つ。Web チャットの画面が無いときは、QA の回答は質問のファイル(`.kiro/specs/<スペック>/qa/Q-<番号>.yaml`)の `answer` に書き、要件の承認は、別の会話で「<スペック> の要件を承認する」と伝えて `spec.json` に記録させる。
 
 ### 要る物
 
-- **python**: フックと検査のコマンドが使う。環境変数の指定、イメージの python、`uv`(3.11 以上の python と要る部品を自分で用意する)、`python3`(3.11 以上と、`ruamel.yaml`・`pydantic` が要る)の順に探す。`uv` を入れておくのが簡単。どれも無いと、検査は「検査できませんでした」と伝え、役ごとの道具の制限(`kiro-guard`)は、書き換えとコマンドとエージェントの呼び出しを断る。
+- **python**: フックと検査のコマンドが使う。環境変数の指定、Web チャットのイメージの python、`uv`(3.11 以上の python と要る部品を自分で用意する)、`python3`(3.11 以上と、`ruamel.yaml`・`pydantic` が要る)の順に探す。`uv` を入れておくのが簡単。どれも無いと、検査は「検査できませんでした」と伝え、役ごとの道具の制限(`kiro-guard`)は、書き換えとコマンドとエージェントの呼び出しを断る。
 - **git** のリポジトリ。
 
 ### 前の版が入れた写し
@@ -85,7 +85,7 @@ kiro-wording hook                                       # PostToolUse フック�
 - 記録はスペックのフォルダの `wording-review.json`。ファイルごとに、読み直し済みの中身のハッシュ、最後に読み直した中身のハッシュ、指摘の数、回数、誰が読んだかを持つ。時刻は入れない。
 - 対象は、`spec.json` に `"wording_review": true` があるスペック(初期化のひな形が書く)と、`spec.json` がまだ無いフォルダ(聞き取りの段階。`brief.md` がまだ無く、質問だけがあるときも含む)。前からあるスペックは対象にしない。
 - フックは、書類や質問のファイルへの書き込みで一覧の言葉を伝え(実装に入る前は終了コード 2)、読み直しを受けていないことを知らせる。読み直しを受けていないファイルが残ったまま `spec.json` を書くと、2 で止める。実装に入ったあと(タスクの承認か `ready_for_implementation` が `true`)は、一覧の言葉を知らせるだけにする。会話の出来事には登録しない。
-- 中身は `backend/kiro_spec/wording/`(入口 `cli.py`、設定 `settings.py`、照合 `words.py`、ファイルの読み分け `documents.py`、記録 `record.py`、フックの判定 `hook.py`)。開発では `KIRO_WORDING_BACKEND`・`KIRO_WORDING_PYTHON` で上書きでき、リポジトリの中では `PYTHONPATH=app/plugins/kiro/backend uv run --project app/backend python -m kiro_spec.wording.cli <呼び方>` でも動く。
+- 中身は `backend/kiro_spec/wording/`(入口 `cli.py`、設定 `settings.py`、照合 `words.py`、ファイルの読み分け `documents.py`、記録 `record.py`、フックの判定 `hook.py`)。開発では `KIRO_WORDING_BACKEND`・`KIRO_WORDING_PYTHON` で上書きでき、リポジトリの中では `PYTHONPATH=plugins/kiro/backend uv run --project .host/app/backend python -m kiro_spec.wording.cli <呼び方>` でも動く。
 
 ## 既存の動きの確かめ
 
@@ -119,7 +119,7 @@ kiro-quality check --phase task|final --base <コミット> [--head <コミッ�
 
 設定のファイルは、プロジェクトの `.kiro/settings/quality.yaml`(ひな形は `templates/settings/quality.yaml`)。上の 4 つの塊(`coverage`・`mutation`・`function_size`・`rules`)が範囲・基準・上限・決まりで、書かれていないキーは既定の値で動く(既定では、カバレッジとミューテーションテストは最終の検証でだけはかる。カバレッジは全体、ミューテーションテストは変えた関数だけ)。`targets` は、コードのまとまりごとの道具の起動の仕方で、既定は空(対象の無いプロジェクトは、道具が無い理由で不合格になる。はからない設定にする書き方は、決まりの文書にある)。キーと既定、基準のコミットの決め方、結果の読み方、除外コメントの理由の書き方、不合格のときの直し方は、決まりの文書 `rules/quality-gate.md` に書いてある。
 
-中身は `backend/kiro_spec/quality/`(入口 `cli.py`、進行 `runner.py`、判定 `gate.py`、設定 `settings.py`、道具とのつなぎ `adapters/`)。判定は Lean のモデル `lean/Models/QualityGate` と差分テスト(`backend/tests/test_kiro_quality_lean.py`)で確かめている。リポジトリの中で試すときは、`app/plugins/kiro/bin` を `PATH` に置き、`KIRO_QUALITY_BACKEND`(`app/plugins/kiro/backend` の絶対パス)と `KIRO_QUALITY_PYTHON`(`app/backend/.venv/bin/python`)を付ける。
+中身は `backend/kiro_spec/quality/`(入口 `cli.py`、進行 `runner.py`、判定 `gate.py`、設定 `settings.py`、道具とのつなぎ `adapters/`)。判定は Lean のモデル `lean/Models/QualityGate` と差分テスト(`backend/tests/test_kiro_quality_lean.py`)で確かめている。リポジトリの中で試すときは、`plugins/kiro/bin` を `PATH` に置き、`KIRO_QUALITY_BACKEND`(`plugins/kiro/backend` の絶対パス)と `KIRO_QUALITY_PYTHON`(`.host/app/backend/.venv/bin/python` の絶対パス)を付ける。
 
 ## Lean の道具
 
@@ -131,11 +131,11 @@ kiro-lean install  # Lean と bubblewrap がそろっているかを確かめ、
 kiro-lean run <コマンド> …   # 上と同じことをしてから、Lean と bubblewrap を使えるようにしてコマンドを走らせ、その終了コードを返す
 ```
 
-写す元は `lean-tools/`(イメージでは `/opt/app/plugins/kiro/lean-tools`)。道具の原本はここだけにある。直したら、`scripts/host test lean` が、このリポジトリの `lean/` に置き直してから検査する。開発では `KIRO_LEAN_TOOLS`(写す元)、`KIRO_LEAN_BACKEND`・`KIRO_LEAN_PYTHON`(パッケージと Python)で上書きできる。
+写す元は、このフォルダの `lean-tools/`。道具の原本はここだけにある。直したら、`scripts/host test lean` が、このリポジトリの `lean/` に置き直してから検査する。開発では `KIRO_LEAN_TOOLS`(写す元)、`KIRO_LEAN_BACKEND`・`KIRO_LEAN_PYTHON`(パッケージと Python)で上書きできる。
 
 ## 画面と API
 
-API はどれも `/api/plugins/kiro` の下にある。パスはこのフォルダ(`app/plugins/kiro/`)からの相対。
+API はどれも `/api/plugins/kiro` の下にある。パスはこのフォルダ(`plugins/kiro/`)からの相対。
 
 - **QA の記録の経路**: `/kiro:discovery` の面談で、エージェントが書く QA の記録のフォルダ
   `.kiro/specs/<name>/qa/`(面談のファイル `interview.yaml`、1 問ごとの質問のファイル `Q-<番号>.yaml`、
@@ -225,7 +225,7 @@ API はどれも `/api/plugins/kiro` の下にある。パスはこのフォル�
     選び直すと置き換わる。選択を変えるとすぐ保存する。
   - **「その他」の行**(`frontend/components/qa-other-row.tsx`): 選択肢の並びの最後に置く、自由入力の行。
     自由入力に空白以外の文字があれば選んだ状態で出る。保存の形は変わらない(自由入力は `answer`、選択は `selected`)。
-    - 幅の広い画面(768px 以上。本体の `app/frontend/src/lib/use-wide.ts`): 選ぶまでは印と「その他」の文字だけ。行を押すと入力欄が出て
+    - 幅の広い画面(768px 以上。web の `app/frontend/src/lib/use-wide.ts`): 選ぶまでは印と「その他」の文字だけ。行を押すと入力欄が出て
       フォーカスが入り、もう一度押すと外れる。選んだだけで何も書いていない間は何も保存せず、そのまま外すと選ぶ前の表示に戻る。
     - スマホ相当の幅: 初めから書ける入力欄を出す(「複数可」は四角の印、「1 つだけ」は鉛筆の印。印を押すと入力欄に
       フォーカスが入るだけ)。書くと選んだ状態になり、すべて消すと外れる。

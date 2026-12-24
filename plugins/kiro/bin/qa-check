@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # QA の記録の検査のコマンド。kiro のプラグインの純粋なパッケージ kiro_spec の qa_check を、
 # libexec/run-python が見つけた Python で動かす(本体の app は読み込まない)。
-# イメージはプラグインの bin/ の物を /usr/local/bin にリンクする(app/plugins/README.md)。
+# プラグインをインストールすると、bin/ の物を名前で呼べる。
 #
 #   qa-check [--check-only] [<面談の名前> …]   カレントディレクトリのプロジェクトの面談を検査する
 #   qa-check hook                              PostToolUse フックの入口 (hooks/qa-check が呼ぶ)
 #   qa-check lint <質問のファイル> …           質問の書き方の点を挙げる(レビュー役が使う。フックからは呼ばない)
 #
-# 検査の決まりをリポジトリではなくイメージの中に置くのは、反映 (preview → promote) を通った物だけが
-# 動くようにするため。会話のエージェントがリポジトリを書き換えても、次の反映まで検査は変わらない。
+# 検査の決まりをプロジェクトではなくプラグインの中に置くのは、書き換えられた決まりで検査しないため。
+# 会話のエージェントがプロジェクトを書き換えても、プラグインを更新するまで検査は変わらない。
 # カレントディレクトリは変えない (kiro_spec.qa_check はカレントディレクトリをプロジェクトとして読む)。
 #
 # QA_CHECK_BACKEND / QA_CHECK_PYTHON は、開発やテストでリポジトリを指すための上書き。
-# 例: QA_CHECK_BACKEND=app/plugins/kiro/backend の絶対パス、QA_CHECK_PYTHON=app/backend/.venv/bin/python
+# 例: QA_CHECK_BACKEND=plugins/kiro/backend の絶対パス、QA_CHECK_PYTHON=.host/app/backend/.venv/bin/python
 # 指定が無ければ、自分の実体の場所から見つける(libexec/run-python)。
 self=${BASH_SOURCE[0]}
 [[ $self == */* ]] || self=./$self

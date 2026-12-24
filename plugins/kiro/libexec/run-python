@@ -3,8 +3,8 @@
 #
 #   RUN_BACKEND=<上書き> RUN_PYTHON=<上書き> run-python [--clean-env] <モジュール> [<引数> …]
 #
-# backend: 上書き → 自分の実体の場所の ../backend(イメージでは /opt/app/plugins/kiro/backend)。
-# python:  上書き → イメージの python → uv(要る部品を添える)→ python3。
+# backend: 上書き → 自分の実体の場所の ../backend。
+# python:  上書き → Web チャットのイメージの python → uv(要る部品を添える)→ python3。
 # どこにも無いときは、終了コード 2 と「検査できませんでした」。
 # カレントディレクトリは変えない(コマンドは、それを利用者のプロジェクトとして読む)。
 #

@@ -198,7 +198,7 @@
   - _Requirements: 1.1, 1.2, 2.1_
 
 - [ ] 4. インストールする版を作る【sdd】
-- [ ] 4.1 最初の版を作り、Claude Code で確かめる
+- [x] 4.1 最初の版を作り、Claude Code で確かめる
   - 3.5 が済んでから始める。kiro の版を、`keep-existing-behavior` が上げた 1.17.0 から 1 つ上げる。kiro の決まり・ひな形・コマンドの説明に残る web の場所を、sdd の場所に直す
   - Claude Code に sdd からインストールし、スキル・エージェント・フックが使えることを確かめて、結果を `cutover.md` に書く
   - `scripts/host test` が全部通り、kiro のフォルダに web の古い場所を指す文が残っていない。push したコミットの SHA が `cutover.md` にある

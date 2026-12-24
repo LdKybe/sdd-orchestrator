@@ -14,7 +14,7 @@ A change is not a target when all it changes is wording, appearance, or layout o
 
 When the criterion and the known facts do not settle it, the spec is a target.
 
-The decision does not depend on the implementation language. When the language has no helper that runs a model from its tests (today Python has one, `tests/lean_oracle.py` beside the backend tests, and TypeScript has one, `app/frontend/src/test/lean-oracle.ts` for the frontend's vitest tests), the notice that reports the spec as a target says so, and says that building the helper is part of the spec (the tasks skill puts that task before the differential tests).
+The decision does not depend on the implementation language. When the language has no helper that runs a model from its tests (the repository agent-web-developer has one for Python, `app/backend/tests/lean_oracle.py`, and one for TypeScript with vitest, `app/frontend/src/test/lean-oracle.ts`), the notice that reports the spec as a target says so, and says that building the helper is part of the spec (the tasks skill puts that task before the differential tests).
 
 ## Whether the project uses Lean
 

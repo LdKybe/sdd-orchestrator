@@ -1,5 +1,5 @@
 """QA の記録のファイルの確定(fsync)と錠(flock)を、ファイル I/O の口の本物の実装(kiro_spec.files の
-OsFiles。app/plugins/conftest.py が本物の試験に real_files の目印を付ける)で動かす。
+OsFiles。plugins/conftest.py が本物の試験に real_files の目印を付ける)で動かす。
 
 ふだんの試験は、確定と錠を偽物(fake_file_sync。何もしない確定と、パスごとのスレッドの錠)に
 替える。ここでは本物のまま、確定した保存を別のプロセスが読めること、2 つのプロセスの保存が錠で

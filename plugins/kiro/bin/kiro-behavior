@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 既存の動きが勝手に消えていないかの検査のコマンド。kiro のプラグインの純粋なパッケージ kiro_spec の
 # behavior_check を、libexec/run-python が見つけた Python で動かす(本体の app は読み込まない)。
-# イメージはプラグインの bin/ の物を /usr/local/bin にリンクする(app/plugins/README.md)。
+# プラグインをインストールすると、bin/ の物を名前で呼べる。
 #
 #   kiro-behavior requirements <スペック>   要件の段階の検査(承認を求める前)
 #   kiro-behavior tests <スペック>          書き換えたテストの前の版を、今のソースに対して走らせて記録する

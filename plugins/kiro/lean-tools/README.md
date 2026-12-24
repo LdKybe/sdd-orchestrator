@@ -1,27 +1,11 @@
 # Lean のモデル
 
-機能の規則を Lean で書き、守るべき条件を証明し、実装(Python のバックエンドか、TypeScript の画面)と同じ入力を流して比べる(差分テスト)ための Lake のプロジェクト。本番のアプリ(`app/backend/app/`、`app/frontend/src/`)は Lean に頼らない。テストと検査だけが使う。
+機能の規則を Lean で書き、守るべき条件を証明し、実装(Python のバックエンドか、TypeScript の画面)と同じ入力を流して比べる(差分テスト)ための Lake のプロジェクト。本番のアプリは Lean に頼らない。テストと検査だけが使う。
+
+モデルを足したら、下の表に 1 行足す。
 
 | モデル | 題材 | 説明 |
 |---|---|---|
-| `Models/QaAnswer` | QA の回答の保存(状況・版・選択・経緯、版を確かめる書き込み) | `Models/QaAnswer/README.md` |
-| `Models/PartGroups` | 返事の部品のまとめ方(本文で区切った連なりをまとめの行にする、まとめの行の数えとエラー) | `Models/PartGroups/README.md` |
-| `Models/AgentMessageCard` | エージェントからのメッセージのカード(道具が本文と短い報告を受け付けるか断るかの判定と相手に届く物、短い報告の無い前のメッセージで閉じたカードに出す本文の頭) | `Models/AgentMessageCard/README.md` |
-| `Models/OrchestrationGuard` | 統括の役ごとの道具の制限(呼んだ側・道具の種類・書き換える場所から、通すか断るかを決める規則)。実装は `app/plugins/kiro/backend/kiro_spec/guard.py` | `Models/OrchestrationGuard/README.md` |
-| `Models/SpecAttention` | 利用者の操作を待つスペック(承認待ち・回答待ちの判定、画面からの承認・修正の依頼・アーカイブ、QA の一覧の並び、端末への通知を出すかどうか、会話の QA のボタンが開く QA)。実装は `app/plugins/kiro/backend/kiro_spec/attention.py` | `Models/SpecAttention/README.md` |
-| `Models/ChatLifecycle` | 会話の開始・続きの送信・アーカイブ・一覧へ戻す・削除と、作業用フォルダの片づけ。実装は `app/backend/app/chats.py` | `Models/ChatLifecycle/README.md` |
-| `Models/RoleRemoval` | ロールから始めた会話を、ロールなしの会話の表へ移す規則。実装は `app/backend/app/role_removal.py` | `Models/RoleRemoval/README.md` |
-| `Models/ProjectIsolation` | 別のプロジェクトを読み書きさせない規則(場所の見分けと、道具を使う前の判定)。実装は `app/backend/app/project_isolation.py` | `Models/ProjectIsolation/README.md` |
-| `Models/SpecHolders` | スペックを進めている会話の記録と引き継ぎ、スペック一覧の行、仕事の記録の担当の移し替え。実装は `app/plugins/kiro/backend/kiro_spec/holders.py` | `Models/SpecHolders/README.md` |
-| `Models/QualityGate` | 品質の確かめ(設定と、道具ではかった結果から決まる検証の合否と不合格の理由、基準を緩めた設定の変更の挙げ方) | `Models/QualityGate/README.md` |
-| `Models/SkillCommand` | スキルの呼び出しの表示(Claude Code が残す記録の文を、利用者の送った文に戻す規則) | `Models/SkillCommand/README.md` |
-| `Models/ChildSessions` | 子の会話(親と子の関係、だれがどの会話を終了・アーカイブできるか、アーカイブと戻す範囲、報告と合否の届け先)。実装は `app/backend/app/child_rules.py` | `Models/ChildSessions/README.md` |
-| `Models/SidebarNesting` | 会話の一覧のネスト表示(終了していない会話と終了した会話の分け方、親の下に付ける行、折りたたみで隠れる行、隠れた会話のマーク)。実装は `app/frontend/src/lib/sidebar-groups.ts` | `Models/SidebarNesting/README.md` |
-| `Models/AgentRunLimit` | 同時に動く会話の数の上限と、待ちの列。実装は `app/backend/app/run_limit.py` | `Models/AgentRunLimit/README.md` |
-| `Models/ChildStopReport` | 子の会話が返事を終えるときに続けさせるかと、親の会話への知らせ。実装は `app/backend/app/stop_rules.py` | `Models/ChildStopReport/README.md` |
-| `Models/WorkRecords` | 仕事の記録(出来事の並びから状態を決める規則)。実装は `app/backend/app/work_model.py` | `Models/WorkRecords/README.md` |
-| `Models/PluginVersions` | git からインストールしたプラグインの版(インストール・更新・前の版に戻す・外す操作での記録の変わり方と、組み込みの物とインストールした物のどちらを使うかの規則)。実装は `app/backend/app/plugin_version_rules.py` | `Models/PluginVersions/README.md` |
-| `Models/BehaviorKeep` | 既存の動きの確かめ(無くなった要件・テスト・ファイル・消えた行のまとまりの数え方と、行き先と根拠から決まる不合格の理由)。実装は `app/plugins/kiro/backend/kiro_spec/behavior.py` | `Models/BehaviorKeep/README.md` |
 
 ## 版と置き場
 
@@ -41,21 +25,13 @@ cd lean && ./check
 # モデルを書いている間のビルド
 cd lean && kiro-lean run lake build
 
-# 差分テスト(バックエンドのふだんのテストと一緒に走る)
-cd app/backend && uv run pytest ../plugins/kiro/backend/tests/test_kiro_qa_lean.py
-# 結果の種類の内訳を見る
-cd app/backend && uv run pytest ../plugins/kiro/backend/tests/test_kiro_qa_lean.py --hypothesis-show-statistics
-
-# 画面(TypeScript)の差分テスト(画面のふだんのテスト npm test と一緒に走る)。
-# 手助けは app/frontend/src/test/lean-oracle.ts(バックエンドの tests/lean_oracle.py と同じ約束)
-cd app/frontend && npx vitest run src/lib/part-groups.lean.test.ts
+# 差分テスト(プロジェクトのふだんのテストと一緒に走る。例は pytest)。
+# --hypothesis-show-statistics を付けると、結果の種類の内訳が見える
+uv run pytest <テストの置き場>/test_<名前>_lean.py --hypothesis-show-statistics
 
 # 設計書の式の節を、モデルのフォルダから写す・比べる(「設計書への写し」)
 lean/formulas sync .kiro/specs/<スペック>/design.md
 lean/formulas check .kiro/specs/<スペック>/design.md
-
-# 検査のコマンドと写しの道具のテスト(リポジトリの最上位で)
-uv run --no-project python -m unittest discover -s lean/tests
 ```
 
 `./check` の終了コードは次のとおり。
@@ -70,8 +46,8 @@ uv run --no-project python -m unittest discover -s lean/tests
 
 差分テストのモデルのビルドは、走らせごとに 1 回だけ行う。`lakefile.toml` の全部の `*_oracle` を 1 つの `lake build` でまとめてビルドし、テストのファイルやモデルごとにはビルドしない。
 
-- バックエンド(`tests/lean_oracle.py`): その走らせで最初にモデルを起動するときにビルドし、結果を使い回す。
-- 画面(`src/test/lean-oracle.ts`): vitest の globalSetup(`src/test/lean-build.global.ts`)が走らせの初めにビルドし、結果を `startOracle` に渡す。
+- Python(`lean_oracle.py`): その走らせで最初にモデルを起動するときにビルドし、結果を使い回す。
+- TypeScript(`lean-oracle.ts`): vitest の globalSetup(`lean-build.global.ts`)が走らせの初めにビルドし、結果を `startOracle` に渡す。
 
 Lake は別のプロセスのビルドとの重なりを防がない。そこで、どちらもビルドの間は `lean/.lake/test-build.lock` の錠(flock)を持つ。バックエンドと画面のテストを同時に走らせたときは、後の方が先のビルドの終わりを待つ。
 
@@ -163,8 +139,8 @@ Lean の対象のスペックでは、設計の段階で 1〜6 を書き、タ�
 
 **タスクで書く物**
 
-7. 差分テストを、実装の言語に合わせて書く。部品は書き換えない。`./check`・`lean/formulas check`・差分テストを通す。
-   - バックエンド(Python): `app/backend/tests/test_<名前>_lean.py` に書く。`tests/lean_oracle.py` の `session_oracle("<名前の小文字>")` で、セッションに 1 回だけ実行ファイルを起動する fixture を作り、`call(op, ...)` と `reset()` で動かす。
-   - 画面(TypeScript): `app/frontend/src/**/<対象>.lean.test.ts` に書く。先頭に `// @vitest-environment node` を置き、`src/test/lean-oracle.ts` の `startOracle("<名前の小文字>")`(実行ファイルの名前から `_oracle` を除いた物。バックエンドの `session_oracle` と同じ)を `beforeAll` で 1 回だけ起動し(ビルドの済むのを待つことがあるので時間切れを長めにとる)、`call(op, args)` と `reset()` で動かし、`afterAll` で `close()` する。失敗は理由つきの `LeanOracleError`。例は `src/lib/part-groups.lean.test.ts`。
+7. 差分テストを、実装の言語に合わせて書く。モデルとやり取りする補助のコードは、リポジトリ agent-web-developer の `app/backend/tests/lean_oracle.py`(Python)と `app/frontend/src/test/lean-oracle.ts`(TypeScript)にある。無いプロジェクトでは、同じ約束の物を作る。`./check`・`lean/formulas check`・差分テストを通す。
+   - Python(pytest と Hypothesis): `test_<名前>_lean.py` に書く。`lean_oracle.py` の `session_oracle("<名前の小文字>")` で、セッションに 1 回だけ実行ファイルを起動する fixture を作り、`call(op, ...)` と `reset()` で動かす。
+   - TypeScript(vitest): `<対象>.lean.test.ts` に書く。先頭に `// @vitest-environment node` を置き、`lean-oracle.ts` の `startOracle("<名前の小文字>")`(実行ファイルの名前から `_oracle` を除いた物。Python の `session_oracle` と同じ)を `beforeAll` で 1 回だけ起動し(ビルドの済むのを待つことがあるので時間切れを長めにとる)、`call(op, args)` と `reset()` で動かし、`afterAll` で `close()` する。失敗は理由つきの `LeanOracleError`。
 
 Lean は囲まない日本語を名前として読まないので、日本語の名前は `«未回答»` のように «» で囲む。

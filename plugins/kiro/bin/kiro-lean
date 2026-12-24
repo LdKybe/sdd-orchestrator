@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Lean の道具のコマンド。kiro のプラグインの純粋なパッケージ kiro_spec の lean_tools を、
 # libexec/run-python が見つけた Python で動かす(本体の app は読み込まない。kiro-baseline と同じ形)。
-# イメージはプラグインの bin/ の物を /usr/local/bin にリンクする(app/plugins/README.md)。
+# プラグインをインストールすると、bin/ の物を名前で呼べる。
 #
 #   kiro-lean init            カレントディレクトリのプロジェクトの lean/ に、無い道具だけを写す
 #   kiro-lean install         Lean と bubblewrap が使えるかを確かめ、無ければインストールする

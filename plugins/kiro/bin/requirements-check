@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # 要件の文書の検査のコマンド。kiro のプラグインの純粋なパッケージ kiro_spec の requirements_check を、
 # libexec/run-python が見つけた Python で動かす(本体の app は読み込まない)。
-# イメージはプラグインの bin/ の物を /usr/local/bin にリンクする(app/plugins/README.md)。
+# プラグインをインストールすると、bin/ の物を名前で呼べる。
 #
 #   requirements-check [<スペックの名前> …]   カレントディレクトリのプロジェクトの要件の文書を検査する
 #   requirements-check hook                   PostToolUse フックの入口 (hooks/requirements-check が呼ぶ)
 #
-# 検査の決まりをリポジトリではなくイメージの中に置くのは、qa-check と同じ理由 (反映を通った物だけが
-# 動くようにするため)。カレントディレクトリは変えない (カレントディレクトリをプロジェクトとして読む)。
+# 検査の決まりをプロジェクトではなくプラグインの中に置くのは、qa-check と同じ理由 (書き換えられた決まりで
+# 検査しないため)。カレントディレクトリは変えない (カレントディレクトリをプロジェクトとして読む)。
 #
 # REQUIREMENTS_CHECK_BACKEND / REQUIREMENTS_CHECK_PYTHON は、開発やテストでリポジトリを指すための
-# 上書き。例: REQUIREMENTS_CHECK_BACKEND=app/plugins/kiro/backend の絶対パス、
-# REQUIREMENTS_CHECK_PYTHON=app/backend/.venv/bin/python
+# 上書き。例: REQUIREMENTS_CHECK_BACKEND=plugins/kiro/backend の絶対パス、
+# REQUIREMENTS_CHECK_PYTHON=.host/app/backend/.venv/bin/python
 # 指定が無ければ、自分の実体の場所から見つける(libexec/run-python)。
 self=${BASH_SOURCE[0]}
 [[ $self == */* ]] || self=./$self

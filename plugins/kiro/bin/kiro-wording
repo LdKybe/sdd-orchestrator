@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # スペックの書類と QA の質問文の、日本語の言葉の検査と読み直しの記録のコマンド。kiro のプラグインの
 # 純粋なパッケージ kiro_spec の wording を、libexec/run-python が見つけた Python で動かす(本体の app は
-# 読み込まない)。イメージはプラグインの bin/ の物を /usr/local/bin にリンクする(app/plugins/README.md)。
+# 読み込まない)。プラグインをインストールすると、bin/ の物を名前で呼べる。
 #
 #   kiro-wording lint <ファイル> …                        言葉の一覧の言葉を探す
 #   kiro-wording reviewed <ファイル> --findings <数> [--self]  読み直しの結果を記録する
@@ -9,11 +9,11 @@
 #   kiro-wording status <スペックの名前>                  読み直し済みかどうかを出す
 #   kiro-wording hook                                     PostToolUse フックの入口 (hooks/wording-check が呼ぶ)
 #
-# 検査の決まりをリポジトリではなくイメージの中に置くのは、qa-check と同じ理由 (反映を通った物だけが
-# 動くようにするため)。カレントディレクトリは変えない (カレントディレクトリをプロジェクトとして読む)。
+# 検査の決まりをプロジェクトではなくプラグインの中に置くのは、qa-check と同じ理由 (書き換えられた決まりで
+# 検査しないため)。カレントディレクトリは変えない (カレントディレクトリをプロジェクトとして読む)。
 #
 # KIRO_WORDING_BACKEND / KIRO_WORDING_PYTHON は、開発やテストでリポジトリを指すための上書き。
-# 例: KIRO_WORDING_BACKEND=app/plugins/kiro/backend の絶対パス、KIRO_WORDING_PYTHON=app/backend/.venv/bin/python
+# 例: KIRO_WORDING_BACKEND=plugins/kiro/backend の絶対パス、KIRO_WORDING_PYTHON=.host/app/backend/.venv/bin/python
 # 指定が無ければ、自分の実体の場所から見つける(libexec/run-python)。
 self=${BASH_SOURCE[0]}
 [[ $self == */* ]] || self=./$self

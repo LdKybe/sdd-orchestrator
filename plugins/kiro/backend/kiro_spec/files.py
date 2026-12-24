@@ -1,6 +1,6 @@
 """kiro_spec のファイル I/O の口。kiro_spec のファイルの読み書きは、ここを通す。
 
-本体の `app.files` と同じ操作の一覧を持つ。kiro_spec はイメージの中のコマンド(qa-check など)から
+本体の `app.files` と同じ操作の一覧を持つ。kiro_spec はプラグインのコマンド(qa-check など)から
 本体を読み込まずに動くので、`app` を import せずに自分の本物の実装を持つ。試験は、`app.files` と
 同じインメモリ実装を `FILES` に入れ、アプリと kiro_spec が同じファイルを見る。
 

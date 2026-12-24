@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from kiro_places import PLUGIN
 from kiro_spec import files, lean_tools
 
 
@@ -49,6 +50,15 @@ def test_init_copies_into_the_worktree_that_contains_the_current_directory(
     assert calls == [(inner, ("rev-parse", "--show-toplevel"))]
     assert sorted(p.name for p in files.list_dir(project / "lean")) == sorted(lean_tools.FILES)
     assert capsys.readouterr().out.splitlines()[0] == "コピーした: lean/check"
+
+
+def test_without_a_given_source_the_tools_of_this_plugin_are_copied(project, monkeypatch, capsys):
+    monkeypatch.delenv("KIRO_LEAN_TOOLS")
+
+    assert lean_tools.main(["init"]) == 0
+
+    original = files.read_bytes(PLUGIN / "lean-tools" / "check")
+    assert files.read_bytes(project / "lean" / "check") == original
 
 
 def test_init_outside_a_worktree_is_refused(tools, mem_dir, monkeypatch, capsys):
