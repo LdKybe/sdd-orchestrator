@@ -284,3 +284,5 @@
 - 3.1: `subprocess.run` の時間切れは、起動した子の子を止めず、出力の口を握った子を待ち続ける。インストールの起動は `yaml_packages.run_to_end`(既定の `run`)を使う。3.2 と 3.3 も同じ。
 - 3.1: テストの中で `ruamel` の無い環境を作るときは、`tests/yaml_environment.py` の `without_ruamel` を使う。
 - 3.4: `/usr/local/bin/kiro-lean`(イメージに入っている前の版)には `run` が無い。sdd で `lean/check` を手で走らせるときは、`PATH=$PWD/plugins/kiro/bin:$PATH` を付ける。`scripts/host` はこれを付けて走らせる。
+- 3 の点検: インストールの途中で `kiro-lean` だけが止められると、起動した `elan` などが残って書き続ける。`yaml_packages.install_lock` が、起動するコマンドにロックを引き継がせるので、次のインストールは、残った物が終わるまで待つ。そのために `files.lock` は、開いたファイルの番号を渡すようにした(web のインメモリの実装は渡さないので、テストでは `yaml_environment.hold_locks_as` を使う)。
+- 3 の点検: CRLF のファイルで、値に `"\r"` のエスケープがあると、誤りの場所が、その値でなく、ファイルの最初の改行を指す。kiro を移す前からある動きなので、変えずにテストで固定した。

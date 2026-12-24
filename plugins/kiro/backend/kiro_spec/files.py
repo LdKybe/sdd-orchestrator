@@ -79,7 +79,7 @@ class Files(Protocol):
     def copy_tree(self, source: Path, target: Path) -> None: ...
     def make_temp_dir(self, prefix: str) -> Path: ...
     def make_temp_file(self, prefix: str, data: bytes, *, mode: int = 0o600) -> Path: ...
-    def lock(self, path: Path) -> AbstractContextManager[None]: ...
+    def lock(self, path: Path) -> AbstractContextManager[int | None]: ...
 
 
 _IGNORED = (errno.ENOENT, errno.ENOTDIR, errno.EBADF, errno.ELOOP)
@@ -292,7 +292,8 @@ class OsFiles:
         return Path(name)
 
     @contextmanager
-    def lock(self, path: Path) -> Iterator[None]:
+    def lock(self, path: Path) -> Iterator[int]:
+        """ロックを取り、そのファイルの番号を渡す。番号を引き継いだ子がいる間は、外れない。"""
         key = Path(path).absolute()
         with self._guard:
             thread_lock = self._locks.setdefault(key, threading.Lock())
@@ -300,7 +301,7 @@ class OsFiles:
             fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC)
             try:
                 self.flock(fd)
-                yield
+                yield fd
             finally:
                 os.close(fd)
 
@@ -449,7 +450,7 @@ def make_temp_file(prefix: str, data: bytes, *, mode: int = 0o600) -> Path:
     return FILES.make_temp_file(prefix, data, mode=mode)
 
 
-def lock(path: Path) -> AbstractContextManager[None]:
+def lock(path: Path) -> AbstractContextManager[int | None]:
     return FILES.lock(_absolute(path))
 
 

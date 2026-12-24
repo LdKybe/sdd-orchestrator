@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+import pytest
 from kiro_spec import files
 
 INSTALLED = "installed"  # 偽物の uv が、インストール先に置くファイル
@@ -52,3 +53,13 @@ def install(target: Path) -> None:
     """偽物の uv のインストール。"""
     files.make_dir(target)
     files.write_text_atomic(target / INSTALLED, "")
+
+
+def hold_locks_as(monkeypatch: pytest.MonkeyPatch, number: int) -> None:
+    """ロックを、本物と同じに、開いたファイルの番号を渡す物にする(インメモリの実装は渡さない)。"""
+
+    @contextmanager
+    def lock(path: Path) -> Iterator[int]:
+        yield number
+
+    monkeypatch.setattr(files.FILES, "lock", lock)

@@ -19,7 +19,7 @@ from kiro_spec import files, qa_check, qa_yaml, yaml_packages
 from kiro_spec.quality import cli as quality_cli
 from kiro_spec.quality import diff
 from kiro_spec.wording import cli as wording_cli
-from yaml_environment import INSTALLED, install, loaded, without_ruamel
+from yaml_environment import INSTALLED, hold_locks_as, install, loaded, without_ruamel
 
 NAMES = "ruamel.yaml と ruamel.yaml.clib"
 
@@ -312,8 +312,19 @@ def test_an_install_is_started_in_its_own_group(tools, processes):
         "text": True,
         "env": None,
         "start_new_session": True,
+        "pass_fds": (),
     }
     assert stopped == []
+
+
+def test_an_install_holds_the_lock_until_its_own_end(tools, processes, monkeypatch):
+    started, _ = processes(stuck=False)
+    hold_locks_as(monkeypatch, 7)
+
+    with pytest.raises(yaml_packages.PackagesUnavailable, match="offline"):
+        yaml_packages.ensure()
+
+    assert started[0].options["pass_fds"] == (7,)
 
 
 def test_a_stuck_install_is_stopped_with_its_children(tools, processes):

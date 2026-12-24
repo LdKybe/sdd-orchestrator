@@ -121,6 +121,16 @@ def test_an_escaped_character_that_cannot_be_written_names_the_item():
     )
 
 
+def test_an_escaped_return_in_a_file_with_crlf_is_shown_at_the_first_line_end():
+    # 今の動き: エスケープで書いた U+000D の場所でなく、ファイルの最初の CRLF の場所を示す
+    assert problem('a: 1\r\nk: "x\\ry"\r\n') == (
+        "1 行 5 列: 「k」に、正しく読み戻せない文字(U+000D)があります。"
+        "その文字を削除するか、改行にしてください。",
+        1,
+        5,
+    )
+
+
 @pytest.mark.parametrize(
     ("key", "kind"),
     [

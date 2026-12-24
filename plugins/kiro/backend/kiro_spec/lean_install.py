@@ -2,7 +2,8 @@
 
 インストール先は yaml_packages.tools_dir()。一時フォルダに入れ終えて、版を確かめてから、正式な名前に
 変えるので、途中で止まっても、不完全な物を使わない。同時に呼ばれたときは、`install.lock` のロックを
-取った 1 つだけがインストールし、ほかは待ってから使う。
+取った 1 つだけがインストールし、ほかは待ってから使う。途中で止められて、起動したコマンドだけが
+残ったときも、それが終わるまで待つ。
 """
 
 import os
@@ -10,11 +11,19 @@ import platform
 import re
 import sys
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import Final
 
 from kiro_spec import files
-from kiro_spec.yaml_packages import CommandFailed, Run, run_to_end, succeed, tools_dir
+from kiro_spec.yaml_packages import (
+    CommandFailed,
+    Run,
+    install_lock,
+    run_to_end,
+    succeed,
+    tools_dir,
+)
 
 # 上げるときは、版と SHA-256 の両方を変える
 ELAN_VERSION: Final = "4.5.0"
@@ -50,11 +59,11 @@ def ensure(toolchain: str, *, run: Run = run_to_end) -> dict[str, str]:
 
     Lean をインストールできなければ InstallError。bubblewrap は、警告を出して続ける。
     """
-    elan = _find_elan(toolchain) or _install("Lean", lambda: _lean(toolchain, run))
+    elan = _find_elan(toolchain) or _install("Lean", run, partial(_lean, toolchain))
     places = [str(elan / "bin")]
     if not _on_path("bwrap"):
         try:
-            places.append(str(_install("bubblewrap", lambda: _bubblewrap(run))))
+            places.append(str(_install("bubblewrap", run, _bubblewrap)))
         except InstallError as error:
             print(f"kiro-lean: 警告: {error}", file=sys.stderr)
     return {"PATH": os.pathsep.join([*places, *_search_path()]), "ELAN_HOME": str(elan)}
@@ -68,14 +77,14 @@ def _on_path(command: str) -> bool:
     return any(files.is_file(Path(place) / command) for place in _search_path())
 
 
-def _install(name: str, install: Callable[[], Path]) -> Path:
+def _install(name: str, run: Run, install: Callable[[Run], Path]) -> Path:
     """ロックを取ってインストールし、使う場所を返す。失敗したら、名前と理由の InstallError。"""
     lock = tools_dir() / "install.lock"
     try:
         # フォルダにするのは、同時に作っても、同じ物をロックできるようにするため
         files.make_dir(lock)
-        with files.lock(lock):
-            return install()
+        with install_lock(lock, run) as locked_run:
+            return install(locked_run)
     except (OSError, CommandFailed) as error:
         raise InstallError(f"{name} をインストールできませんでした: {error}") from error
 

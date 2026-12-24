@@ -107,6 +107,8 @@ Lean を使う設定(`.kiro/settings/lean.yaml`、決まりは `rules/lean-model
 
 ```sh
 kiro-lean init     # カレントディレクトリのプロジェクトの lean/ に、無い道具だけを写す。0 = 写せた・全部あった、1 = 書けない
+kiro-lean install  # Lean と bubblewrap がそろっているかを確かめ、無ければインストールする(初めは約 3.1 GB、数分かかる)
+kiro-lean run <コマンド> …   # 上と同じことをしてから、Lean と bubblewrap を使えるようにしてコマンドを走らせ、その終了コードを返す
 ```
 
 写す元は `lean-tools/`(イメージでは `/opt/app/plugins/kiro/lean-tools`)。道具の原本はここだけにある。直したら、`scripts/host test lean` が、このリポジトリの `lean/` に置き直してから検査する。開発では `KIRO_LEAN_TOOLS`(写す元)、`KIRO_LEAN_BACKEND`・`KIRO_LEAN_PYTHON`(パッケージと Python)で上書きできる。

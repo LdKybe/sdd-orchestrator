@@ -11,7 +11,9 @@ import os
 import signal
 import subprocess
 import sys
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 
 from kiro_spec import files
@@ -53,9 +55,16 @@ def tools_dir() -> Path:
 
 
 def run_to_end(
-    command: Sequence[str], *, timeout: float, env: Mapping[str, str] | None = None
+    command: Sequence[str],
+    *,
+    timeout: float,
+    env: Mapping[str, str] | None = None,
+    pass_fds: Sequence[int] = (),
 ) -> subprocess.CompletedProcess[str]:
-    """コマンドを走らせる。時間を過ぎたら、コマンドが起動した子のプロセスも一緒に止める。"""
+    """コマンドを走らせる。時間を過ぎたら、コマンドが起動した子のプロセスも一緒に止める。
+
+    pass_fds は、コマンドに引き継がせる、開いたファイルの番号。
+    """
     with subprocess.Popen(
         command,
         stdout=subprocess.PIPE,
@@ -63,6 +72,7 @@ def run_to_end(
         text=True,
         env=env,
         start_new_session=True,
+        pass_fds=pass_fds,
     ) as process:
         try:
             stdout, stderr = process.communicate(timeout=timeout)
@@ -74,6 +84,17 @@ def run_to_end(
         return subprocess.CompletedProcess(
             command, code, stdout, stderr
         )  # pragma: no mutate: 上の理由
+
+
+@contextmanager
+def install_lock(folder: Path, run: Run) -> Iterator[Run]:
+    """folder のロックを取り、ロックを引き継がせてコマンドを走らせる `run` を渡す。
+
+    自分だけが止められると、起動したコマンドは残って、一時フォルダに書き続けることがある。ロックは
+    そのコマンドが終わるまで外れないので、次のインストールが同じ場所に同時に書くことは無い。
+    """
+    with files.lock(folder) as held:
+        yield run if held is None else partial(run, pass_fds=(held,))
 
 
 def succeed(
@@ -102,9 +123,9 @@ def ensure(*, run: Run = run_to_end) -> None:
     try:
         files.make_dir(parent)
         # ほかのスレッドやプロセスがインストールしている間は待ち、そのあとで、もう一度探す
-        with files.lock(parent):
+        with install_lock(parent, run) as locked_run:
             if not _loads_from(folder):
-                _install(folder, run)
+                _install(folder, locked_run)
                 if not _loads_from(folder):
                     raise PackagesUnavailable("インストールした物を読み込めません")
     except (OSError, CommandFailed) as error:

@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from kiro_spec import files, lean_tools
+from yaml_environment import hold_locks_as
 
 VERSION = "v4.36.0"
 TOOLCHAIN = f"leanprover/lean4:{VERSION}"
@@ -42,6 +43,7 @@ class World:
         self.commands: list[list[str]] = []
         self.envs: list[dict[str, str] | None] = []
         self.timeouts: list[float | None] = []
+        self.passed: list[tuple[int, ...]] = []  # 引き継がせた、開いたファイルの番号
         self.fail: dict[str, str] = {}
         self.stuck = ""
         self.hashes = dict(HASHES)
@@ -96,6 +98,7 @@ def world(monkeypatch) -> World:
 
         def __init__(self, command, *, env=None, **options):
             self.args, self.options = command, options
+            made.passed.append(options.get("pass_fds", ()))
             self.returncode, self.stdout, self.stderr = made.start(command, env)
 
         def __enter__(self):
@@ -481,6 +484,16 @@ def test_two_at_the_same_time_fetch_once(world, home, mem_dir):
 
     assert codes == [0, 0]
     assert world.names().count("curl") == 1
+
+
+def test_what_an_install_starts_holds_the_lock_until_its_own_end(world, home, monkeypatch):
+    # kiro-lean だけが止められても、動き続ける子が終わるまで、次のインストールは始まらない
+    hold_locks_as(monkeypatch, 7)
+
+    assert lean_tools.main(["run", *COMMAND]) == 0
+
+    assert world.names()[-2:] == ["bwrap", "lake"]
+    assert world.passed == [(7,)] * (len(world.commands) - 1) + [()]
 
 
 # --- bubblewrap が無いとき --------------------------------------------------------------------

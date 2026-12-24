@@ -342,16 +342,14 @@ def _check_loaded(path: str, value: object, text: str) -> None:
     if bad is None:
         return
     # 引用符の中の `\u2028` などのエスケープは読めてしまうが、書き戻せない(5.12)。
-    # ファイルにその文字がそのまま書かれていれば、場所を示す。
+    # ファイルにその文字がそのまま書かれていれば、場所を示す。そのまま書いて通るのは、CRLF の
+    # U+000D だけで、そのときに示すのは、ファイルの最初の CRLF の場所になる。
     reason = (
         f"{where}に、正しく読み戻せない文字(U+{ord(bad.group()):04X})があります。"
         "その文字を削除するか、改行にしてください。"
     )
-    # 見逃しを数えない理由: そのまま書かれた文字は、読み込む前と字句の走査で断っている。
-    # ここに来るのはエスケープで書かれた文字だけなので、場所はいつも None になる
-    at = text.find(bad.group()) if bad.group() in text else None  # pragma: no mutate: 上の理由
-    line, column = _line_column(text, at)  # pragma: no mutate: 上の理由
-    raise _located(reason, line, column)  # pragma: no mutate: 上の理由
+    at = text.find(bad.group()) if bad.group() in text else None
+    raise _located(reason, *_line_column(text, at))
 
 
 def _describe_key(key: object) -> str:
@@ -395,7 +393,8 @@ def _new_dumper() -> YAML:
     yaml.default_flow_style = False
     yaml.width = WIDTH
     yaml.allow_unicode = True
-    # 見逃しを数えない理由: 登録はクラスに残り、mutmut は登録済みのプロセスから分かれて走る
+    # 見逃しを数えない理由: 登録はクラスに残り、mutmut は登録済みのプロセスから分かれて走るので、
+    # 登録する型を変えた変異は、書き出しに現れない
     yaml.representer.add_representer(str, _represent_str)  # pragma: no mutate: 上の理由
     return yaml
 
