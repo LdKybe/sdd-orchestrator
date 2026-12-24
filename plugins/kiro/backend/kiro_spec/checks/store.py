@@ -114,10 +114,29 @@ class Store:
     def launches(self, spec: str) -> list[Launch]:
         """スペックの起動の控え。始めた順。読めなければ OSError。"""
         path = self._usage(spec)
-        if not files.exists(path):
-            return []
-        found = [_launch(line) for line in files.read_bytes(path).splitlines()]
-        return sorted((one for one in found if one is not None), key=lambda one: one.time)
+        return _launches(path) if files.exists(path) else []
+
+    def prune(self, before: int) -> tuple[int, int]:
+        """before(ナノ秒)より前の、記録と起動の控えを消し、それぞれの件数を返す。
+
+        控えは、最後の起動が前の物を消す。形の分からないファイルは残す。消せなければ OSError。
+        """
+        records = 0
+        for area in _folders(self._folder / "areas"):
+            for folder in _folders(area):
+                old = [number for number in _numbers(folder) if saved_at(number) < before]
+                for number in old:
+                    files.remove(folder / f"{number}{_SUFFIX}", missing_ok=True)
+                records += len(old)
+                with contextlib.suppress(OSError):  # まだ記録がある
+                    files.remove_empty_dir(folder)
+        notes = 0
+        for path in _paths(self._folder / "usage"):
+            launches = _launches(path)
+            if launches and launches[-1].time < before:
+                files.remove(path, missing_ok=True)
+                notes += 1
+        return records, notes
 
     def _usage(self, spec: str) -> Path:
         return self._folder / "usage" / f"{spec}.jsonl"
@@ -133,6 +152,20 @@ class Store:
 def saved_at(number: str) -> int:
     """番号の、保存した時刻(ナノ秒)。"""
     return int(number[:20])
+
+
+def _paths(folder: Path) -> list[Path]:
+    return files.list_dir(folder) if files.is_dir(folder) else []
+
+
+def _folders(folder: Path) -> list[Path]:
+    return [path for path in _paths(folder) if files.is_dir(path)]
+
+
+def _launches(path: Path) -> list[Launch]:
+    """控えのファイルの中身。始めた順。"""
+    found = [_launch(line) for line in files.read_bytes(path).splitlines()]
+    return sorted((one for one in found if one is not None), key=lambda one: one.time)
 
 
 def _launch(line: bytes) -> Launch | None:

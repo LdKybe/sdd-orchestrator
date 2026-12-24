@@ -3,6 +3,7 @@
 import pytest
 from checks_project import Project
 from kiro_spec import files
+from kiro_spec.checks.parts import open_parts
 from kiro_spec.checks.process import Finished
 
 
@@ -132,3 +133,88 @@ def test_the_list_that_cannot_be_read(project):
     files.make_dir(project.common / "kiro/records/usage/a.jsonl")
     reason = "起動の控えを読めません(IsADirectoryError)"
     assert refused(project, "list", "--spec", "a") == reason
+
+
+# --- prune ----------
+
+DAY = 24 * 60 * 60
+
+
+def kept(project: Project) -> list[str]:
+    """置き場に残っているファイルの名前。記録は、使う側の名前だけにする。"""
+    folder = project.common / "kiro/records"
+    names = [path.relative_to(folder) for path in files.walk(folder) if files.is_file(path)]
+    return sorted(name.parts[1] if name.parts[0] == "areas" else str(name) for name in names)
+
+
+def test_only_old_records_are_removed(project):
+    """検査は 5 秒かかる。記録の時刻は保存したとき、控えの時刻は始めたとき。"""
+    project.check()
+    files.write_atomic(project.common / "kiro/records/turns/here/run-a-1.lock", b"")
+    parts = open_parts(project.root, project.git, project.clock.now)
+    parts.save("measures", parts.key({"n": 1}), {"n": 1})
+    project.run("--spec", "old", "tests")
+    project.run("--spec", "used", "tests")
+    project.clock.advance(1)
+    project.run("--spec", "new", "--fresh", "tests")
+    project.run("--spec", "used", "tests")
+    left = ["checks", "checks", "measures", "turns/here/run-a-1.lock"]
+    left += ["usage/new.jsonl", "usage/old.jsonl", "usage/used.jsonl"]
+    assert kept(project) == left
+
+    project.clock.seconds = 30 * DAY + 5
+    assert lines(project, "prune") == [
+        "30 日より前の、記録 1 件と、スペックの起動の控え 1 件を消しました"
+    ]
+    left.remove("measures")
+    left.remove("usage/old.jsonl")
+    assert kept(project) == left
+
+    project.clock.seconds = 30 * DAY + 5.5
+    assert lines(project, "prune", "--days", "30") == [
+        "30 日より前の、記録 1 件と、スペックの起動の控え 0 件を消しました"
+    ]
+    left.remove("checks")
+    assert kept(project) == left
+    assert not project.ran("tests")
+
+    assert lines(project, "prune", "--days", "1") == [
+        "1 日より前の、記録 1 件と、スペックの起動の控え 2 件を消しました"
+    ]
+    assert kept(project) == ["turns/here/run-a-1.lock"]
+    assert project.ran("tests")
+
+
+def test_files_of_unknown_form_are_kept(project):
+    records = project.common / "kiro/records"
+    strange = ["areas/checks/memo", "areas/memo", "usage/memo", "usage/a.jsonl"]
+    for name in strange:
+        files.write_atomic(records / name, b"?")
+    assert lines(project, "prune", "--days", "0") == [
+        "0 日より前の、記録 0 件と、スペックの起動の控え 0 件を消しました"
+    ]
+    assert len(kept(project)) == len(strange)
+
+
+def test_nothing_to_remove(project):
+    assert lines(project, "prune") == [
+        "30 日より前の、記録 0 件と、スペックの起動の控え 0 件を消しました"
+    ]
+
+
+def test_prune_arguments(project):
+    for days in ("-1", "1.5", "x", ""):
+        assert refused(project, "prune", f"--days={days}") == (
+            "引数の誤り: argument --days: 0 以上の整数で書いてください"
+        )
+
+
+def test_records_that_cannot_be_removed(project, monkeypatch):
+    project.run("--", "tool")
+    project.clock.advance(DAY)
+
+    def refuse(_: object) -> None:
+        raise PermissionError
+
+    monkeypatch.setattr(files.FILES, "remove", refuse)
+    assert refused(project, "prune", "--days", "0") == "記録を消せません(PermissionError)"

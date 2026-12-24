@@ -23,6 +23,7 @@ from kiro_spec.qa_store import SPEC_NAME
 
 BAD = 2
 INTERRUPTED = 130
+_DAY = 24 * 60 * 60 * 1_000_000_000
 _PROGRAM = {
     "prog": "kiro-check",
     "description": "検査を走らせて記録を残す。入力が同じ検査は、記録の結果を返す",
@@ -89,7 +90,16 @@ def _parser() -> argparse.ArgumentParser:
     listed = commands.add_parser("list", **_STRICT)
     listed.set_defaults(act=_list)
     listed.add_argument("--spec", required=True)
+    prune = commands.add_parser("prune", **_STRICT)
+    prune.set_defaults(act=_prune)
+    prune.add_argument("--days", type=_days, default=30)
     return parser
+
+
+def _days(text: str) -> int:
+    if not re.fullmatch("[0-9]+", text):
+        raise argparse.ArgumentTypeError("0 以上の整数で書いてください")
+    return int(text)
 
 
 def _read(words: Sequence[str]) -> tuple[argparse.Namespace, Sequence[str]]:
@@ -177,6 +187,23 @@ def _kept(one: Launch) -> Sequence[str]:
     if one.record is None:
         return ["記録なし"]
     return [f"記録 {one.record}", *([] if one.usable else ["次は使わない"])]
+
+
+# --- prune ----------
+
+
+def _prune(args: argparse.Namespace, _: Sequence[str], deps: Deps, here: Path) -> int:
+    """古い記録と、起動の控えを消す。"""
+    records = _records(deps, here)
+    before = deps.clock.now() - args.days * _DAY
+    try:
+        kept, notes = records.prune(before)
+    except OSError as error:
+        raise CannotRun(f"記録を消せません({type(error).__name__})") from error
+    process.show(
+        f"{args.days} 日より前の、記録 {kept} 件と、スペックの起動の控え {notes} 件を消しました"
+    )
+    return 0
 
 
 if __name__ == "__main__":
