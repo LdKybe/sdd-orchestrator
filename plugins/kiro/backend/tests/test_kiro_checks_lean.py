@@ -281,6 +281,57 @@ def test_start_matches_the_model(lean: LeanOracle, world) -> None:
     assert set(seen) == {"run", "wait", "reuse"}, seen
 
 
+def test_resume_matches_the_model(lean: LeanOracle, world) -> None:
+    seen: Counter[tuple[str, bool]] = Counter()
+
+    @settings(FIXED, max_examples=250)  # 起きにくい場合が多い
+    @given(case=cases())
+    def compare(case: dict[str, Any]) -> None:
+        here = world(case["checks"])
+        check, turns = here.checks[0], here.project.turns
+        before, after = case["before"], case["view"]
+        if check.always or before.version is None:  # 待つことの無い起動
+            return
+        old = [here.happen(event) for event in case["events"]]
+        first = here.key(before)
+        told: list[dict[str, Any]] = []
+
+        def meanwhile() -> None:
+            told.extend(here.happen(event) for event in case["waited"])
+            here.run_elsewhere(case["running"])
+            here.keys = (first, here.key(after))
+            here.enter(after)
+            here.project.spawn.result = Finished(0, b"new", b"")
+
+        turns.runs["first"] = first
+        turns.waiting = [meanwhile]
+        here.enter(before)
+        found, waits = here.act()
+        changed = here.keys[0] != here.keys[1]
+        expected = lean.call(
+            "resume",
+            check=check.model(),
+            before=check.view(before),
+            view=check.view(after),
+            running=[check.view(state) for state in case["running"]],
+            events=old,
+            waited=told,
+        )
+        # 様子が同じまま、別の同じ検査がまだ走っていれば、それも待つ。決め方は、待つ前と同じ
+        waited_again = waits > 1 and changed
+        assert ({"action": "wait"} if waited_again else found) == expected
+        seen[(expected["action"], changed)] += 1
+
+    compare()
+    assert set(seen) == {
+        ("run", False),
+        ("reuse", False),
+        ("run", True),
+        ("reuse", True),
+        ("wait", True),
+    }, seen
+
+
 def test_record_matches_the_model(lean: LeanOracle, world) -> None:
     seen: Counter[bool] = Counter()
 
