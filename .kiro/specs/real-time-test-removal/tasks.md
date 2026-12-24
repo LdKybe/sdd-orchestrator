@@ -68,6 +68,7 @@ kiro-plugin-repo-split のタスク 5.2 の結果は、待たなくてよい。�
   - _Boundary: plugins/kiro/frontend/test/, scripts/vitest.config.ts, plugins/kiro/frontend/pages/qa.test.tsx, plugins/kiro/frontend/pages/spec-actions.test.tsx, plugins/kiro/frontend/components/qa-answers.test.tsx_
   - _Interfaces: kiro の画面の部品_
   - _Requirements: 1.4, 3.1, 3.3_
+  - _Reviewed: 35418d7_
 
 - [ ] 4. 試験を消しても、品質が下がっていないことを確かめる
   - 本体を変えていないので、ふだんの品質検査では、消した試験が実行していた関数が試されない。2.1 の一覧(`mutation-targets.md`)の関数を全部、名前で指定して、ミューテーションテストを走らせる。走らせ方は `plugins/kiro/backend/setup.cfg` の初めのコメントと `.kiro/settings/quality.yaml` に、関数を名前で指定する書き方(`<モジュール>.<鍵>__mutmut_*`。`<鍵>` は、mutmut が関数ごとに付ける名前)は `plugins/kiro/backend/kiro_spec/quality/adapters/mutmut.py` にある。前の写し `plugins/kiro/backend-mutants/` があれば、先に消す
