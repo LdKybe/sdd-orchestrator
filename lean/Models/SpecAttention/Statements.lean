@@ -80,7 +80,7 @@ theorem answerCount_matches_list (rows : List Row) :
       (((specList rows).filter (fun r => awaitingAnswer r.spec)).map (fun r => (openQuestions r.spec).length)).sum := by
   sorry
 
-/-- 件数が 0 になるのは、待っているスペックが 1 つも無いときだけ。
+/-- 承認待ちの件数が 0 になるのは、承認待ちのスペックが 1 つも無いときだけ。回答待ちの件数も同じ。
     承認待ちの件数が 0 であることと、承認待ちのスペックが無いことは同じ。回答待ちも同じ。 -/
 theorem count_zero_iff_none_waits (specs : List Spec) :
     (approvalCount specs = 0 ↔ ∀ s ∈ specs, awaitingApproval s = false) ∧
@@ -101,7 +101,7 @@ theorem specList_keeps_rows (rows : List Row) :
   sorry
 
 /-- スペックの一覧では、承認待ちか回答待ちのスペックが、どちらでもないスペックより必ず先に並び、同じ組の中では更新の新しい物が先に並ぶ。
-    前にある `a` と後ろにある `b` は、`b` が待っていれば `a` も待っていて、待っているかどうかが同じなら `b.changed ≤ a.changed`。 -/
+    前にある `a` と後ろにある `b` は、`b` が承認待ちか回答待ちなら `a` もそうで、そうかどうかが同じなら `b.changed ≤ a.changed`。 -/
 theorem specList_order (rows : List Row) :
     (specList rows).Pairwise (fun a b =>
       (waiting b.spec = true → waiting a.spec = true) ∧
