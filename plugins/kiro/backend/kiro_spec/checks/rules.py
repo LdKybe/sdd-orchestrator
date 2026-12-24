@@ -168,6 +168,18 @@ def _unpacked(text: Any) -> bytes:
     return zlib.decompress(base64.b64decode(text, validate=True))
 
 
+@dataclass(frozen=True)
+class Waited:
+    """待った同じ検査。`runs` は待った検査の実行番号、`known` は待つ前からあった記録の番号。"""
+
+    runs: frozenset[str]
+    known: frozenset[str]
+
+    def left(self, past: Past) -> bool:
+        """待った検査が残したか、待ち始めたあとに保存された記録か。"""
+        return past.run in self.runs or past.number not in self.known
+
+
 def pick(pasts: Sequence[Past], made: str | None) -> Past | None:
     """使ってよい記録のうち、いちばん新しい物。pasts は、鍵が同じ記録の、古い順の並び。
 

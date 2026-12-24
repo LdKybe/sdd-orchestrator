@@ -53,3 +53,8 @@ def emit(stdout: bytes, stderr: bytes) -> None:
     for stream, data in ((sys.stdout, stdout), (sys.stderr, stderr)):
         stream.buffer.write(data)
         stream.buffer.flush()
+
+
+def say(text: str) -> None:
+    """標準エラーに 1 行を出す。検査の出力と前後しないよう、すぐに流す。"""
+    print(f"kiro-check: {text}", file=sys.stderr, flush=True)

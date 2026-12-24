@@ -11,7 +11,7 @@ from kiro_spec.checks import inputs, process, rules, settings
 from kiro_spec.checks.inputs import Git, Probe
 from kiro_spec.checks.parts import open_parts
 from kiro_spec.checks.process import Finished, Spawn, Stopped, Unstartable
-from kiro_spec.checks.rules import Past, Unknown, timestamp
+from kiro_spec.checks.rules import Past, Unknown, Waited, timestamp
 from kiro_spec.checks.settings import BadSettings, Check
 from kiro_spec.checks.turns import Clock, Run, Turns
 
@@ -77,6 +77,17 @@ class _Seen:
 
 
 @dataclass(frozen=True)
+class _Step:
+    """決めたこと。`running` があれば待つ、`past` があれば記録の結果を返す、無ければ走らせる。"""
+
+    seen: _Seen | Unknown
+    past: Past | None = None
+    turn: Run | None = None
+    running: Sequence[str] = ()
+    waited: Waited | None = None
+
+
+@dataclass(frozen=True)
 class _Saved:
     """走らせた結果を残したか。"""
 
@@ -134,38 +145,68 @@ class _Launch:
         return text.replace("{root}", str(self.root))
 
     def run(self) -> Outcome:
-        seen = self._look()
-        if isinstance(seen, Unknown):
-            return self._launch(seen, None, [])
-        past: Past | None = None
-        turn: Run | None = None
-        remarks: list[str] = []
         try:
-            with self.deps.turns.deciding() as gate:
-                past = None if self._forced() else self._usable(seen)
-                if past is None:
-                    turn = gate.begin(seen.key)
+            step = self._settle()
+            remarks = []
         except OSError as error:
-            reason = f"ロックを作れません({type(error).__name__})"
-            remarks = [f"順番を待たずに走らせた: {reason}"]
-        if past is not None:
-            return self._reuse(seen, past)
+            step = _Step(self._look())
+            remarks = [f"順番を待たずに走らせた: ロックを使えません({type(error).__name__})"]
+        if step.past is not None:
+            return self._reuse(step.seen, step.past)
         try:
-            return self._launch(seen, turn, remarks)
+            return self._launch(step.seen, step.turn, remarks)
         finally:
-            if turn is not None:
-                turn.end()
+            if step.turn is not None:
+                step.turn.end()
+
+    # --- 走らせるか、待つか、記録の結果を使うか ----------
+
+    def _settle(self) -> _Step:
+        """走っている同じ検査があれば、終わるのを待って決め直す。"""
+        seen = self._look()
+        waited: Waited | None = None
+        while not isinstance(seen, Unknown):
+            step = self._decide(seen, waited)
+            if not step.running:
+                return step
+            if waited is None:
+                place = self.deps.turns.place
+                process.say(f"同じ検査が終わるのを待っています(ロックの場所: {place})")
+            waited = step.waited
+            self.deps.turns.wait(step.running)
+            after = self._look()
+            if after != seen:  # 中身が変わったので、初めから決め直す
+                waited = None
+            seen = after
+        return _Step(seen)
+
+    def _decide(self, seen: _Seen, waited: Waited | None) -> _Step:
+        """決める間のロックを持って、1 回決める。"""
+        with self.deps.turns.deciding() as gate:
+            if self._forced():
+                return _Step(seen, turn=gate.begin(seen.key))
+            running = gate.running(seen.key)
+            pasts = self._pasts(seen)
+            if running:
+                known = frozenset(past.number for past in pasts)
+                before = waited or Waited(frozenset(), known)
+                runs = before.runs.union(running)
+                return _Step(seen, running=running, waited=Waited(runs, before.known))
+            if waited is not None:
+                pasts = [past for past in pasts if waited.left(past)]
+            past = rules.pick(pasts, self._made_now())
+            return _Step(seen, past, None if past else gate.begin(seen.key))
 
     def _forced(self) -> bool:
         return self.request.fresh or self.check.always
 
     # --- 記録の結果を使う ----------
 
-    def _usable(self, seen: _Seen) -> Past | None:
-        """使ってよい記録。"""
+    def _pasts(self, seen: _Seen) -> list[Past]:
+        """残っている記録。古い順。"""
         found = self.parts.store.find(AREA, seen.key)
         pasts = [rules.read_past(one.number, one.data) for one in found]
-        return rules.pick([past for past in pasts if past is not None], self._made_now())
+        return [past for past in pasts if past is not None]
 
     def _reuse(self, seen: _Seen, past: Past) -> Outcome:
         """検査を走らせずに、記録の結果を返す。"""

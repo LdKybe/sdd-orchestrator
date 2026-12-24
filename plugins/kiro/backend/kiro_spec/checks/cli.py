@@ -11,6 +11,7 @@ from typing import NoReturn
 
 from kiro_spec import files
 from kiro_spec.checks import runner
+from kiro_spec.checks.process import say
 from kiro_spec.checks.runner import CannotRun, Deps, Outcome, Request
 from kiro_spec.checks.settings import BadSettings
 from kiro_spec.qa_store import SPEC_NAME
@@ -44,13 +45,8 @@ def main(argv: Sequence[str] | None = None, deps: Deps | None = None) -> int:
 
 
 def _refuse(reason: str) -> int:
-    _say(reason)
+    say(reason)
     return BAD
-
-
-def _say(text: str) -> None:
-    """標準エラーに 1 行を出す。検査の出力のあとに出るよう、すぐに流す。"""
-    print(f"kiro-check: {text}", file=sys.stderr, flush=True)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -86,7 +82,7 @@ def _run(request: Request, deps: Deps) -> int:
     how, role = (
         ("走らせた", done.role) if done.ran else ("記録の結果", f"記録を作った役 {done.role}")
     )
-    _say(f"{how}({'、'.join([done.title, role, _facts(done), *done.remarks])})")
+    say(f"{how}({'、'.join([done.title, role, _facts(done), *done.remarks])})")
     return done.code
 
 

@@ -332,7 +332,7 @@ def test_a_place_that_cannot_be_written_only_loses_the_record(project):
 def test_without_a_lock_the_check_runs_and_leaves_a_record(project):
     project.turns.fails = PermissionError()
     done = project.run()
-    assert "、順番を待たずに走らせた: ロックを作れません(PermissionError)" in done.notice
+    assert "、順番を待たずに走らせた: ロックを使えません(PermissionError)" in done.notice
     [record] = project.records()
     assert record["run"] is None
     assert project.spawn.calls[0].keep is None
@@ -910,3 +910,171 @@ def test_the_shared_parts_and_the_command_agree(project):
         seen.append(after != before)
         before = after
     assert seen == [False, True, False, True, False]
+
+
+# --- 同じ検査が走っているとき ----------
+
+
+def busy(project: Project, *, number: str = "other") -> None:
+    """同じ検査を、ほかの起動が走らせている。前からの記録は増えない。"""
+    result, project.spawn.result = project.spawn.result, Stopped(signal.SIGTERM)
+    project.run("--fresh", "tests")
+    project.spawn.result = result
+    project.turns.runs[number] = project.key()
+    project.turns.log.clear()
+    project.spawn.calls.clear()
+
+
+def finish(project: Project, code: int = 0, out: bytes = b"other") -> None:
+    """待っている間に、ほかの起動の検査が終わって、記録を残す。"""
+    result, project.spawn.result = project.spawn.result, Finished(code, out, b"")
+    project.run("--fresh", "tests", role="ほかの役")
+    project.spawn.result = result
+    project.spawn.calls.clear()
+
+
+@pytest.mark.parametrize("code", [0, 1])
+def test_a_running_check_is_waited_for_and_its_result_returned(project, code):
+    project.check()
+    busy(project)
+    project.turns.waiting = [lambda: finish(project, code)]
+    done = project.run("tests")
+    assert (done.code, done.out, project.spawn.calls) == (code, b"other", [])
+    first, last = done.err.decode().splitlines()
+    assert first == "kiro-check: 同じ検査が終わるのを待っています(ロックの場所: /turns)"
+    assert last.startswith(f"{REUSED}tests、記録を作った役 ほかの役、")
+    # 決める間のロックは、待つ前に放す
+    assert project.turns.log[:3] == ["gate", "open", "wait"]
+    assert project.turns.log[-2:] == ["gate", "open"]
+
+
+def test_a_result_saved_just_before_the_wait_is_returned(project):
+    project.check()
+    project.run("tests", role="ほかの役")
+    project.turns.runs["run-1"] = project.key()  # 記録は残したが、まだロックを放していない
+    done = project.run("tests", role="点検役")
+    assert done.notice.startswith(f"{REUSED}tests、記録を作った役 ほかの役、")
+    assert "wait" in project.turns.log
+    assert len(project.spawn.calls) == 1
+
+
+def test_an_old_record_is_not_used_after_the_wait(project):
+    project.check()
+    project.run("tests")
+    busy(project)
+    done = project.run("tests")
+    assert done.notice.startswith(RAN)
+    assert project.turns.log == ["gate", "open", "wait", "gate", "begin", "open", "end"]
+
+
+@pytest.mark.parametrize("result", [Finished(2, b"", b""), Stopped(signal.SIGKILL)])
+def test_a_wait_without_a_verdict_runs_the_check(project, result):
+    project.check()
+    project.run("tests")
+    busy(project)
+
+    def end() -> None:
+        project.spawn.result, before = result, project.spawn.result
+        project.run("--fresh", "tests")
+        project.spawn.result = before
+        project.spawn.calls.clear()
+
+    project.turns.waiting = [end]
+    assert project.run("tests").notice.startswith(RAN)
+    assert len(project.spawn.calls) == 1
+
+
+def test_the_next_running_check_is_waited_for_too(project):
+    project.check()
+    project.run("tests")
+    busy(project)
+    key = project.key()
+    project.turns.waiting = [
+        lambda: project.turns.runs.update(third=key),
+        lambda: finish(project, out=b"third"),
+    ]
+    done = project.run("tests")
+    assert (done.out, project.spawn.calls) == (b"third", [])
+    assert project.turns.log.count("wait") == 2
+    assert done.err.count("待っています".encode()) == 1
+
+
+def test_the_first_running_check_counts_after_the_second_wait(project):
+    """1 つ目が、待ち始める直前に記録を残し、2 つ目は残さずに終わった。"""
+    project.check()
+    project.run("tests")
+    key = project.key()
+    project.turns.runs["run-1"] = key
+    project.turns.waiting = [lambda: project.turns.runs.update(second=key)]
+    assert project.run("tests").notice.startswith(REUSED)
+
+
+def test_a_change_during_the_wait_is_decided_from_the_start(project):
+    project.check()
+    project.write("src/a.py", "新しい中身")
+    project.run("tests")  # 待つ前からある、新しい中身の記録
+    project.write("src/a.py", "a")
+    busy(project)
+    project.turns.waiting = [lambda: project.write("src/a.py", "新しい中身")]
+    assert project.run("tests").notice.startswith(REUSED)
+
+    project.write("src/a.py", "a")
+    busy(project)
+    project.turns.waiting = [lambda: project.write("src/a.py", "初めての中身")]
+    assert project.run("tests").notice.startswith(RAN)
+
+
+def test_a_check_of_the_changed_content_is_waited_for(project):
+    project.check()
+    project.write("src/a.py", "新しい中身")
+    busy(project, number="new")
+    new = project.turns.runs.pop("new")
+    project.write("src/a.py", "a")
+    busy(project)
+
+    def change() -> None:
+        project.write("src/a.py", "新しい中身")
+        project.turns.runs["new"] = new
+
+    project.turns.waiting = [change, lambda: finish(project, out=b"new")]
+    done = project.run("tests")
+    assert (done.out, project.spawn.calls) == (b"new", [])
+    assert done.err.count("待っています".encode()) == 2
+
+
+def test_inputs_that_become_unreadable_during_the_wait_run_the_check(project):
+    project.check()
+    busy(project)
+    project.turns.waiting = [lambda: project.remove("src/a.py")]
+    done = project.run("tests")
+    assert "、記録なし: 入力の範囲「code」の" in done.notice
+    assert len(project.spawn.calls) == 1
+
+
+@pytest.mark.parametrize("forced", ["fresh", "always"])
+def test_a_forced_check_does_not_wait(project, forced):
+    project.check(always=forced == "always")
+    busy(project)
+    done = project.run(*(["--fresh"] if forced == "fresh" else []), "tests")
+    assert done.notice.startswith(RAN)
+    assert project.turns.log == ["gate", "begin", "open", "end"]
+
+
+def test_another_check_is_not_waited_for(project):
+    project.check()
+    busy(project)
+    assert project.run("--", "tool").notice.startswith(RAN)
+    assert "wait" not in project.turns.log
+
+
+def test_a_wait_that_fails_runs_the_check(project):
+    project.check()
+    busy(project)
+
+    def fail() -> None:
+        raise PermissionError
+
+    project.turns.waiting = [fail]
+    done = project.run("tests")
+    assert "、順番を待たずに走らせた: ロックを使えません(PermissionError)" in done.notice
+    assert len(project.records()) == 1
