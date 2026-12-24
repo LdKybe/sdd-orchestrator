@@ -12,6 +12,7 @@ import io
 import json
 import os
 import re
+import subprocess
 from itertools import count
 from pathlib import Path
 
@@ -27,6 +28,7 @@ from behavior_project import (
     run,
 )
 from kiro_spec import behavior_check, behavior_tests, files
+from yaml_environment import without_ruamel
 
 USAGE = "使い方: kiro-behavior requirements|tests|final <スペックの名前>\n"
 PASSED = "demo: 合格(要件の段階)。\n"
@@ -2996,6 +2998,26 @@ def test_settings_that_cannot_be_used(project, ran, capsys, text: str | bytes, r
     assert err.startswith(start + reason)
     assert "None" not in err
     assert err.endswith(f"{HOW}\n")
+
+
+def test_without_the_yaml_packages_it_says_it_could_not_check(
+    project: Project, capsys, monkeypatch
+) -> None:
+    project.question(3)
+    project.spec(requirements(removals=["D-1: 通知(Q-03)"]))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(project.root / "claude"))
+
+    def offline(command, **options):
+        raise FileNotFoundError(2, "No such file or directory", command[0])
+
+    monkeypatch.setattr(subprocess, "Popen", offline)
+    with without_ruamel():
+        code, out, err = check(capsys)
+    assert (code, out) == (2, "")
+    assert err.splitlines()[-1] == (
+        "demo: 確かめられませんでした。YAML のパッケージ(ruamel.yaml と ruamel.yaml.clib)を"
+        "インストールできませんでした: [Errno 2] No such file or directory: 'uv'"
+    )
 
 
 def test_project_that_cannot_run_tests(project: Project, ran: FakeTests, capsys) -> None:

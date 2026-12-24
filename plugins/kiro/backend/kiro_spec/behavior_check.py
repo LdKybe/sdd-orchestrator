@@ -98,6 +98,7 @@ from kiro_spec.requirements_check import (
     check_baseline_marks,
     criteria_of,
 )
+from kiro_spec.yaml_packages import PackagesUnavailable
 
 TARGET_KEY = "behavior_check"
 BRIEF_FILE = "brief.md"
@@ -1214,6 +1215,13 @@ def time_limit() -> float:
 
 def examine(spec: Spec, data: dict, stage: str, deadline: float | None) -> tuple[int, str, str]:
     """1 つのスペックの検査。data は `spec.json` の中身。終了コードと、標準出力と標準エラーの文。"""
+    try:
+        return _examine(spec, data, stage, deadline)
+    except PackagesUnavailable as error:  # YAML を読めないので、合否を決められない
+        raise Unreadable(str(error)) from error
+
+
+def _examine(spec: Spec, data: dict, stage: str, deadline: float | None) -> tuple[int, str, str]:
     past = _open_past(spec, data, deadline)
     problems = past.problems(data) if past else []
     if past is None or not (problems or data.get(TARGET_KEY) is True):

@@ -185,7 +185,7 @@
   - _Interfaces: lean_tools.main_
   - _Requirements: 1.2, 7.1_
   - _Reviewed: a373749_
-- [ ] 3.5 2 回目の取り込みをする
+- [x] 3.5 2 回目の取り込みをする
   - GitHub の web の main にある `cutover.md` から、2 回目の SHA と数(1.6)を読む。まだ無ければ、3.4 までの結果を push し、待っていることを写しの `cutover.md` に書いて push し、止まる
   - `git log <元の SHA>..<2 回目の SHA>` で、移す範囲を変えたコミットを見る。設計の「web で変えてよい物」に当てはまらない変更があれば、写す前に報告する
   - `web-import` で、移す範囲を 2 回目の SHA の中身に丸ごと置き換え、web で消えたファイルも消して、1 つのコミットにする。push する前に、鍵や個人の情報が入っていないことを確かめる。`web-import` と 2 回目の SHA を対応の表で両方向に比べ、ファイルの有無、中身、実行権限の差が 0 であることを確かめる
@@ -290,3 +290,4 @@
 - 3.4: `/usr/local/bin/kiro-lean`(イメージに入っている前の版)には `run` が無い。sdd で `lean/check` を手で走らせるときは、`PATH=$PWD/plugins/kiro/bin:$PATH` を付ける。`scripts/host` はこれを付けて走らせる。
 - 3 の点検: インストールの途中で `kiro-lean` だけが止められると、起動した `elan` などが残って書き続ける。`yaml_packages.install_lock` が、起動するコマンドにロックを引き継がせるので、次のインストールは、残った物が終わるまで待つ。そのために `files.lock` は、開いたファイルの番号を渡すようにした(web のインメモリの実装は渡さないので、テストでは `yaml_environment.hold_locks_as` を使う)。
 - 3 の点検: CRLF のファイルで、値に `"\r"` のエスケープがあると、誤りの場所が、その値でなく、ファイルの最初の改行を指す。kiro を移す前からある動きなので、変えずにテストで固定した。
+- 3.5: 前の版のテストは、リポジトリの複製の中で走る。`.host/` は git の管理に入らないので、`.kiro/settings/behavior.yaml` の `setup` で、複製ごとに `scripts/host setup` を走らせる(GitHub の PAT が要る。パッケージのキャッシュがあれば 1 分ほど)。

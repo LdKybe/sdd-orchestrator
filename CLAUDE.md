@@ -35,7 +35,7 @@ scripts/host test backend lint   # 部分だけ(backend・frontend・lean・tria
 kiro-quality check --phase final --base <起点>
 ```
 
-- 起点は `web-import` の最新のコミットか、それより後にする。今は `7597dc0379729129cf6f0328fd9f8d4071634e58` である(`README.md` の表と同じ値にする)。
+- 起点は `web-import` の最新のコミットか、それより後にする。今は `cce8ae66f99a7504806342c4441932ea9ef4732a` である(`README.md` の表と同じ値にする)。
 - それより前を起点にすると、kiro の全部の関数が「変えた関数」になり、前からある大きな関数で不合格になる。
 - リポジトリの kiro のコードで検査するときは、環境変数 `KIRO_QUALITY_BACKEND` に `plugins/kiro/backend` の絶対パスを、`KIRO_QUALITY_PYTHON` に `.host/app/backend/.venv/bin/python` の絶対パスを渡す。
 - 合格は終了コード 0 だけである。基準を下げたり、対象を狭めたりして合格にしない。

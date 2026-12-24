@@ -26,6 +26,7 @@ from behavior_project import (
     requirements,
     run,
 )
+from kiro_places import WEB
 from kiro_spec import behavior_check, behavior_tests
 from kiro_spec.baseline import Unreadable
 
@@ -328,7 +329,7 @@ def test_commits_that_the_user_ignores_in_blame(project: Project, capsys) -> Non
 # --- 本物のテストのコマンド -------------------------------------------------------------------
 
 BACKEND = Path(__file__).resolve().parents[1]
-FRONTEND = BACKEND.parents[2] / "frontend"
+FRONTEND = WEB / "app" / "frontend"
 PYTEST = f"""
 version: 1
 tests:

@@ -1,0 +1,35 @@
+# 前の版のテストの走らせ方(kiro-behavior tests)。決まりは plugins/kiro/rules/behavior.md、
+# 書き方の説明はひな形(plugins/kiro/templates/settings/behavior.yaml)。テストの置き場を足したら、tests か exclude に足す。
+# テストは複製の中で走る。.host/ は git の管理に入らないので、複製ごとに scripts/host setup で用意する(GitHub の PAT が要る)。
+version: 1
+tests:
+# kiro のサーバーと、道具(Lean・試行・scripts/host)のテスト。道具は、ふだんは unittest で走らせる
+- name: python
+  root: .
+  include:
+  - 'plugins/kiro/backend/tests/test_*.py'
+  - 'lean/tests/test_*.py'
+  - '.kiro/trials/tests/test_*.py'
+  - 'scripts/tests/test_*.py'
+  helpers: ['plugins/kiro/backend/tests/**', 'plugins/conftest.py', 'lean/tests/**', '.kiro/trials/tests/**', 'scripts/tests/**']
+  setup:
+  - [scripts/host, setup]
+  - [plugins/kiro/bin/kiro-lean, init]
+  command: [uv, run, --frozen, --project, .host/app/backend, pytest, -q, -c, .host/app/backend/pyproject.toml, --rootdir=., --continue-on-collection-errors, '--junitxml={report}', '{files}']
+  timeout_seconds: 1800
+  env: {UV_CACHE_DIR: '{home}/.cache/uv', npm_config_cache: '{home}/.npm'}
+# 画面。scripts/host test frontend と同じ設定で走らせる
+- name: frontend
+  root: .
+  include: ['plugins/kiro/frontend/**/*.test.ts', 'plugins/kiro/frontend/**/*.test.tsx']
+  helpers: ['scripts/vitest.config.ts']
+  setup:
+  - [scripts/host, setup]
+  command: [node_modules/.bin/vitest, run, --config, scripts/vitest.config.ts, --configLoader, native, --reporter=junit, '--outputFile={report}', '{files}']
+  timeout_seconds: 1800
+  env: {UV_CACHE_DIR: '{home}/.cache/uv', npm_config_cache: '{home}/.npm'}
+exclude:
+- include: ['.kiro/trials/fixtures/**', 'plugins/kiro/backend/tests/golden/**']
+  reason: テストの材料にする見本のファイルで、このリポジトリのテストではない
+- include: ['plugins/kiro/frontend/e2e/**']
+  reason: 動いているアプリと本物のブラウザが要る、手で走らせる確認

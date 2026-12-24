@@ -16,6 +16,7 @@
 | `.host/` | 取得した web。使い捨てで、git の管理に入れない。中を直さない |
 | `.kiro/baseline/` | kiro の今の仕様(機能ごと) |
 | `.kiro/specs/` | sdd で作るスペック |
+| `.kiro/settings/` | 品質検査(`quality.yaml`)、文章の検査の言葉(`wording.yaml`)、前の版のテストの走らせ方(`behavior.yaml`)の設定。テストの置き場を足したら、`behavior.yaml` にも足す |
 | `.kiro/trials/` | スキルの動きを試すための道具 |
 
 ## 依存の向き

@@ -33,5 +33,6 @@ kiro は agent-web-developer から移した。`web-import` ブランチに、we
 | 取り込み | web のコミット | `web-import` のコミット |
 |---|---|---|
 | 1 回目 | `25906d6073dfbd54afdafd1bbaba478ef00df285` | `7597dc0379729129cf6f0328fd9f8d4071634e58` |
+| 2 回目 | `12f7e001a27d9510a6a0141374cef476b6ee54ea` | `cce8ae66f99a7504806342c4441932ea9ef4732a` |
 
-**品質検査の起点**: `7597dc0379729129cf6f0328fd9f8d4071634e58`。`kiro-quality check` の `--base` には、このコミットか、それより後のコミットを渡す。
+**品質検査の起点**: `cce8ae66f99a7504806342c4441932ea9ef4732a`。`kiro-quality check` の `--base` には、このコミットか、それより後のコミットを渡す。

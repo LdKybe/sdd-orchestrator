@@ -2,6 +2,26 @@
 # 読み直しで種類が「言葉」の指摘が出たとき、利用者が言葉を指摘したときに、words に加える。
 version: 1
 words:
+- word: 頼んでいない動き
+  instead: 消すように頼まれていない既存の動き
+  why: 頼んでいないのに加わった動きとも読める
+  allow: []
+- word: 待ちに気づ
+  instead: 承認待ちや回答待ちに気づ(く・ける)
+  why: 「待ち」だけを名詞として使うと、だれが何を待っているのかが分からない
+  allow: [承認待ちに気づ, 回答待ちに気づ, 確認待ちに気づ]
+- word: プラグインの件数
+  instead: プラグインから受け取った件数
+  why: プラグインがいくつあるかの数とも読める
+  allow: []
+- word: 読み足
+  instead: 続けて読み込む
+  why: ふつうは使わない言い方
+  allow: []
+- word: 受け先
+  instead: 送り先の端末、通知を受ける端末
+  why: ふつうは使わない言い方で、何を指すかが分からない
+  allow: []
 - word: まとめた終了
   instead: 一括終了、まとめて終了する機能
   why: ふつうは使わない名詞の形
@@ -384,6 +404,10 @@ words:
   instead: 循環している
   why: 循環を「輪」と呼ぶのはふつうの使い方ではなく、図形の輪とも読める
   allow: []
+- word: 動きを加え
+  instead: 機能を加え(る)
+  why: 日時などの表示を加えることも「動き」と呼ぶと、画面の動きの演出とも読める
+  allow: []
 - word: 手が空いた会話
   instead: 作業を終えた会話
   why: 「手が空く」は人に使う言い方で、会話の状態を指す語としてはふつう使わない
@@ -456,9 +480,265 @@ words:
   instead: 固定の値を返す実装のままでは失敗
   why: 英語の fail against をそのまま訳した言い方で、何がどうなると失敗なのかが伝わらない
   allow: []
+- word: 回答からだけ採る
+  instead: 回答だけを根拠にする
+  why: 判断は「下す」もので、「判断を採る」とはふつう言わない
+  allow: []
+- word: 確かめを
+  instead: 確認を
+  why: 「確かめ」を名詞として使う言い方は、ふつうしない
+  allow: []
+- word: 作りの上で
+  instead: 実装の上で
+  why: ふつう使わない言い方で、何の作りかが伝わらない
+  allow: []
+- word: 使う物が無くなる
+  instead: それを使う機能が無くなる
+  why: 「使う物」が、使う側とも、使われる道具とも読める
+  allow: []
+- word: またぐ継ぎ目
+  instead: 複数の機能にまたがる取り決め
+  why: 英語の seam をそのまま訳した言い方で、何を指すかが伝わらない
+  allow: []
+- word: 取り込みの重なり
+  instead: マージの競合
+  why: ふつう使わない言い方で、何の取り込みかも分からない
+  allow: []
+- word: 同時に動く数の上限
+  instead: 同時に動くエージェントの数の上限
+  why: 何の数かが分からない
+  allow: []
+- word: 消す道具
+  instead: 無くなる道具
+  why: 「消すための道具」とも「消される道具」とも読める
+  allow: []
+- word: 別のプロジェクトの制限
+  instead: 別のプロジェクトを読み書きさせない制限
+  why: 別のプロジェクトに掛かっている制限とも読める
+  allow: []
+- word: 始めたコミット
+  instead: スペック開始時点のコミット
+  why: 何を始めたコミットかが抜けていて、作り始めたコミットとも読める
+  allow: []
+- word: 自分のコミット
+  instead: このスペックのコミット、そのスペックのコミット
+  why: 「自分」が書き手なのか、スペックなのか分からない
+  allow: []
+- word: コミットの文の
+  instead: コミットメッセージの
+  why: ふつう使わない言い方
+  allow: []
+- word: 書き出した動き
+  instead: 一覧に書いた既存の動き
+  why: 「書き出し」は文章の冒頭やファイルへの出力とも読める
+  allow: []
+- word: 方法の試し
+  instead: 方法の試行
+  why: 「試し」を試行の意味の名詞として単独では使わない
+  allow: []
+- word: 条件の書き換えた先
+  instead: 条件を書き換えた先
+  why: 条件が何かを書き換えたとも読める
+  allow: []
+- word: 書き換えの組
+  instead: 書き換える前と後の条件の組
+  why: 何と何の組か分からない
+  allow: []
+- word: 足した消す項目
+  instead: 「消すと決めた項目」に加えた物
+  why: 足した物を消す項目とも読める
+  allow: []
+- word: 印のあるスペック
+  instead: '`behavior_check` が `true` のスペック(設定の名前と値を書く)'
+  why: 設定値を「印」と呼ぶと、タスクの印と紛らわしい
+  allow: []
+- word: 印の無いスペック
+  instead: '`behavior_check` の無いスペック(設定の名前を書く)'
+  why: 設定値を「印」と呼ぶと、タスクの印と紛らわしい
+  allow: []
+- word: 試験の手助け
+  instead: 試験用の補助の関数
+  why: test helper をそのまま訳した言い方
+  allow: []
+- word: フックの入口
+  instead: フックから呼ばれる関数(関数の名前を書く)
+  why: 関数を「入口」と呼ぶのは、ふつうの意味と違う
+  allow: []
+- word: モデルの入口
+  instead: モデルを呼び出すためのプログラム
+  why: 実行ファイルを「入口」と呼ぶのは、ふつうの意味と違う
+  allow: []
+- word: 答える偽物
+  instead: テスト用の実装
+  why: 英語の fake をそのまま訳した言い方
+  allow: []
+- word: 走らせない印
+  instead: テストを実行しない指定
+  why: 何に付くどんな印か分からない
+  allow: []
+- word: 書き手への文
+  instead: 書き込もうとしたエージェントに見せる文
+  why: だれに何が表示されるのかが伝わらない
+  allow: []
+- word: 確かめは
+  instead: 確認は
+  why: 「確かめ」はふつう名詞として使わない
+  allow: []
+- word: 無くす物を足
+  instead: 頼まれていない削除を加え
+  why: 「無くす」と「足す」が続き、何を足すのか読み取れない
+  allow: []
+- word: 検査の印
+  instead: '`behavior_check`(設定の名前を書く)'
+  why: 設定値を「印」と呼ぶと、タスクの印と紛らわしい
+  allow: []
+- word: 一時の写し
+  instead: 一時的に作った複製
+  why: temporary を訳した言い方で、「そのときだけの」とも読める
+  allow: []
+- word: 一時のリポジトリ
+  instead: 一時的に作ったリポジトリ
+  why: temporary を訳した言い方で、「そのときだけの」とも読める
+  allow: []
+- word: 触らない要件
+  instead: '書き換えも消しもしない要件'
+  why: 英語の touch を訳した言い方で、だれが触らないのかも分からない
+  allow: []
+- word: 要件の印
+  instead: '要件の `_Baseline:_` の印(印の名前を書く)'
+  why: 要件には機能の印と出どころの印があり、どちらか分からない
+  allow: []
+- word: 触ったファイル
+  instead: '変更したか消したファイル'
+  why: 英語の touch を訳した言い方で、読んだだけなのかも分からない
+  allow: []
+- word: 書類は断る
+  instead: '書類は誤りとして扱う'
+  why: 英語の reject を訳した言い方
+  allow: []
+- word: 行も断る
+  instead: '行も誤りとして扱う'
+  why: 英語の reject を訳した言い方
+  allow: []
+- word: 場合を加える
+  instead: 'テストケースを加える'
+  why: 英語の add a case を訳した言い方
+  allow: []
+- word: 番号が 1 段
+  instead: '親のタスク(`6.1` に対する `6.` など)'
+  why: 番号を「1 段」と数える言い方はふつうしない
+  allow: []
+- word: 原因になったスペック
+  instead: 'きっかけになったスペック(スペックの名前を書く)'
+  why: 何の原因なのか、どのスペックなのか分からない
+  allow: []
+- word: 読み取りが先に断る
+  instead: 読み取る段階で誤りとして扱う
+  why: 英語の reject を訳した言い方
+  allow: []
+- word: 削除に入
+  instead: 削除の対象になっている
+  why: 削除の作業を始めるとも読める
+  allow: []
 - word: 初めて描
   instead: 作られて最初に表示される
   why: 「描く」は render の訳で、何がいつ表示されるのか伝わらない
+  allow: []
+- word: 固定の一覧
+  instead: ロックファイル
+  why: 何の一覧か分からない
+  allow: []
+- word: スペックの名前のコミット
+  instead: スペックのコミット
+  why: コミットが名前であるとは言わない
+  allow: []
+- word: スペックの名前でない
+  instead: スペックのコミットでない
+  why: コミットが名前であるとは言わない
+  allow: []
+- word: 開始時点のほかの起点
+  instead: スペック開始時点のコミット以外の起点
+  why: 開始時点にある別の起点とも読める
+  allow: []
+- word: 取り込む側
+  instead: 取り込まれる側(相手のブランチを指すとき)
+  why: 受け入れる側と逆の意味に読める
+  allow: []
+- word: 先に進めなくする指摘
+  instead: 直さないと先に進めない指摘
+  why: 英語の blocking を訳した言い方
+  allow: []
+- word: 外部の部品
+  instead: '外部のライブラリ'
+  why: 画面や関数の部品とも読める
+  allow: []
+- word: 行き先の左
+  instead: '`## Accounts` の行の左側(どの行かを書く)'
+  why: 「行き先」は右側だけを指すので、何の左か分からない
+  allow: []
+- word: 動きの正は
+  instead: 動きを判断する基準は
+  why: 「正」だけで基準になる原本を指すのは、ふつうの意味と違う
+  allow: []
+- word: コミットが触れた
+  instead: コミットが変更した
+  why: 英語の touch を訳した言い方で、何をしたのかが伝わらない
+  allow: []
+- word: 読み込む部品
+  instead: 読み込むモジュール
+  why: 画面の部品とも読める
+  allow: []
+- word: 断りの文
+  instead: 断られた理由の文
+  why: おわびや事前の知らせの文とも読める
+  allow: []
+- word: 合格した印
+  instead: 検査に合格したという記録
+  why: 印そのものが合格したように読める
+  allow: []
+- word: 次の役
+  instead: 次に作業するエージェント
+  why: エージェントを「役」とだけ呼ぶのは、説明が無いと伝わらない
+  allow: []
+- word: 働く役
+  instead: 作業するエージェント
+  why: エージェントを「役」とだけ呼ぶのは、説明が無いと伝わらない
+  allow: []
+- word: 裏で走らせ
+  instead: バックグラウンドで走らせ
+  why: 「隠れて」とも読める
+  allow: []
+- word: 役の指示
+  instead: エージェントの定義の指示
+  why: 説明が無いと、何の指示かが伝わらない
+  allow: []
+- word: 直に積まれた
+  instead: 直接入った
+  why: 説明が無いと、マージで入った物との違いが読み取れない
+  allow: []
+- word: ソースに当て
+  instead: ソースに対して走らせ
+  why: ソースを書き換える意味にも読める
+  allow: []
+- word: 中身の数えられないファイル
+  instead: 消えた行として数えられないファイル
+  why: 何を数えられないのかが分からない
+  allow: []
+- word: 除いた行のあるコミット
+  instead: 除いた行を消したコミット
+  why: その行を含むコミットとも読める
+  allow: []
+- word: 判定の契約
+  instead: 判定の仕様
+  why: 英語の contract を訳した言い方
+  allow: []
+- word: モデルを組み立て
+  instead: モデルをビルド
+  why: ビルドすることを「組み立てる」とは、ふつう言わない
+  allow: []
+- word: 前に働くフック
+  instead: 前に動くフック
+  why: フックが「働く」とは、ふつう言わない
   allow: []
 - word: 回答欄が止ま
   instead: 回答欄に入力できない
@@ -739,4 +1019,92 @@ words:
 - word: 読むだけのフォルダ
   instead: 読み取り専用のフォルダ
   why: フォルダが何かを読むようにも見える
+  allow: []
+- word: 混んだ機械
+  instead: ほかの重い作業も動いている機械
+  why: busy を訳したような言い方で、ふつうは使わない
+  allow: []
+- word: 同じ語の数だけが
+  instead: 同じ語が 2 つ以上あって、その数が減っただけの
+  why: 語の数と同じ分だけ減ったとも読める
+  allow: []
+- word: 錠を持
+  instead: ロックを取る
+  why: lock の直訳。業界の用語は「ロック」
+  allow: []
+- word: 既読の印
+  instead: 既読の記録
+  why: データの記録を「印」とは呼ばない
+  allow: []
+- word: だけの包み
+  instead: 〜だけを付けた部品
+  why: wrapper の直訳で、何をする物か伝わらない
+  allow: []
+- word: 読み込みを断る
+  instead: 読み込みがエラーになる
+  why: ファイルを人のように書いている
+  allow: []
+- word: 問い合わせの答え
+  instead: 問い合わせの応答
+  why: 通信では「応答」と呼ぶ
+  allow: []
+- word: 代表する文字
+  instead: 表す文字列
+  why: 1 文字とも読める。represent の直訳
+  allow: []
+- word: 知らない項目
+  instead: 未知の項目
+  why: unknown fields の直訳
+  allow: []
+- word: 知らない問い合わせ
+  instead: 応答を用意していない問い合わせ
+  why: unknown request の直訳で、だれが知らないのか分からない
+  allow: []
+- word: この枝
+  instead: このブランチ
+  why: Git の branch の直訳
+  allow: []
+- word: バーの入れ物
+  instead: バーを表示する部品
+  why: container の直訳
+  allow: []
+- word: 通知の道具
+  instead: 通知のツール
+  why: tool の直訳
+  allow: []
+- word: 形の確かめ
+  instead: 形の検証
+  why: 「確かめ」を名詞として使う言い方はふつうしない
+  allow: []
+- word: 純粋な規則
+  instead: 規則を書いた純粋な関数
+  why: 「純粋関数」は用語だが「純粋な規則」とは言わない
+  allow: []
+- word: 未読の問い合わせ
+  instead: 未読の数の問い合わせ
+  why: まだ読んでいない問い合わせとも読める
+  allow: []
+- word: 全体を流す
+  instead: 全体を実行する
+  why: テストの実行を「流す」と書くと意味が伝わりにくい
+  allow: []
+- word: '問い合わせを受ける応答'
+  instead: 'すべての URL に一致する応答の設定'
+  why: 応答は問い合わせに返す物で、受ける物ではない
+  allow: []
+- word: 'モジュールの並び'
+  instead: 'モジュールの一覧、モジュールの依存の順番'
+  why: 一覧か順番か、二通りに読める
+  allow: []
+- word: '印 `boundary`'
+  instead: 'マーカー `boundary`'
+  why: pytest の marker は「マーカー」と呼ぶ
+  allow: []
+- word: 数が新しくなる
+  instead: 数が更新される
+  why: refresh を訳したような言い回し
+  allow: []
+- word: 保存の形を広げる
+  instead: 保存するデータの形式に項目を追加する
+  why: extend the format を訳したような言い回し
   allow: []

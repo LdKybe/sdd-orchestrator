@@ -7,11 +7,11 @@ web(agent-web-developer)の会話と sdd(sdd-orchestrator)の会話が、コミ�
 | 項目 | 値 |
 |---|---|
 | 元の SHA | `25906d6073dfbd54afdafd1bbaba478ef00df285` |
-| 2 回目の SHA | **まだ無い。** タスク 1.6 で、web の会話がここに書く |
+| 2 回目の SHA | `12f7e001a27d9510a6a0141374cef476b6ee54ea` |
 
 - **元の SHA**: kiro のプログラムを取るコミット(タスク 2.1)。web の `main` にあり、タスク 1.1〜1.4 の変更を含む。この時点の kiro の版は 1.16.0 である。
 - 書類(この `cutover.md` を含む)は、元の SHA ではなく、依頼文に書いてあるコミットから取る。元の SHA のコミットに、このファイルは無い。
-- **2 回目の SHA**: タスク 3.5 で使う。上の表に 40 桁の SHA が書かれるまでは、3.5 に進まない。
+- **2 回目の SHA**: 2 回目の取り込み(タスク 3.5)で使うコミット。web の `main` にあり、`keep-existing-behavior` の変更と、その今の仕様への反映とアーカイブを含む。この時点の kiro の版は 1.17.0 である。このコミットの `cutover.md` には、2 回目の SHA は書かれていない。web の `main` の新しい方を読む。
 - 写す物と写す先は、`design.md` の「web と sdd の置き場所の対応」にある。
 
 ## 元の SHA の時点の数
@@ -40,7 +40,7 @@ web(agent-web-developer)の会話と sdd(sdd-orchestrator)の会話が、コミ�
 
 ### lint
 
-- サーバー(`app/backend` で `uv run ruff check . ../plugins`): 誤りは次の 2 件だけである。どちらも行の長さの誤り(E501)で、`keep-existing-behavior` が直す。sdd では直さず、検査からも外さない(タスク 2.7)。
+- サーバー(`app/backend` で `uv run ruff check . ../plugins`): 誤りは次の 2 件だけである。どちらも行の長さの誤り(E501)で、`keep-existing-behavior` のブランチの `8734cac6` で直った。2 回目の SHA には無い。2 回目の取り込みまでは、sdd では直さず、検査からも外さない(タスク 2.7)。
   - `app/plugins/kiro/backend/kiro_spec/attention.py` の 1 行目
   - `app/plugins/kiro/backend/tests/test_kiro_conversation.py` の 235 行目
 - 画面(`app/frontend` で `npm run lint`): 終了コード 0。`efb746ae` で走らせた。
@@ -71,13 +71,105 @@ web(agent-web-developer)の会話と sdd(sdd-orchestrator)の会話が、コミ�
 
 ## 元の SHA より後の決まり
 
-- web では、移す範囲(`design.md` の「web と sdd の置き場所の対応」の表にある物)を変えない。例外は、同じ所の「web で変えてよい物」の表にある物だけである。表に当てはまらない変更を見つけたら、作業を止めて報告する。
-- `keep-existing-behavior` の変更は、元の SHA より後に web に入る。2 回目の取り込み(タスク 3.5)で、必ず sdd に写す。
+- 2 回目の SHA のあとは、web の移す範囲(`design.md` の「web と sdd の置き場所の対応」の表にある物)を、どの仕事も変えない。例外は、`lean/lakefile.toml` と `lean/README.md` にある、web のモデルについての行だけである。ほかの変更を見つけたら、作業を止めて報告する。
+- `keep-existing-behavior` の変更は、元の SHA より後に web に入った。2 回目の SHA に全部入っているので、2 回目の取り込み(タスク 3.5)で、必ず sdd に写す。
 - kiro を急いで直す必要が出たら、web ではなく sdd で直す。
 
 ## 2 回目の取り込みの記録
 
-未記入。タスク 1.6 で web の会話が、2 回目の SHA の時点の数、モデル、要件の番号、今の仕様を変えたスペックの名前、`test_kiro_behavior_lean.py` の確認の結果を書く。タスク 3.5 で sdd の会話が、取り込みの結果を書く。
+### 2 回目の SHA の時点の数
+
+どれも、2 回目の SHA のコミットで計測した。
+
+| 種類 | 合計 | kiro | web | imozuru | 結果 |
+|---|---|---|---|---|---|
+| サーバー(`app/backend` で `uv run pytest`) | 7599 | 3286 | 4195 | 118 | 全部合格、終了コード 0 |
+| 画面(`app/frontend` で `npx vitest run`) | 2093 | 528 | 1544 | 21 | 全部合格、終了コード 0 |
+| スキルを試す道具(`.kiro/trials/tests`) | 74 | 74 | — | — | 全部合格 |
+| Lean の道具(`lean/tests`) | 52 | 52 | — | — | 全部合格 |
+
+サーバーの kiro の 3286 件のうち、規則のモデルと比べる差分テストは、次の 8 ファイルの 106 件である。ファイルは `app/plugins/kiro/backend/tests/` にある。
+
+| ファイル | 件数 |
+|---|---|
+| `test_kiro_attention_lean.py` | 7 |
+| `test_kiro_baseline_lean.py` | 3 |
+| `test_kiro_behavior_lean.py` | 2 |
+| `test_kiro_guard_lean.py` | 3 |
+| `test_kiro_mutation_scope_lean.py` | 4 |
+| `test_kiro_qa_lean.py` | 20 |
+| `test_kiro_quality_lean.py` | 5 |
+| `test_kiro_spec_holders_lean.py` | 62 |
+
+- lint: サーバー(`app/backend` で `uv run ruff check . ../plugins`)は誤り 0 件。画面(`app/frontend` で `npm run lint`)は終了コード 0。
+- kiro の規則のモデル: 8 個。元の SHA の 7 個と、`BehaviorKeep` である。モデルの検査(`lean/check`)は、今回は走らせていない。
+
+### `test_kiro_behavior_lean.py` の確認
+
+`from kiro_places import LEAN_DIR`(22 行目)で `lean/` の場所を読み込み、27 行目で渡している。タスク 3.5 で直す物は無い。
+
+### 2 回目の SHA の時点の、今の仕様の要件の番号
+
+| 機能 | 件数 | 番号 | 欠番 |
+|---|---|---|---|
+| `kiro-orchestration` | 11 | R-1、R-2、R-3、R-4、R-5、R-6、R-7、R-8、R-9、R-10、R-11 | なし |
+| `spec-workflow` | 56 | R-1、R-3、R-5、R-6、R-7、R-8、R-9、R-10、R-11、R-12、R-13、R-14、R-15、R-16、R-17、R-18、R-19、R-20、R-21、R-22、R-23、R-24、R-25、R-26、R-27、R-28、R-29、R-30、R-31、R-32、R-33、R-34、R-35、R-36、R-37、R-38、R-39、R-40、R-41、R-42、R-43、R-44、R-45、R-47、R-48、R-49、R-50、R-51、R-52、R-53、R-54、R-55、R-56、R-57、R-58、R-59 | R-2、R-4、R-46 |
+| `spec-viewer` | 62 | R-1、R-2、R-3、R-4、R-5、R-6、R-7、R-8、R-9、R-10、R-11、R-12、R-13、R-14、R-15、R-16、R-17、R-18、R-19、R-20、R-21、R-22、R-24、R-25、R-26、R-28、R-29、R-30、R-31、R-33、R-34、R-35、R-36、R-37、R-38、R-39、R-40、R-41、R-42、R-43、R-44、R-45、R-46、R-47、R-48、R-49、R-50、R-51、R-52、R-53、R-54、R-55、R-56、R-57、R-58、R-59、R-60、R-61、R-62、R-63、R-64、R-65 | R-23、R-27、R-32 |
+| `project-settings` | 4 | R-1、R-2、R-3、R-4 | なし |
+| `lean-model` | 8 | R-1、R-2、R-3、R-4、R-5、R-6、R-7、R-8 | なし |
+
+- 元の SHA から増えたのは、`spec-workflow` の R-54〜R-59 の 6 件である。ほかの 4 つの機能の番号は、元の SHA と同じである。
+- 今の仕様を変えたスペックは、`keep-existing-behavior` だけである(`39047c96`)。
+- 5 つの機能とも、`kiro-baseline check` は終了コード 0 である。
+
+### 元の SHA から 2 回目の SHA までに、移す範囲を変えたコミット
+
+`git log 25906d60..12f7e001` で確かめた。設計の「web で変えてよい物」に当てはまらない変更は無い。
+
+- `app/plugins/kiro/` と kiro のモデル: `keep-existing-behavior` のブランチの変更だけである。次の 2 つは、コミットの題にスペックの名前が無いが、同じブランチで行った、テストと書式の直しである。kiro の動きは変えていない。
+  - `450c017c`: `test_kiro_attention_lean.py` が、乱数の入力によって時々落ちるのを直した。
+  - `8734cac6`: 行の長さの誤り 2 件を直した。
+- `lean/lakefile.toml` と `lean/README.md`: `keep-existing-behavior` のほかに、`notification-history` が、web のモデル `NotificationHistory` の行を足した(`59548d54`)。kiro のモデルの行は変えていない。足した行は、sdd の `main` では要らない。
+- `lean/` の道具とそのテスト、`.kiro/trials/`: 変更は無い。
+
+### 移す範囲の外で `keep-existing-behavior` が変えた物
+
+タスク 3.5 で読み、sdd に要る分を手で合わせる。
+
+- `CLAUDE.md`
+- `.kiro/settings/behavior.yaml`
+- `.kiro/settings/wording.yaml`(`notification-history` と `pending-approval-notice` の変更も入っている)
+- `.kiro/steering/structure.md`(`notification-history` の変更も入っている)
+
+### 取り込みの結果(タスク 3.5)
+
+| 項目 | 値 |
+|---|---|
+| 写した web のコミット | `12f7e001a27d9510a6a0141374cef476b6ee54ea` |
+| `web-import` のコミット(品質検査の新しい起点) | `cce8ae66f99a7504806342c4441932ea9ef4732a` |
+| `main` に取り込んだマージコミット | `44fcdfd` |
+
+- 対応の表で両方向に比べた結果: web 517 個、sdd 517 個、ファイルの有無・中身・実行権限の差は 0 個。
+- 鍵・トークン・メールアドレス・IP アドレスを探した。見つかったのは、テストの見本の値(`t@example.com`)だけである。
+- 衝突は 4 ファイル: `lean/lakefile.toml`・`lean/README.md`(kiro のモデルだけを残し、`BehaviorKeep` を加えた)、`plugins/kiro/README.md`(sdd の説明を残し、コマンドの一覧に `kiro-behavior` を加えた)、`test_kiro_claude_plugin.py`(両方の import を残した)。
+- `host.json` を 2 回目の SHA に変え、`scripts/host setup` を走らせ直した。
+
+`scripts/host test`(部分を指定しない)は、終了コード 0 である。
+
+| 部分 | 件数 | 元の数(kiro の列)との比べ |
+|---|---|---|
+| `backend` | 3369 件合格 | 3286 件から、消した 2 ファイルの 4 件を引き、sdd で加えた 87 件(3.1〜3.4 と点検の直しの 86 件、3.5 の 1 件)を足した数と同じ |
+| `frontend` | 528 件合格 | 同じ |
+| `lean` | モデル 8 個(`BehaviorKeep` を含む)の検査が全部通過、道具のテスト 55 件合格 | 52 件に、3.4 で加えた 3 件を足した数と同じ |
+| `trials` | 74 件合格 | 同じ |
+| `scripts` | 24 件合格 | sdd で加えた `scripts/host` のテスト |
+| `lint` | 誤り 0 件 | 同じ |
+
+- `kiro-quality check --phase final`(起点は `web-import` の新しいコミット): 終了コード 0。カバレッジ 8818/8858、ミューテーションテストの残り 0、緩めた基準なし。
+- 今の仕様: 5 つの機能の `kiro-baseline check` は、すべて終了コード 0。要件の件数は 11・56・62・4・8 で、上の表と同じである。
+- `kiro-behavior` コマンドと、フック `hooks/behavior-check` がある。YAML のパッケージを用意できないとき、`kiro-behavior` が「確かめられませんでした」と終了コード 2 を返すように、`behavior_check.py` を直した。
+- `test_kiro_boundary_behavior.py` の、本物の vitest を使う 2 件は、web の画面のフォルダの場所を `.host/` に直した。
+- 移す範囲の外の物: `.kiro/settings/behavior.yaml` は、sdd のテストの走らせ方で新しく書いた。まっさらな複製で、サーバー・Lean のモデルと比べるテスト・Lean の道具・画面のテストを 1 件ずつ書き換えて `kiro-behavior tests` を走らせ、4 件とも走って通った。`.kiro/settings/wording.yaml` は、2 回目の SHA の物に置き換えた。`CLAUDE.md`・`.kiro/steering/` には、sdd に要る分だけを足した。
 
 ## sdd の側の結果(タスク 2〜4)
 
