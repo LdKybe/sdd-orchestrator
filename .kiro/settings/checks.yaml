@@ -1,0 +1,151 @@
+# 検査のコマンド(kiro-check)の設定。決まりは kiro のプラグイン(plugins/kiro)の rules/check-records.md。
+# 走らせ方は CLAUDE.md の「検査」。
+#
+# テストの全件に入る検査は、次の 5 つである。最終の検証では、5 つとも 1 回は --fresh で走らせる。
+#   server-tests、screen-tests、lean-tests、trials-tests、scripts-tests
+#
+# 範囲は、範囲の外のファイルを消した写しで検査を走らせて確かめた
+# (.kiro/specs/verification-record/research.md)。検査が新しい場所のファイルを読むようになったら、
+# 範囲に足す。足し忘れると、そのファイルを変えても古い結果が返る。
+#
+# no_verdict は、道具が起動できなかったときの行である。scripts/host を通すと、そのときも終了コードが
+# 不合格と同じ 1 になるので、行で見分けて、その結果をあとで使わないようにする。
+version: 1
+
+inputs:
+  # web のコミット(host.json)と、テストを走らせるコマンド。使うパッケージの版は、web の
+  # uv.lock と package-lock.json にあり、host.json のコミットで決まる
+  runner:
+    include: [host.json, 'scripts/**']
+  plugin:
+    include: ['plugins/**', '.claude-plugin/**']
+  screen:
+    include: ['plugins/kiro/frontend/**', plugins/kiro/plugin.json]
+  lean:
+    include: ['lean/**']
+  trials:
+    include: ['.kiro/trials/**']
+  quality:
+    include: [.kiro/settings/quality.yaml]
+
+checks:
+  server-tests:
+    command: [scripts/host, test, backend]
+    inputs: [runner, plugin, lean]
+    # git が無視する .host/ の違い。host.json を変えて scripts/host setup を忘れたときも、ここに出る
+    versions:
+    - [git, -C, .host, rev-parse, HEAD]
+    - [uv, --version]
+    - [node, --version]
+    - [.host/app/backend/.venv/bin/python, --version]
+    no_verdict:
+    - '版が違うので、Lake を呼ばずに止めました'
+    - '^kiro-lean '
+    - 'lake が見つかりません'
+    - '^error: Failed to (download|spawn)'
+
+  screen-tests:
+    command: [scripts/host, test, frontend]
+    inputs: [runner, screen]
+    versions:
+    - [git, -C, .host, rev-parse, HEAD]
+    - [uv, --version]
+    - [node, --version]
+    - [.host/app/backend/.venv/bin/python, --version]
+    no_verdict:
+    - "^FileNotFoundError: .*'npx'$"
+    - '^/usr/bin/env: .*No such file or directory'
+    - '^npm error '
+    - 'Startup Error'
+
+  lean-tests:
+    command: [scripts/host, test, lean]
+    inputs: [runner, plugin, lean]
+    versions:
+    - [git, -C, .host, rev-parse, HEAD]
+    - [uv, --version]
+    - [node, --version]
+    - [.host/app/backend/.venv/bin/python, --version]
+    no_verdict:
+    - '版が違うので、Lake を呼ばずに止めました'
+    - '^kiro-lean '
+    - 'lake が見つかりません'
+
+  # scripts/host を通すと、終了コード 2(比べる検査を走らせられなかった)が 1 に変わるので、直接走らせる
+  lean-check:
+    command: ['{root}/lean/check']
+    inputs: [plugin, lean]
+    # kiro-lean init が置く写し。git が無視するので、ここで数える
+    versions:
+    - [sha256sum, lean/check, lean/formulas, lean/OracleLib.lean]
+    no_verdict:
+    - '版が違うので、Lake を呼ばずに止めました'
+    - '^kiro-lean '
+    - 'lake が見つかりません'
+
+  trials-tests:
+    command: [scripts/host, test, trials]
+    inputs: [runner, plugin, trials]
+    versions:
+    - [git, -C, .host, rev-parse, HEAD]
+    - [uv, --version]
+    - [node, --version]
+    - [.host/app/backend/.venv/bin/python, --version]
+
+  scripts-tests:
+    command: [scripts/host, test, scripts]
+    inputs: [runner]
+    versions:
+    - [git, -C, .host, rev-parse, HEAD]
+    - [uv, --version]
+    - [node, --version]
+    - [.host/app/backend/.venv/bin/python, --version]
+
+  lint:
+    command: [scripts/host, test, lint]
+    inputs: [runner, plugin]
+    versions:
+    - [git, -C, .host, rev-parse, HEAD]
+    - [uv, --version]
+    - [node, --version]
+    - [.host/app/backend/.venv/bin/python, --version]
+    no_verdict:
+    - '^error: Failed to (download|spawn)'
+    - "^FileNotFoundError: .*'(npx|node)'$"
+    - '^/usr/bin/env: .*No such file or directory'
+    - '^npm error '
+    - 'is not the tsc command'
+
+  # --phase と --base は、-- のあとに足す
+  quality:
+    command: ['{root}/plugins/kiro/bin/kiro-quality', check]
+    inputs: [runner, plugin, lean, quality]
+    commits: ['--base', '--head=HEAD']
+    env:
+      KIRO_QUALITY_BACKEND: '{root}/plugins/kiro/backend'
+      KIRO_QUALITY_PYTHON: '{root}/.host/app/backend/.venv/bin/python'
+    versions:
+    - [git, -C, .host, rev-parse, HEAD]
+    - [uv, --version]
+    - [node, --version]
+    - [.host/app/backend/.venv/bin/python, --version]
+
+  # 画面のビルドと、ブラウザの試験。毎回走らせる
+  e2e:
+    command:
+    - bash
+    - -c
+    - |
+      npm run build || exit
+      for test in baseline-screen qa-page spec-size spec-list-worktrees.boundary; do
+        node "../../../plugins/kiro/frontend/e2e/$test.cjs" || exit
+      done
+    cwd: .host/app/frontend
+    env: {NODE_PATH: /usr/local/lib/node_modules}
+    inputs: [screen, plugin, runner]
+    versions:
+    - [git, -C, .host, rev-parse, HEAD]
+    - [uv, --version]
+    - [node, --version]
+    - [.host/app/backend/.venv/bin/python, --version]
+    always: true
