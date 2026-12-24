@@ -2,7 +2,7 @@
 同じ名前で読めるようにする。
 
 本体のテストの差し替え(保存先を一時フォルダにする など)と、本体のテストの Lean の呼び出しの補助
-(tests.lean_oracle)は、置き場の conftest.py(app/plugins/conftest.py)が読み込みの道に足す。
+(tests.lean_oracle)は、置き場の conftest.py(plugins/conftest.py)が読み込みの道に足す。
 """
 
 import sys

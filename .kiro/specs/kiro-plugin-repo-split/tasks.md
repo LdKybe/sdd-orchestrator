@@ -102,7 +102,7 @@
   - _Boundary: scripts/host_
   - _Interfaces: host.main_
   - _Requirements: 1.2_
-- [ ] 2.4 サーバーのテストを走らせられるようにする
+- [x] 2.4 サーバーのテストを走らせられるようにする
   - 選んだ部分のテストを走らせ、1 つでも失敗すれば 1 を返す。kiro のコマンドを `PATH` の先頭に加える
   - sdd のプラグインのテストの設定が、`.host/` の共通コードを読み込む。Lean のテストは、sdd の `lean/` に道具を置いてから、そこのモデルを使う
   - 置き場所に頼るテストを、sdd の場所か見本のファイルを使うように直す。設計の「消すテスト」にある 2 つのファイルと、写しをそろえるスクリプトを消す
@@ -270,3 +270,5 @@
 - 1.3: `kiro-lean init` は、`lean/OracleLib.lean` のほかに `lean/.gitignore` も置く。web の git の管理から道具を外す 6.3 までは、置き直すと `lean/.gitignore` が管理外のファイルとして残るので、消してからコミットする。
 - 1.4: 走らせ方は `PYTHONPATH=<kiro の backend/> uv run --no-project python -m unittest discover -s .kiro/specs/kiro-plugin-repo-split/move`。設計に無い確認を 1 つ加えた。`finish` と `remove` は、このスペックが web の今の仕様に反映される前に走らせると、何も書かずに終了コード 1 を返す。
 - 1.4: 一時フォルダに作った今の仕様の写しで、反映、`finish`、`remove` の順に走らせた。要件に過不足は無いが、`kiro-baseline check` は、前からある誤り(もう無いモデルの式の写し)のために終了コード 1 になった。sdd の側は `spec-viewer`(`SpecOwnership`)、web の側は `agent-role-tools`(`RoleTools`)・`agent-worktrees`(`AgentWorktrees`)・`work-records`(`SpecOwnership`)で、どれも分ける前から同じ誤りが出る。写しの `spec-viewer` から、もう無いモデルの式の写しを外すと、sdd の 5 つの機能の `kiro-baseline check` は、すべて終了コード 0 になった。1.5 で、直ったあとの今の仕様の写しでもう一度確かめる。
+- 2.4: `plugins/conftest.py` は、`.host/app/plugins/conftest.py` をそのまま読み込んで同じ名前で出す。kiro のテストが使う web の場所(`WEB`・`PLUGINS`)は `kiro_places.py` に足した。実在の QA の記録で比べるテストは、`.host/` にある web の過去のスペックを読む。
+- 2.4: ruff の import の並びの検査は、走らせるフォルダで結果が変わる(`app`・`tests` を自分の物と見るかどうか)。必ず `.host/app/backend` から走らせる。

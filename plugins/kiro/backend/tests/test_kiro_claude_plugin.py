@@ -9,13 +9,11 @@ import re
 from pathlib import Path
 
 import pytest
+from kiro_places import PLUGIN, REPO
 from kiro_spec import files
 from ruamel.yaml import YAML
 
 from app import handoff_tools
-
-PLUGIN = Path(__file__).resolve().parents[2]
-REPO = PLUGIN.parents[2]
 
 
 def read_json(path: Path) -> dict:

@@ -12,6 +12,7 @@ import io
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -25,6 +26,7 @@ _loader.exec_module(host)
 
 SHA = "a" * 40
 OTHER = "b" * 40
+UNITTEST = f"{sys.executable} -m unittest discover -s"
 
 
 class Fake:
@@ -36,8 +38,9 @@ class Fake:
     def __init__(self, root: Path) -> None:
         self.web = root / ".host"
         self.calls: list[tuple[list[str], str, dict[str, str] | None]] = []
-        self.fail: dict[str, tuple[int, str]] = {}  # コマンドに含まれる語 → (終了コード, 標準エラー)
-        self.out: dict[str, str] = {}  # コマンドに含まれる語 → 標準出力
+        # コマンドに含まれる語 → (終了コード, 標準エラー)、標準出力
+        self.fail: dict[str, tuple[int, str]] = {}
+        self.out: dict[str, str] = {}
         self.has_commit = True
         self.head = SHA
 
@@ -153,7 +156,7 @@ class SetupTest(HostTest):
         self.assertIn("npm ci", err)
 
     def test_an_unreadable_host_json_is_reported(self):
-        for text in ("{", "[]", '{"repo": "owner/web", "sha": "main"}', '{"sha": "%s"}' % SHA):
+        for text in ("{", "[]", '{"repo": "owner/web", "sha": "main"}', json.dumps({"sha": SHA})):
             with self.subTest(text):
                 (self.root / "host.json").write_text(text)
                 code, _, err = self.host("setup")
@@ -235,6 +238,63 @@ class NotReadyTest(HostTest):
         code, _, err = self.host("test")
         self.assertEqual(code, 2)
         self.assertIn(OTHER, err)
+
+
+class RunTest(HostTest):
+    """用意のできた web の上で、部分ごとのテストを走らせる。"""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.host("setup")
+        self.run.calls.clear()
+
+    def ran(self) -> list[tuple[str, str]]:
+        """走らせた物(git を除く)の、(コマンド, 走らせたフォルダ)。フォルダは最上位からの相対。"""
+        return [
+            (" ".join(command), os.path.relpath(cwd, self.root))
+            for command, cwd, _ in self.run.calls
+            if command[0] != "git"
+        ]
+
+
+class BackendTest(RunTest):
+    def test_the_server_tests_run_on_the_web_with_the_commands_of_this_kiro(self):
+        code, _, _ = self.host("test", "backend")
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            self.ran(),
+            [
+                (f"{self.root}/plugins/kiro/bin/kiro-lean init", "."),
+                (
+                    "uv run --frozen pytest -q -c pyproject.toml ../plugins/kiro",
+                    ".host/app/backend",
+                ),
+            ],
+        )
+        for _, _, env in self.run.calls[-2:]:
+            self.assertTrue(env["PATH"].startswith(f"{self.root}/plugins/kiro/bin{os.pathsep}"))
+
+    def test_old_copies_of_the_lean_tools_are_put_again(self):
+        names = ("check", "formulas", "OracleLib.lean", ".gitignore")
+        (self.root / "lean").mkdir()
+        for name in (*names, "lakefile.toml"):
+            (self.root / "lean" / name).write_text("古い")
+        self.host("test", "backend")
+        self.assertEqual([p.name for p in (self.root / "lean").iterdir()], ["lakefile.toml"])
+
+    def test_failing_tests_give_1_and_name_the_part(self):
+        for word in ("pytest", "kiro-lean init"):
+            with self.subTest(word):
+                self.run.fail = {word: (1, "")}
+                code, out, _ = self.host("test", "backend")
+                self.assertEqual(code, 1)
+                self.assertIn("backend: 失敗", out)
+
+
+class ScriptsTest(RunTest):
+    def test_the_tests_of_this_tool_run(self):
+        self.assertEqual(self.host("test", "scripts")[0], 0)
+        self.assertEqual(self.ran(), [(f"{UNITTEST} scripts/tests", ".")])
 
 
 if __name__ == "__main__":

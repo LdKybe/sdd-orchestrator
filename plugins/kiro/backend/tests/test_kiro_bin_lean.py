@@ -4,8 +4,7 @@
 
 台本(bin/kiro-lean)は起動せず、台本が呼ぶ入口(`lean_tools.main`)を直に呼ぶ。git の口
 (`lean_tools.git`)は、プロジェクトの最上位を答える偽物にする。台本の本物の起動は
-test_kiro_boundary_bin_lean.py、git の口の本物は test_kiro_boundary_git.py、写しを書き直す台本
-(scripts/sync-installed)は test_kiro_boundary_sync_installed.py が確かめる。
+test_kiro_boundary_bin_lean.py、git の口の本物は test_kiro_boundary_git.py が確かめる。
 """
 
 import subprocess

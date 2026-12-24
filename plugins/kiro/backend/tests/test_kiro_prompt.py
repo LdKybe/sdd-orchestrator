@@ -6,6 +6,7 @@
 from pathlib import Path
 
 import pytest
+from kiro_places import PLUGINS
 from kiro_spec import files
 
 from app import main, plugin_host, plugin_settings
@@ -14,7 +15,6 @@ from tests.test_conversations import close_hosts, install_sdk
 from tests.waits import wait_for_event
 
 KIRO = Path(__file__).resolve().parents[2]
-PLUGINS = KIRO.parent
 PROMPT = files.read_text(KIRO / "prompt.md") if files.exists(KIRO / "prompt.md") else ""
 
 

@@ -6,13 +6,13 @@
 """
 
 import random
-from pathlib import Path
 
 import pytest
+from kiro_places import WEB
 from kiro_spec.qa_yaml import C_DEPTH_LIMIT, MAX_BYTES, YamlProblem, load, reader_in_use
 
-REPO = Path(__file__).resolve().parents[5]
-QA_FILES = sorted(REPO.glob(".kiro/specs/*/qa/*.yaml"))
+# web の過去のスペックにある、実在の QA の記録
+QA_FILES = sorted(WEB.glob(".kiro/specs/*/qa/*.yaml"))
 
 
 def outcome(text: str, *, pure_only: bool) -> tuple[object, ...]:

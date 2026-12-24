@@ -1,7 +1,7 @@
 """YAML を読み書きするパッケージ(ruamel.yaml と、C で書かれた読み取り ruamel.yaml.clib)を用意する。
 
-qa_yaml が、初めて YAML を読み書きするときに `ensure` を呼ぶ。サーバーのコードを読み込むときには呼ばない。
-kiro がインストールする物の置き場 `tools_dir` は、Lean と bubblewrap を入れる lean_install も使う。
+qa_yaml が、初めて YAML を読み書きするときに `ensure` を呼ぶ。サーバーのコードを読み込むときには
+呼ばない。kiro がインストールする物の置き場 `tools_dir` は、lean_install も使う。
 """
 
 import importlib

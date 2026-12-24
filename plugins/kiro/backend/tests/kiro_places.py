@@ -10,3 +10,6 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parents[2]
 REPO = next(p for p in PLUGIN.parents if (p / "lean" / "lakefile.toml").is_file())
 LEAN_DIR = REPO / "lean"
+# scripts/host setup が用意した web と、その中のプラグインの置き場(kiro はここへのリンクで並ぶ)
+WEB = REPO / ".host"
+PLUGINS = WEB / "app" / "plugins"

@@ -10,6 +10,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from kiro_places import LEAN_DIR
 from kiro_spec import baseline
 from kiro_spec.baseline_doc import (
     ChangeRecord,
@@ -22,7 +23,6 @@ from kiro_spec.baseline_doc import (
 pytestmark = pytest.mark.boundary
 
 FRAME = "<!-- lean-formulas:begin model=BaselineReflect -->\n<!-- lean-formulas:end -->\n"
-REPO_LEAN = Path(__file__).resolve().parents[5] / "lean"
 DESIGN = ".kiro/baseline/a/design.md"
 
 
@@ -61,7 +61,7 @@ def test_port_starts_the_tool_with_check_and_the_design(project: Path, capsys) -
 
 
 def test_real_formulas_pass_the_synced_copy_and_fail_a_different_one(project: Path, capsys):
-    (project / "lean").symlink_to(REPO_LEAN)
+    (project / "lean").symlink_to(LEAN_DIR)
     synced = subprocess.run(
         [str(project / "lean/formulas"), "sync", DESIGN],
         cwd=project,

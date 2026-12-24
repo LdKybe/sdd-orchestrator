@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from kiro_places import WEB
 from kiro_spec.quality.adapters import base
 from kiro_spec.quality.adapters.base import Launch, Unreadable
 from quality_boundary import GitProject, script_tool
@@ -18,9 +19,8 @@ from quality_project import Fake, cannot_start, sizing, target, timed_out
 
 pytestmark = pytest.mark.boundary
 
-REPO = Path(__file__).resolve().parents[5]
 RUFF = Path(sys.executable).parent / "ruff"
-OXLINT = REPO / "app" / "frontend" / "node_modules" / ".bin" / "oxlint"
+OXLINT = WEB / "app" / "frontend" / "node_modules" / ".bin" / "oxlint"
 
 
 def launch(root: Path, command: list[str], **keys: Any) -> Launch:
@@ -148,7 +148,7 @@ def test_real_ruff_follows_the_limits_of_the_settings(project):
 
 
 def real_typescript(project: GitProject, limits: dict[str, int]) -> Any:
-    assert OXLINT.exists(), "oxlint が入っていません(app/frontend で npm ci。飛ばさずに失敗する)"
+    assert OXLINT.exists(), "oxlint が入っていません(scripts/host setup で入れる。飛ばさない)"
     source = (
         "// 全角の文字のあるコメント\n"
         "export class Box {\n"

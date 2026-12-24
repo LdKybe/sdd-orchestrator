@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from kiro_places import PLUGINS
 from kiro_spec import qa_yaml
 from test_kiro_api import qa_question
 
@@ -20,7 +21,6 @@ from tests.chat_helpers import start_chat
 
 pytestmark = [pytest.mark.boundary, pytest.mark.usefixtures("fake_git")]
 
-PLUGINS = Path(__file__).resolve().parents[3]  # app/plugins
 
 client = TestClient(app)
 

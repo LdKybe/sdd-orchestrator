@@ -10,9 +10,8 @@
 | `backend/` | サーバー。`kiro_spec/` は本体を読み込まない純粋なパッケージ |
 | `frontend/` | 画面 |
 | `bin/` | 検査と反映と品質の確かめと Lean の道具のコマンド(`qa-check`・`requirements-check`・`kiro-wording`・`kiro-baseline`・`kiro-quality`・`kiro-lean`)と、役ごとの道具の制限(`kiro-guard`)、このフォルダの場所(`kiro-root`)。イメージではコマンドの道に入る |
-| `lean-tools/` | `kiro-lean init` がプロジェクトの `lean/` に写す Lean の道具。6 つはこのリポジトリの `lean/` の写しで、モデルの無い `lakefile.toml` と `.gitignore` はここにだけ置く |
+| `lean-tools/` | `kiro-lean init` がプロジェクトの `lean/` に写す Lean の道具。道具の原本で、このリポジトリの `lean/` にも、ここから置く |
 | `.claude-plugin/`・`skills/`・`agents/`・`hooks/`・`rules/`・`templates/`・`libexec/` | Claude Code のプラグインとしての中身(下の「Claude Code のプラグイン」) |
-| `scripts/sync-installed` | このリポジトリの `lean/` から `lean-tools/` に、Lean の道具を写す |
 
 ## Claude Code のプラグイン
 
@@ -110,7 +109,7 @@ Lean を使う設定(`.kiro/settings/lean.yaml`、決まりは `rules/lean-model
 kiro-lean init     # カレントディレクトリのプロジェクトの lean/ に、無い道具だけを写す。0 = 写せた・全部あった、1 = 書けない
 ```
 
-写す元は `lean-tools/`(イメージでは `/opt/app/plugins/kiro/lean-tools`)。道具の原本はこのリポジトリの `lean/` のままで、直したら `scripts/sync-installed` で `lean-tools/` を書き直し、同じコミットに入れる。写しが原本と同じかは `backend/tests/test_kiro_bin_lean.py` が確かめる。開発では `KIRO_LEAN_TOOLS`(写す元)、`KIRO_LEAN_BACKEND`・`KIRO_LEAN_PYTHON`(パッケージと Python)で上書きできる。
+写す元は `lean-tools/`(イメージでは `/opt/app/plugins/kiro/lean-tools`)。道具の原本はここだけにある。直したら、`scripts/host test lean` が、このリポジトリの `lean/` に置き直してから検査する。開発では `KIRO_LEAN_TOOLS`(写す元)、`KIRO_LEAN_BACKEND`・`KIRO_LEAN_PYTHON`(パッケージと Python)で上書きできる。
 
 ## 画面と API
 

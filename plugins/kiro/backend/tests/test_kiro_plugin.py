@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 from fastapi import APIRouter, FastAPI
+from kiro_places import PLUGINS
 from kiro_spec import files
 
 from app import main, plugin_host, plugin_install, plugin_manifest, plugin_settings, sessions
@@ -55,8 +56,6 @@ def test_backend_folder_is_put_on_import_path(monkeypatch):
 
 # --- 実物のプラグインの置き場で: 画面とサイドバー、ほかのプラグインとの並び ---
 # (3.2、imozuru-plugin からの確かめ直し)
-
-PLUGINS = Path(__file__).resolve().parents[3]  # app/plugins
 
 SPEC_PAGES = {
     ("sidebar", "specs"),

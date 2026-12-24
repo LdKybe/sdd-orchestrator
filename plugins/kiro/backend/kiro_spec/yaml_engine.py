@@ -1,4 +1,4 @@
-"""QA の記録の YAML を、落とし穴を止めて読み書きする中身。入口は qa_yaml で、ほかからは読み込まない。
+"""QA の記録の YAML を、落とし穴を止めて読み書きする中身。ほかからは qa_yaml を通して使う。
 
 ruamel.yaml を import するのはこのモジュールだけ。qa_yaml が、パッケージを用意してから読み込む。
 記録の型(qa_model)は import しない(型の検査は qa_model が受け持ち、ここは文字列と素の dict の
@@ -20,6 +20,7 @@ import re
 from collections.abc import Iterator, Mapping
 from typing import Any
 
+from kiro_spec.qa_yaml import C_DEPTH_LIMIT, MAX_BYTES, YamlProblem, clean_text
 from ruamel.yaml import YAML
 from ruamel.yaml.composer import ComposerError
 from ruamel.yaml.constructor import DuplicateKeyError
@@ -38,8 +39,6 @@ from ruamel.yaml.tokens import (
     StreamStartToken,
     TagToken,
 )
-
-from kiro_spec.qa_yaml import C_DEPTH_LIMIT, MAX_BYTES, YamlProblem, clean_text
 
 # 書き出しの行の幅。既定の 80 では、空白を含む長い日本語の 1 行が折り返された(実測)。折り返すと
 # 開いた人には別の行に見え、手で直したときに改行の意味が変わりやすいので、実質折り返さない幅にする。

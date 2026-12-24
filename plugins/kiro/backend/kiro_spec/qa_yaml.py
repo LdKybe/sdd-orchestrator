@@ -1,8 +1,9 @@
 """QA の記録の YAML を読み書きする入口。
 
-読み書きの中身は yaml_engine にあり、ruamel.yaml を使う。kiro は ruamel.yaml の無い環境でも読み込めるように、
-初めて読み書きするときに yaml_packages でパッケージを用意し、そのあとで yaml_engine を読み込む。
-パッケージを用意できないときは、yaml_packages.PackagesUnavailable を出す(YAML の誤りの YamlProblem とは別)。
+読み書きの中身は yaml_engine にあり、ruamel.yaml を使う。kiro は ruamel.yaml の無い環境でも
+読み込めるように、初めて読み書きするときに yaml_packages でパッケージを用意し、そのあとで
+yaml_engine を読み込む。パッケージを用意できないときは、yaml_packages.PackagesUnavailable を出す
+(YAML の誤りの YamlProblem とは別)。
 """
 
 import importlib

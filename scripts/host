@@ -9,6 +9,7 @@
 """
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -17,6 +18,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 PARTS = ("backend", "frontend", "lean", "trials", "scripts", "lint")
+# kiro-lean init が置き、git の管理に入れない物
+LEAN_TOOLS = ("check", "formulas", "OracleLib.lean", ".gitignore")
 USAGE = f"使い方: scripts/host setup | scripts/host test [{'|'.join(PARTS)} …]"
 
 Run = Callable[..., subprocess.CompletedProcess[str]]
@@ -33,8 +36,8 @@ class Host:
         self.root, self.run = root, run
         self.web = root / ".host"
         self.kiro = root / "plugins/kiro"
-        self.backend = self.web / "app/backend"
-        self.frontend = self.web / "app/frontend"
+        self.backend_dir = self.web / "app/backend"
+        self.frontend_dir = self.web / "app/frontend"
         self.ready = self.web / ".git/kiro-ready"  # setup が最後まで済んだ印。中身はコミット
         self.repo, self.sha = self._pinned()
 
@@ -54,15 +57,16 @@ class Host:
         self.ready.unlink(missing_ok=True)
         self._fetch()
         self._link(self.web / "app/plugins/kiro", self.kiro)
-        self._install(["uv", "sync", "--frozen"], self.backend)
-        self._install(["npm", "ci"], self.frontend)
-        self._link(self.root / "node_modules", self.frontend / "node_modules")
+        self._install(["uv", "sync", "--frozen"], self.backend_dir)
+        self._install(["npm", "ci"], self.frontend_dir)
+        self._link(self.root / "node_modules", self.frontend_dir / "node_modules")
         self.ready.write_text(self.sha, encoding="utf-8")
 
     def _fetch(self) -> None:
         url = self.repo if "://" in self.repo else f"https://github.com/{self.repo}"
         if not (self.web / ".git").is_dir():
-            self._download(["git", "clone", "--quiet", "--no-checkout", url, str(self.web)], self.root)
+            clone = ["git", "clone", "--quiet", "--no-checkout", url, str(self.web)]
+            self._download(clone, self.root)
         if self._git("cat-file", "-e", f"{self.sha}^{{commit}}").returncode != 0:
             self._download(["git", "fetch", "--quiet", url, self.sha], self.web)
         linked = self.web / "app/plugins/kiro"
@@ -80,12 +84,14 @@ class Host:
         if done.returncode != 0:
             raise NotReady(
                 f"web を取得できません({self.repo}):\n{done.stderr}"
-                f"認証のエラーなら、GitHub の PAT の対象に {self.repo} が入っているかを確かめてください"
+                "認証のエラーなら、GitHub の PAT の対象に"
+                f" {self.repo} が入っているかを確かめてください"
             )
 
     def _install(self, command: list[str], cwd: Path) -> None:
         if self.run(command, cwd=cwd, text=True).returncode != 0:
-            raise NotReady(f"依存パッケージをインストールできません({' '.join(command)}、{cwd})")
+            name = " ".join(command)
+            raise NotReady(f"依存パッケージをインストールできません({name}、{cwd})")
 
     @staticmethod
     def _link(link: Path, target: Path) -> None:
@@ -103,16 +109,59 @@ class Host:
         head = self._git("rev-parse", "HEAD").stdout.strip()
         for there in (self.ready.read_text(encoding="utf-8"), head):
             if there != self.sha:
-                raise NotReady(f".host/ のコミット {there} が、host.json の {self.sha} と違います。{again}")
+                raise NotReady(
+                    f".host/ のコミット {there} が、host.json の {self.sha} と違います。{again}"
+                )
 
     def test(self, parts: list[str]) -> bool:
+        """選んだ部分を全部走らせ、結果を並べる。1 つでも失敗すれば False。"""
         self.check_ready()
-        return True
+        results = {part: getattr(self, part)() for part in parts}
+        for part, passed in results.items():
+            print(f"{part}: {'成功' if passed else '失敗'}")
+        return all(results.values())
+
+    def _ok(self, command: list[str], cwd: Path) -> bool:
+        """この kiro のコマンドを PATH の先頭に置いて走らせる。"""
+        path = os.pathsep.join((str(self.kiro / "bin"), os.environ.get("PATH", "")))
+        env = {**os.environ, "PATH": path}
+        return self.run(command, cwd=cwd, env=env, text=True).returncode == 0
+
+    def _place_lean_tools(self) -> bool:
+        """lean/ の道具を原本から置き直す。古い写しでテストしないため。"""
+        for name in LEAN_TOOLS:
+            (self.root / "lean" / name).unlink(missing_ok=True)
+        return self._ok([str(self.kiro / "bin/kiro-lean"), "init"], self.root)
+
+    def backend(self) -> bool:
+        pytest = ["uv", "run", "--frozen", "pytest", "-q", "-c", "pyproject.toml"]
+        return self._place_lean_tools() and self._ok(
+            [*pytest, "../plugins/kiro"], self.backend_dir
+        )
+
+    def frontend(self) -> bool:
+        return False  # 2.5 で作る
+
+    def lean(self) -> bool:
+        return False  # 2.6 で作る
+
+    def trials(self) -> bool:
+        return False  # 2.6 で作る
+
+    def lint(self) -> bool:
+        return False  # 2.7 で作る
+
+    def _unittest(self, folder: str) -> bool:
+        return self._ok([sys.executable, "-m", "unittest", "discover", "-s", folder], self.root)
+
+    def scripts(self) -> bool:
+        return self._unittest("scripts/tests")
 
 
 def main(argv: list[str], *, root: Path, run: Run) -> int:
     command, *parts = argv or [""]
-    if command not in ("setup", "test") or (command == "setup" and parts) or set(parts) - set(PARTS):
+    allowed = {"setup": set(), "test": set(PARTS)}
+    if command not in allowed or set(parts) - allowed[command]:
         print(USAGE, file=sys.stderr)
         return 2
     try:
