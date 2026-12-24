@@ -108,14 +108,14 @@ theorem specList_order (rows : List Row) :
       (waiting a.spec = waiting b.spec → b.changed ≤ a.changed)) := by
   sorry
 
-/-- 同じ待ちを 2 回通知しない。
-    `s` の待ちを覚えたあと、`s` が変わらなければ、どちらの通知も出さない。 -/
+/-- 同じ承認待ちや回答待ちを 2 回通知しない。
+    `s` の承認待ちと回答待ちを記録したあと、`s` が変わらなければ、どちらの通知も出さない。 -/
 theorem no_repeated_notice (s : Spec) :
     notifyApproval (remember s) s = false ∧ notifyAnswer (remember s) s = false := by
   sorry
 
-/-- 待ちでなかったスペックが待ちになれば、必ず通知する。
-    覚えた時点の `s` が承認待ちでなく、今の `t` が承認待ちなら承認待ちの通知を、`s` が回答待ちでなく `t` が回答待ちなら回答待ちの通知を出す。 -/
+/-- 承認待ちでなかったスペックが承認待ちになるか、回答待ちでなかったスペックが回答待ちになれば、必ず通知する。
+    記録した時点の `s` が承認待ちでなく、今の `t` が承認待ちなら承認待ちの通知を、`s` が回答待ちでなく `t` が回答待ちなら回答待ちの通知を出す。 -/
 theorem new_wait_is_notified (s t : Spec) :
     (awaitingApproval s = false → awaitingApproval t = true → notifyApproval (remember s) t = true) ∧
     (awaitingAnswer s = false → awaitingAnswer t = true → notifyAnswer (remember s) t = true) := by
@@ -128,8 +128,8 @@ theorem notice_only_when_waiting (seen : Seen) (s : Spec) :
     (notifyAnswer seen s = true → awaitingAnswer s = true) := by
   sorry
 
-/-- 利用者が画面で操作しても、まだ通知していない待ちの通知は失われず、通知した待ちの通知が増えもしない。
-    覚えを `settle` で直す前と後で、`s` についてどちらの通知を出すかは同じ。 -/
+/-- 利用者が画面で操作しても、まだ通知していない承認待ちや回答待ちの通知は失われず、通知済みの物をもう一度通知することもない。
+    記録を `settle` で直す前と後で、`s` についてどちらの通知を出すかは同じ。 -/
 theorem settle_keeps_new_notices (seen : Seen) (s : Spec) :
     notifyApproval (settle seen s) s = notifyApproval seen s ∧
     notifyAnswer (settle seen s) s = notifyAnswer seen s := by

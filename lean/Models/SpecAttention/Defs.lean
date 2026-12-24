@@ -31,7 +31,7 @@ inductive Act where
   | unarchive
   deriving DecidableEq, Repr
 
-/-- 端末に通知した待ちの覚え。`approval` は承認待ちを通知したか、`questions` は通知した未回答の質問の番号。 -/
+/-- 端末に通知した承認待ちと回答待ちの記録。`approval` は承認待ちを通知したか、`questions` は通知した未回答の質問の番号。 -/
 structure Seen where
   approval  : Bool
   questions : List Nat
@@ -99,11 +99,11 @@ def listBefore (a b : Row) : Bool :=
 def specList (rows : List Row) : List Row :=
   rows.mergeSort listBefore
 
-/-- 今の待ちを覚える。 -/
+/-- 今の承認待ちと回答待ちを記録する。 -/
 def remember (s : Spec) : Seen :=
   { approval := awaitingApproval s, questions := openQuestions s }
 
-/-- 利用者が画面で操作したあとの覚え。済んだ待ちだけを外し、まだ通知していない待ちは足さない。 -/
+/-- 利用者が画面で操作したあとの記録。済んだ承認待ちと回答待ちだけを外し、まだ通知していない物は足さない。 -/
 def settle (seen : Seen) (s : Spec) : Seen :=
   { approval := seen.approval && awaitingApproval s, questions := seen.questions.filter (fun q => (openQuestions s).contains q) }
 
