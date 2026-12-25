@@ -1,6 +1,7 @@
 # spec-batch の出どころと、変えた所
 
 - 取り込み元: cc-sdd 3.1.0(`npx cc-sdd@3.1.0 --claude-skills --lang ja`)。リポジトリは https://github.com/gotalab/cc-sdd
+- ライセンスと、cc-sdd を元にしたほかのファイルの一覧: [`licenses/cc-sdd/`](../../licenses/cc-sdd/UPSTREAM.md)
 - 取り込んだ日: 2026-12-02(コミット `0e48e87`)。プロジェクトに写していた前の版の本文は、コミット `830fbe66` にある。
 - 取り込み元の本文は自由に書き換える。変えた所と理由を、ここに書き残す。
 
