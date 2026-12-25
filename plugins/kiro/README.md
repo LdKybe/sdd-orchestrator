@@ -242,8 +242,9 @@ API はどれも `/api/plugins/kiro` の下にある。パスはこのフォル�
 - **スペックと steering の画面**: プロジェクトの `.kiro/specs/` と `.kiro/steering/` を読む画面。
   書き換えられるのは、スペックの QA の記録の回答だけ(下の「QA への回答」)。開いた時点のファイル(コミットしていない書きかけを含む)を出し、
   開いている間は取り直さない(QA の記録だけは、2 秒ごとと、エージェントの作業が終わったとき、送信の前に読み直す)。読み込み直すと、その時点の内容になる。
-  - **スペック一覧**(`/projects/<project>/specs`、`frontend/pages/specs.tsx`): 最後に更新された順に、
-    名前と進み具合(段階、要件・設計・タスクの承認、タスクの完了数/総数、更新日時)を並べる。進み具合は `spec.json` と
+  - **スペック一覧**(`/projects/<project>/specs`、`frontend/pages/specs.tsx`): 名前と進み具合
+    (段階、要件・設計・タスクの承認、タスクの完了数/総数、更新日時)を並べる。承認待ちか回答待ちのスペックを上に出し、
+    承認待ちか回答待ちの物どうし、どちらでもない物どうしは、それぞれ更新の新しい順にする。進み具合は `spec.json` と
     `tasks.md` のチェックボックス(コードフェンスの中は数えない)から求め、読めないときは「不明」と出す。
     `tasks.md` が無ければ「タスクなし」。
     - **作業中の行**: 進めている会話(下の「スペックを進めている会話」)が終了していないスペックは、その会話の作業用フォルダから読んだ行にし、
@@ -276,7 +277,8 @@ API はどれも `/api/plugins/kiro` の下にある。パスはこのフォル�
     プロジェクト / steering / ファイルの名前。
   - 無いプロジェクト・スペック・書類・steering のファイルを開くと、画面の中に「見つかりません」と「スペック一覧に戻る」を出す(`frontend/components/not-found.tsx`)。
 - **スペックと steering の経路**: 読み出しだけの GET が 6 本(`backend/routes.py`、検証は `backend/kiro_spec/specs.py`)。
-  - `GET /api/plugins/kiro/projects/{project}/specs`: スペックの一覧と進み具合。新しい順(同じ日時は名前の順)。
+  - `GET /api/plugins/kiro/projects/{project}/specs`: スペックの一覧と進み具合。承認待ちか回答待ちの物が先で、
+    それぞれの中は更新の新しい順(同じ日時は名前の順)。並べるのは `kiro_spec/screens.py` の `spec_rows` で、画面は受け取った順に出す。
     本体のスペックと、進めている会話が終了していないスペックをその会話の作業用フォルダから読んだ物を、進めている会話の
     記録で合わせる(`backend/spec_holders.py`、規則は `kiro_spec/holders.py` の `list_rows`、Lean のモデル
     `lean/Models/SpecHolders`)。git も会話の記録も読まない。分割の印のあるスペックは出さない。
@@ -304,6 +306,15 @@ API はどれも `/api/plugins/kiro` の下にある。パスはこのフォル�
     プロジェクトやスペックの名前の位置に `%2F` を含む URL は、経路に当たらず FastAPI 既定の 404(`{"detail": "Not Found"}`)になる。
     書類と steering の名前の位置の `%2F`(`..%2F` など)は経路に当たり、検証で同じ 404(`Not found`)になる。
     応答はすべて `Cache-Control: no-store`。ターンが動いていても同じように読む。
+- **承認待ちと回答待ちの件数**(`backend/counts.py` の `sidebar_counts`): サイドバーの項目に出す件数を、本体に渡す関数。
+  `backend/__init__.py` が `router` と並べて公開し、件数を受け取る仕組みのある本体が、この名前で見つけて呼ぶ。仕組みの無い本体は
+  この関数を見ないので、件数が出ないだけで、ほかは変わらない。`plugin.json` には何も書かない。
+  - `sidebar_counts(project)` は `{"specs": <承認待ちのスペックの数>, "qa": <未回答の質問の数の合計>}` を返す。キーは `plugin.json` の
+    `sidebar` の `id` で、0 件でも両方を入れる。アーカイブ済みのスペックは数えない。プロジェクトが無ければ `None`、
+    プロジェクトはあるのに数えられなければ例外(0 を返すと、待っている物が無いように見えるため)。
+  - 数えるのは `kiro_spec/screens.py` の `ScreenService.counts`。スペックの一覧と同じ読み出しと判定(`kiro_spec/attention.py`)を使うので、
+    一覧の「承認待ち」「回答待ち」の表示と食い違わない。Lean のモデルは `lean/Models/SpecAttention`。
+  - 呼ばれるたびに、今のファイルから数える。結果を使い回すこと、取り直す間隔、kiro が無効のプロジェクトで出さないことは、本体が受け持つ。
 - **スペックを進めている会話**(`backend/spec_holders.py`、規則は `kiro_spec/holders.py`、Lean のモデル `lean/Models/SpecHolders`):
   スペックごとに 1 つの会話を、本体の保存データの `spec-holders/<プロジェクト>.json` に記録する。一覧の作業中の行、
   「会話に戻る」の移り先、QA の「回答を送信」の送り先、会話の画面のスペックは、どれもこの記録から決め、会話の記録を読まない。
