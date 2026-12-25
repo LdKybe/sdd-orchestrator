@@ -124,7 +124,9 @@ checks:
     env:
       KIRO_QUALITY_BACKEND: '{root}/plugins/kiro/backend'
       KIRO_QUALITY_PYTHON: '{root}/.host/app/backend/.venv/bin/python'
+    # sha256sum は、中で走るテストが使う Lean の道具の写しの分。lean-check と同じに、ここで数える
     versions:
+    - [sha256sum, lean/formulas, lean/OracleLib.lean]
     - [git, -C, .host, rev-parse, HEAD]
     - [uv, --version]
     - [node, --version]

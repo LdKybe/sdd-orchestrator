@@ -237,7 +237,7 @@
   - _Reviewed: 15a7b4d_
 
 - [ ] 9. 最終の検証の前の直し
-- [ ] 9.1 `quality` の記録が、Lean の道具の古い写しに対する結果を返さないようにする
+- [x] 9.1 `quality` の記録が、Lean の道具の古い写しに対する結果を返さないようにする
   - 設計の「sdd の設定」のとおり、`quality` の `versions` に、`lean/formulas` と `lean/OracleLib.lean` の `sha256sum` を足す。今ある 4 つは残す
   - `CLAUDE.md` の、`lean-check` の前に `kiro-lean init` で写しを置くという説明に、`quality` を加える。写しが無いまま `quality` を走らせると、検査は走るが、その回の記録が残らないことも書く
   - `kiro-check narrowed --base <この変更の前のコミット>` が設定の誤りを出さず、足したコマンドを最上位のフォルダで走らせると終了コード 0 で終わる。`quality` は重いので、このタスクでは走らせず、最終の検証で走らせる
