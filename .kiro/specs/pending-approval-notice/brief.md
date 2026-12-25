@@ -1,6 +1,6 @@
 # Brief: pending-approval-notice
 
-このスペックは、2026-12-23 に web(agent-web-developer)で聞き取り、kiro を移したあとに始めることにして止めていた(Q-06)。2026-12-24 の利用者の指示(下の「利用者の言葉」の 5)で、sdd-orchestrator(以下 sdd)に引き継ぎ、ここで再開した。実装は、`kiro-plugin-repo-split` のタスク 5.2(本番でインストールした kiro の確認)が web で済むのを待たずに始める。このスペックの変更を sdd の main に入れるのは、`kiro-plugin-repo-split` のタスク 7(kiro を消した web の確認)が済んだあとで、それまではブランチ `agent/pending-approval-notice` の上で進める。`kiro-plugin-repo-split` のタスク 5〜7 で kiro に直しが入ったら、`origin/main` を取り込んでから進める。今の仕様への反映(`/kiro:reflect`)は、`split_baseline.py finish` が sdd で済むまで行わない。
+このスペックは、2026-12-23 に web(agent-web-developer)で聞き取り、kiro を移したあとに始めることにして止めていた(Q-06)。2026-12-24 の利用者の指示(下の「利用者の言葉」の 5)で、sdd-orchestrator(以下 sdd)に引き継ぎ、ここで再開した。実装は、ブランチ `agent/pending-approval-notice` の上で進める。sdd の main に入れる条件と、今の仕様に反映する条件にしていた `kiro-plugin-repo-split` は、2026-12-25 に済んだ。今の条件は、`tasks.md` の「始める条件と、待つ条件」にある。
 
 この文書の「本体」は、Web チャットのプログラムのうち、kiro を除いた物である。本体のコードは web のリポジトリにある。
 
@@ -63,8 +63,8 @@ kiro が承認待ちと回答待ちの件数を数えて本体に渡し、本体
 - 端末への通知
 
 ## Upstream / Downstream
-- **Upstream**: `kiro-plugin-repo-split`(タスク 7 が済むまで main に入れない。実装は、タスク 5.2 を待たずに始める)
-- **Downstream**: 件数を受け取って出す、web のスペック(まだ無い。下の「本体の変更の受け持ち」)
+- **Upstream**: `kiro-plugin-repo-split`(2026-12-25 に済んだ)
+- **Downstream**: 件数を受け取って出す、web のスペック `pending-approval-notice-web`(下の「本体の変更の受け持ち」)
 
 ## 本体の変更の受け持ち
 

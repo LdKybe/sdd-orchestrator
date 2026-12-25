@@ -1212,3 +1212,23 @@ words:
   instead: 保存するデータの形式に項目を追加する
   why: extend the format を訳したような言い回し
   allow: []
+- word: 足す所だけ
+  instead: 追加する部分だけ
+  why: 足し算をする所とも読める。コードの一部を「所」とは、ふつう呼ばない
+  allow: []
+- word: ファイルの口
+  instead: ファイルを読み書きする関数
+  why: 関数や窓口を「口」と呼ぶのは、説明の無い造語である
+  allow: []
+- word: 待っている物が
+  instead: 承認待ちか回答待ちのスペックが
+  why: だれが何を待っているのかが分からない
+  allow: []
+- word: つの求め
+  instead: つの依頼、求めた 2 つの直し
+  why: 「求め」を数えて使うのは、request をそのまま訳したような言い方である
+  allow: []
+- word: web の求め
+  instead: web からの依頼
+  why: 「求め」を request の意味で名詞にするのは、訳したような言い方である
+  allow: []
