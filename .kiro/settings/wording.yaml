@@ -1232,3 +1232,7 @@ words:
   instead: 試験で試されなかった書き換え
   why: 走るのは試験で、書き換えは走らない
   allow: []
+- word: 黙って戻
+  instead: 気づかないまま戻る
+  why: 英語の silently をそのまま移した言い方
+  allow: []
