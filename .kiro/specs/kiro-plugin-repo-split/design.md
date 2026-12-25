@@ -353,7 +353,8 @@ def main(argv: list[str], *, root: Path, run: Callable[..., subprocess.Completed
 | `scripts/host setup` | `host.json` のコミットの web を `.host/` に用意し、kiro をリンクし、依存パッケージをインストールする |
 | `scripts/host test [部分 …]` | 用意した web の上でテストを走らせる。部分は `backend`・`frontend`・`lean`・`trials`・`scripts`・`lint`。省くと全部 |
 
-- **setup の順番**: `.host/` が無ければ clone する。あれば、指定のコミットだけを取得する。次に、そのコミットに切り替え、`.host/app/plugins/kiro` を `plugins/kiro` へのリンクに置き換え、`uv sync --frozen` と `npm ci` を走らせ、最上位の `node_modules` を `.host/app/frontend/node_modules` へのリンクにする。何度走らせても同じ結果になる。
+- **setup の順番**: `.host/` が無ければ clone する。あれば、指定のコミットだけを取得する。次に、そのコミットに切り替え、`.host/app/plugins/kiro` を `plugins/kiro` へのリンクに置き換え、`uv sync --frozen`、YAML のパッケージのインストール、`npm ci` をこの順に走らせ、最上位の `node_modules` を `.host/app/frontend/node_modules` へのリンクにする。何度走らせても同じ結果になる。
+- **YAML のパッケージ**: `plugins/kiro/backend/kiro_spec/yaml-requirements.txt` のパッケージを、`uv pip install --require-hashes` で、ハッシュを確かめて web の仮想環境に入れる。kiro のテストは `ruamel` を読み込むが、kiro を外した web の依存には `ruamel` が無いためである。`uv sync` はロックファイルに無い物を消すので、そのあとに入れる。
 - `.host/` は使い捨てで、中を直さない。取得のたびに、中の変更は捨てる(`git checkout -f`。リンクの先の kiro のファイルは変わらない)。README にそう書く。
 - **test の実行**: `plugins/kiro/bin` を `PATH` の先頭に加える。`backend` は `.host/app/backend` で pytest、`frontend` は `scripts/vitest.config.ts` を使って vitest、`lean` は道具を置き直してから `lean/check` と `lean/tests`(テストの対象は `lean-tools/` の原本)、`trials` と `scripts` は標準の `unittest`、`lint` は ruff、oxlint、画面の文の検査(`lint/ui-wording.ts`)、画面の型の検査(`tsc -b`)を走らせる。
 - **lint の対象**: ruff と画面の文の検査は、リンクの先をたどらず、kiro のファイルを 1 つも見ないまま成功する(試して確かめた)。そのため、`plugins/kiro` の場所を直接渡す。対象のファイルが 0 個なら失敗にする。
