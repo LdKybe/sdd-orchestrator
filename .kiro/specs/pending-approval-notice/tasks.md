@@ -105,6 +105,7 @@
   - 足したテストと、`scripts/host test` の全部が通る
   - _Interfaces: plugin_host.load, ScreenService.spec_rows_
   - _Requirements: 3.1, 3.2_
+  - _Reviewed: fc26944_
 
 - [x] 5.2 説明を足し、時間を測り、品質検査を通す
   - kiro の `README.md` に、`sidebar_counts` と一覧の並び順の説明を足す
@@ -113,6 +114,7 @@
   - プロジェクトの品質検査が、終了コード 0 で通る
   - _Boundary: plugins/kiro/README.md_
   - _Requirements: 1.1, 2.4, 2.5, 3.1_
+  - _Reviewed: fc26944_
 
 - [ ] 6. 本体と組み合わせた確認(web のスペックが済むのを待つ)
 - [ ] 6.1 件数を受け取る仕組みの入った本体に、テストに使う本体を切り替える
