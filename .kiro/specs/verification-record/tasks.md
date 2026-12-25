@@ -266,7 +266,7 @@
   - _Conditions approved: resume_waits_iff_same_running, waited_result_is_returned, waited_without_result_runs @ 17607fc_
   - _Reviewed: 5eee955_
 
-- [ ] 10. 最終の検証で見つかった所の直し
+- [x] 10. 最終の検証で見つかった所の直し
 - [x] 10.1 main を取り込んだあとの検証でも、判断の要る確認は全体を読み直す決まりにする
   - 最終の検証のスキルの、合格のあとに main を取り込んだときの段落で、最後の文を直す。今の文は、判断の要る確認を、取り込みで変わった所だけで済ませるように読める。E〜H は、ふつうの検証と同じように、全体について行うと書く。「D.8 は書かれたとおりに行う」という決まりは、消さずに残す
   - 検査の記録の決まりの文書で、判断の要る確認は記録で済ませられないと書いた所に、main を取り込んだあとも全体を読み直すことを足す
@@ -282,7 +282,7 @@
   - _Boundary: backend/tests/test_kiro_checks_run.py, backend/tests/test_kiro_checks_parts.py_
   - _Interfaces: checks.cli.main, checks.parts.open_parts_
   - _Requirements: 3.1, 9.1_
-- [ ] 10.3 kiro の版を 1.18.6 に上げる
+- [x] 10.3 kiro の版を 1.18.6 に上げる
   - `plugins/kiro/plugin.json` と `plugins/kiro/.claude-plugin/plugin.json` の `version` を、同じ `1.18.6` にする
   - 版は検査の入力に入っているので、10.1 と 10.2 のあと、最終の検証の前に上げる。始める前に `git fetch` をしてから `origin/main` の版を見て、1.18.6 以上になっていたら、取り込んでから、それより大きい版にする
   - 2 つのファイルの版が同じで、`origin/main` の版より大きい
