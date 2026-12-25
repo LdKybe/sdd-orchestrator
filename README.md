@@ -41,6 +41,10 @@ scripts/host test       # 全部のテストと lint。部分だけなら script
 
 フォルダの構成は [`.kiro/steering/structure.md`](.kiro/steering/structure.md)、作業の手順は [`.kiro/steering/workflow.md`](.kiro/steering/workflow.md) にある。
 
+## 写した物の著作権の表示
+
+kiro の一部は、cc-sdd と grilling(どちらも MIT License)を写した物か、元にした物である。出どころと著作権の表示は [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) にある。このリポジトリ全体のライセンスは、まだ決めていない。
+
 ## 元になった web のコミット
 
 kiro は agent-web-developer から移した。`web-import` ブランチに、web の中身を変えずに写したコミットだけがある。これより前の変更の経緯は、web の履歴と過去のスペックで読める。
