@@ -243,6 +243,7 @@
   - `kiro-check narrowed --base <この変更の前のコミット>` が設定の誤りを出さず、足したコマンドを最上位のフォルダで走らせると終了コード 0 で終わる。`quality` は重いので、このタスクでは走らせず、最終の検証で走らせる
   - _Boundary: .kiro/settings/checks.yaml, CLAUDE.md_
   - _Requirements: 2.1, 10.1_
+  - _Reviewed: 5eee955_
 - [x] 9.2 消した検査を、狭めた変更の一覧に出す
   - 先に、入口の関数を通したテストを書く。`always` の付いた検査を消したときと、検査の名前を変えたときの 2 つである
   - 前の設定にあって今の設定に無い検査を、`<検査>: 検査を消した` の形で一覧に出す。名前を変えたときは、前の名前がこの形で出る。今ある変更の行は変えず、消した検査の行は、そのあとに、前の設定に書いてあった順で並べる
@@ -253,6 +254,7 @@
   - _Boundary: settings, rules/check-records.md_
   - _Interfaces: checks.cli.main_
   - _Requirements: 3.4_
+  - _Reviewed: 5eee955_
 - [x] 9.3 待ったあとにもう一度待つ場合を、直したモデルと比べる
   - モデルの `resume` は、待ったあとの鍵が待つ前と同じで、同じ検査がほかにまだ走っていれば、`wait` を返すようになった。モデルと、実装の決め方は書き換えない
   - `test_resume_matches_the_model` の `waited_again` から `and changed` を外し、2 回以上待った例を、すべてモデルの `wait` と比べる。その上のコメントも合わせる
@@ -262,6 +264,7 @@
   - _Interfaces: checks.cli.main_
   - _Requirements: 4.1, 4.2_
   - _Conditions approved: resume_waits_iff_same_running, waited_result_is_returned, waited_without_result_runs @ 17607fc_
+  - _Reviewed: 5eee955_
 
 ## Implementation Notes
 - 3.1: シンボリックリンクの行き先を読む関数が `kiro_spec.files` に無かったので、`read_link` を足した。web のインメモリの実装には、`lock_polling` と同じように `tests/conftest.py` で加える。web の変更は要らない。
