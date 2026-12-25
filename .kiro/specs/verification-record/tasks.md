@@ -1,8 +1,8 @@
 # Implementation Plan
 
-**始める条件**: 残っているのは、タスク 9(9.1〜9.3)だけである。ブランチ `agent/verification-record` の上で、すぐに始めてよい。実装に使う `files.lock_polling` と、kiro-plugin-repo-split の直しは、`origin/main`(`5e630b1`)から取り込んである。
-- タスク 9 が済んだら最終の検証に進み、GO になりしだい `main` に入れる(設計の「main に入れる順と、共有のファイル」)。
-- タスクの中では、`plugin.json` の `version` と `.kiro/steering/roadmap.md` を変えない。`main` に入れるときに変える。
+**始める条件**: 残っているのは、タスク 10(10.1〜10.3)だけである。ブランチ `agent/verification-record` の上で、すぐに始めてよい。`origin/main` を `93c3f18` まで取り込んであり、実装に使う `files.lock_polling` と、kiro-plugin-repo-split の直しも、その中に入っている。
+- タスク 10 が済んだら最終の検証に進み、GO になりしだい `main` に入れる(設計の「main に入れる順と、共有のファイル」)。
+- `plugin.json` の `version` は、10.3 で上げる。ほかのタスクでは変えない。`.kiro/steering/roadmap.md` は、`main` に入れるときに変える。
 
 **テストの決まり**: 実時間がたつのを待つテストを作らない。やり方は、設計の「時間を待たないこと」のとおり。
 
@@ -230,7 +230,7 @@
   - `CLAUDE.md` に、検査の名前と走らせ方、テストの全件に入る検査、リポジトリの `kiro-check` を起動する方法を書く
   - 全部の検査を `kiro-check` から 1 回ずつ走らせ、`.kiro/specs/` の下の書類を変えてから、もう 1 回ずつ起動する。2 回目は、`e2e` だけが走り、ほかは記録の結果が返る
   - `host.json` を変えると、`host.json` を入力に数える検査が、記録の結果で済まずにもう一度走ることを、時間のかからない検査で確かめる。変更は元に戻す
-  - 記録の結果が返るまでの時間をはかり、設計の「文書と設定の確かめ」の sdd の項目の結果と一緒に、`research.md` に残す
+  - 記録の結果が返るまでの時間をはかり、設計の「文書と設定の確認」の sdd の項目の結果と一緒に、`research.md` に残す
   - `kiro-check list` に、2 回分の回数と省いた時間が出る
   - _Boundary: CLAUDE.md, research.md_
   - _Requirements: 2.1, 6.6, 8.1, 10.1, 10.2, 10.3, 10.4_
@@ -265,6 +265,30 @@
   - _Requirements: 4.1, 4.2_
   - _Conditions approved: resume_waits_iff_same_running, waited_result_is_returned, waited_without_result_runs @ 17607fc_
   - _Reviewed: 5eee955_
+
+- [ ] 10. 最終の検証で見つかった所の直し
+- [ ] 10.1 main を取り込んだあとの検証でも、判断の要る確認は全体を読み直す決まりにする
+  - 最終の検証のスキルの、合格のあとに main を取り込んだときの段落で、最後の文を直す。今の文は、判断の要る確認を、取り込みで変わった所だけで済ませるように読める。E〜H は、ふつうの検証と同じように、全体について行うと書く。「D.8 は書かれたとおりに行う」という決まりは、消さずに残す
+  - 検査の記録の決まりの文書で、判断の要る確認は記録で済ませられないと書いた所に、main を取り込んだあとも全体を読み直すことを足す
+  - 減らしてよいのは、コマンドで走らせる検査だけである。検査の走らせ方と `--fresh` の決まりは変えない
+  - 2 つの文書を通して読み、判断の要る確認の範囲を狭める文が残っていない
+  - _Boundary: skills/validate-impl, rules/check-records.md_
+  - _Requirements: 6.4, 6.5_
+- [ ] 10.2 YAML のパッケージが無いときのテストで、本物の `uv` を起動しないようにする
+  - 直すのは、`test_without_the_yaml_package_nothing_runs` と `test_without_the_yaml_package_the_reason_is_unknown` の 2 件である
+  - 設計の Test Boundaries の `uv` の行のとおり、`subprocess.Popen` を、`FileNotFoundError` を出す偽物に替える。`test_kiro_behavior.py` の `test_without_the_yaml_packages_it_says_it_could_not_check` と同じ形にする。`PATH` に `uv` が無いことに頼っているコメントも直す
+  - 確かめる内容(検査を走らせずに終了コード 2 で終わること、理由の文)は変えない。実装のコードも変えない
+  - 2 件が通り、偽物の `Popen` に `uv` のコマンドが渡ったことも、テストの中で確かめている
+  - _Boundary: backend/tests/test_kiro_checks_run.py, backend/tests/test_kiro_checks_parts.py_
+  - _Interfaces: checks.cli.main, checks.parts.open_parts_
+  - _Requirements: 3.1, 9.1_
+- [ ] 10.3 kiro の版を 1.18.6 に上げる
+  - `plugins/kiro/plugin.json` と `plugins/kiro/.claude-plugin/plugin.json` の `version` を、同じ `1.18.6` にする
+  - 版は検査の入力に入っているので、10.1 と 10.2 のあと、最終の検証の前に上げる。始める前に `git fetch` をしてから `origin/main` の版を見て、1.18.6 以上になっていたら、取り込んでから、それより大きい版にする
+  - 2 つのファイルの版が同じで、`origin/main` の版より大きい
+  - _Boundary: plugins/kiro/plugin.json, plugins/kiro/.claude-plugin/plugin.json_
+  - _Depends: 10.1, 10.2_
+  - _Requirements: 2.1_
 
 ## Implementation Notes
 - 3.1: シンボリックリンクの行き先を読む関数が `kiro_spec.files` に無かったので、`read_link` を足した。web のインメモリの実装には、`lock_polling` と同じように `tests/conftest.py` で加える。web の変更は要らない。

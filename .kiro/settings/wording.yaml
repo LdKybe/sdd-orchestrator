@@ -1144,3 +1144,43 @@ words:
   instead: 先に走っていた検査
   why: 待つ側の検査とも、待たれていた検査とも読める
   allow: []
+- word: '`boundary` の印'
+  instead: マーカー `boundary`
+  why: pytest のマーカーを「印」とは、ふつう呼ばない
+  allow: []
+- word: 待ち合わない
+  instead: 終わるのを待たない
+  why: 「待ち合う」は、場所を決めて会うことと読める
+  allow: []
+- word: 流しながら控える
+  instead: 流しながら、控えを取る
+  why: 「控える」は、しないようにするとも読める
+  allow: []
+- word: 流して控える
+  instead: 流し、控えを取る
+  why: 「控える」は、しないようにするとも読める
+  allow: []
+- word: 版の確かめ
+  instead: 版の確認
+  why: 「確かめ」はふつう名詞として使わない
+  allow: []
+- word: 設定の確かめ
+  instead: 設定の確認
+  why: 「確かめ」はふつう名詞として使わない
+  allow: []
+- word: 待つ間の休み
+  instead: 待つ間の一時停止
+  why: 処理を少しの間止めることを「休み」とは、ふつう言わない
+  allow: []
+- word: 休みに入った
+  instead: 一時停止に入った
+  why: 処理を少しの間止めることを「休み」とは、ふつう言わない
+  allow: []
+- word: zlib で縮め
+  instead: zlib で圧縮し
+  why: データの圧縮を「縮める」とは、ふつう言わない
+  allow: []
+- word: 検証と同じに
+  instead: 検証と同じように
+  why: 「〜と同じに行う」は不自然な言い方
+  allow: []
