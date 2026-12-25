@@ -13,10 +13,12 @@ from collections.abc import Sequence
 from typing import NoReturn
 
 from kiro_spec import files
-from kiro_spec.quality import diff, model, result, runner
+from kiro_spec.quality import diff, model, result, reuse, runner
 from kiro_spec.yaml_packages import PackagesUnavailable
 
 PASSED, FAILED, NOT_RUN = 0, 1, 2
+SKELETON = 97
+REAL = reuse.Deps()
 # 結果の JSON の書き方(日本語をそのまま、字下げは 2)
 _JSON = {"ensure_ascii": False, "indent": 2}
 
@@ -38,13 +40,22 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("--phase", required=True, choices=model.PHASES)
     check.add_argument("--base", required=True)
     check.add_argument("--head", default="HEAD")
+    check.add_argument("--fresh", action="store_true", help="保存した結果を使わず、全部をはかる")
+    check.add_argument(
+        "--fail-fast",
+        action="store_true",
+        help="直前に生き残りのあった関数を先にはかり、残っていれば、残りをはからずに不合格を返す",
+    )
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None, deps: reuse.Deps = REAL) -> int:
     request: result.Request = {"phase": None, "base": None, "head": None}
     try:
         args = _parser().parse_args(argv)
+        if args.fresh or args.fail_fast:
+            print("kiro-quality: SKELETON", file=sys.stderr)
+            return SKELETON
         request = {"phase": args.phase, "base": args.base, "head": args.head}
         repo = diff.Repo(files.cwd())
         request["base"] = repo.resolve(args.base)
