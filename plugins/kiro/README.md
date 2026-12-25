@@ -12,6 +12,7 @@
 | `bin/` | 検査とその記録と反映と品質の確かめと Lean の道具のコマンド(`qa-check`・`requirements-check`・`kiro-wording`・`kiro-baseline`・`kiro-behavior`・`kiro-check`・`kiro-quality`・`kiro-lean`)と、役ごとの道具の制限(`kiro-guard`)、このフォルダの場所(`kiro-root`)。プラグインをインストールすると、名前で呼べる |
 | `lean-tools/` | `kiro-lean init` がプロジェクトの `lean/` に写す Lean の道具。道具の原本で、このリポジトリの `lean/` にも、ここから置く |
 | `.claude-plugin/`・`skills/`・`agents/`・`hooks/`・`rules/`・`templates/`・`libexec/` | Claude Code のプラグインとしての中身(下の「Claude Code のプラグイン」) |
+| `licenses/` | 元にした cc-sdd(MIT License)の著作権の表示と、元にしたファイルの一覧。写したスキル `grilling` の表示は `skills/grilling/` にある。kiro 全体のライセンスではない |
 
 ## Claude Code のプラグイン
 

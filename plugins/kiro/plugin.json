@@ -1,6 +1,6 @@
 {
   "name": "kiro",
-  "version": "1.18.4",
+  "version": "1.18.5",
   "label": "スペック管理(kiro)",
   "description": "スペック・ステアリング・QA の画面と、kiro のスキルと検査を追加します。",
   "contributes": {
