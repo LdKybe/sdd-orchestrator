@@ -34,6 +34,7 @@
 - `kiro-quality` の中の計測、その結果の使い回し、`.kiro/settings/quality.yaml` の新しいキー(quality-check-speed が持つ)
 - テストの待ち時間の決まり(real-time-test-removal が持つ)
 - 品質の設定の画面(quality-settings-screen が持つ)
+- 品質の設定をどのフォルダから読むかを変えることと、それに合わせて記録の鍵を直すこと(quality-settings-screen が持つ)。いまの `kiro-quality` は、作業フォルダの `quality.yaml` を読む。`kiro-check` も同じファイルを入力に含めるので、前の設定での合格の結果が返ることは無い。品質の設定の画面がプロジェクトのフォルダに保存した値は、まだ検査に使われない。`kiro-quality` がプロジェクトのフォルダの設定を読むようになると、`kiro-check` はその違いに気づけない
 - `kiro-behavior` のコマンドと、その証拠の決まり(`rules/behavior.md`)
 - 違う検査どうしが同時に走ることの調整
 
@@ -48,6 +49,7 @@
 - 鍵に含める物を変えたとき → 前の記録は使われなくなるだけで、壊れない。Lean のモデルと合わせて確かめ直す
 - `checks.yaml` のキーの意味を変えたとき → プロジェクトの設定と `rules/check-records.md` を確かめ直す
 - `kiro-quality check` のコミットの指定(`--base`・`--head`)の意味を変えたとき → 組み込みの決まり(下の「kiro-quality だけは、設定が無くてもコミットを読む検査として扱う」)を確かめ直す
+- `kiro-quality` が、作業フォルダの外のファイルを読むようになったとき(quality-settings-screen がプロジェクトのフォルダの設定を読むようにする) → 同じ変更の中で、実際に使う設定の中身を鍵に含める。`checks.yaml` の無いプロジェクトでも、前の設定での合格の結果が返らないように、設定の `versions` だけに頼らず、コミットの指定と同じく、`kiro-quality` への組み込みの決まりにする。ファイルが無いことも、中身の 1 つとして鍵に含める
 
 ## Architecture
 
@@ -94,15 +96,16 @@ graph TB
 - **Not chosen**: 作業フォルダの中(作業フォルダと一緒に消える)。`/tmp`(再起動で消える)。`~/.claude` の下(プロジェクトとの対応を別に持つことになる)。
 
 ### 入力は、作業フォルダの実物から計算する
-- **Decision**: 入力のファイルは `git ls-files --cached --others --exclude-standard` で集め、ファイルごとに、パス、種類(ファイル・実行できるファイル・シンボリックリンク)、中身の SHA-256 を、パスの順に並べて、全体をハッシュにする(1.3)。シンボリックリンクは、リンク先の文字列を中身とする。作業フォルダから消えているファイルは並べない。消したことをコミットする前とあとで、鍵が変わらないようにするためである。git の管理に入らない(無視している)ファイルは数えない。
+- **Decision**: 入力のファイルは `git ls-files --cached --others --exclude-standard` で集め、ファイルごとに、パス、種類(ファイル・実行できるファイル・シンボリックリンク)、中身の SHA-256 を、パスの順に並べて、全体をハッシュにする(1.3)。シンボリックリンクは、リンク先の文字列を中身とする。文字列をそのまま読むために、`kiro_spec.files` に `read_link` を足す。作業フォルダから消えているファイルは並べない。消したことをコミットする前とあとで、鍵が変わらないようにするためである。git の管理に入らない(無視している)ファイルは数えない。
 - **Why**: 検査は作業フォルダに対して走る。コミットのハッシュで結び付けると、コミットしていない変更を見落とす。
 - **Not chosen**: git のツリーのハッシュ(コミットしていない変更が入らない)。更新時刻(中身が同じでも変わる)。
 - **残る穴**: 無視しているファイル(依存パッケージ、`.env`)の違いは、中身では比べない。設定の `versions` に、それを表すコマンドを書いて数える。
 
 ### コミットを読む検査では、コミットの SHA ではなく中身を数える
-- **Decision**: 設定の `commits` に、コミットを渡すオプションの名前を書く。鍵を作るとき、そのオプションの値をコマンドの文字列から除き、代わりに、そのコミットのファイルのうち入力の範囲に入る物のパスと中身のハッシュを数える(3.3)。オプションが付いていないときの既定(`--head=HEAD` など)も書ける。
+- **Decision**: 設定の `commits` に、コミットを渡すオプションの名前を書く。鍵を作るとき、そのオプションの値をコマンドの文字列から除き、代わりに、そのコミットのファイルのうち入力の範囲に入る物のパスと中身のハッシュを数える(3.3)。オプションが付いていないときの既定(`--head=HEAD` など)も書ける。 中身のハッシュには、git が持つオブジェクトの番号を使う。コミットの中身は、コミットの中身とだけ比べるので、作業フォルダのハッシュと作り方が違ってもよい。
 - **Why**: SHA を数えると、書類だけのコミットを足すたびに、品質検査がやり直しになる。main を取り込んだときも、比べる元のコミットの SHA が必ず変わる。中身で比べれば、入力が変わったときだけ走る(6.5)。
 - **Not chosen**: SHA を鍵に入れる(上のとおり)。
+- **見落としを防ぐ決まり**: 値を抜き出せない書き方があれば、設定に `commits` を書いた検査でも、鍵を作れないものとする。縮めたオプション(`--bas`)、短いオプションに値をつなげた形(`-sX`)、シェルの文字列の中の指定である。見落とすと、比べるコミットが違うのに、同じ検査とみなすためである。
 - **注意**: 記録の結果に入っている `base` と `head` の SHA は、記録を作ったときの物になる。範囲の中の中身は同じなので、合否は変わらない。報告には、いまの SHA と、記録を作った時刻を書く。
 
 ### kiro-quality だけは、設定が無くてもコミットを読む検査として扱う
@@ -146,15 +149,15 @@ graph TB
 - **Not chosen**: ファイル記述子を引き継がない(上のとおり重なる)。検査を必ず道連れで止める(強制終了では、止める処理を動かせない)。
 - **残る穴**:
   - 検査が、ファイル記述子を閉じて別のプロセスを起動し、その検査自身も強制終了したときは、残ったプロセスをロックで見つけられない。
-  - `kiro-check` が強制終了したあとに、検査が裏に残したプロセスがファイル記述子を持ち続けると、次の起動が待ち続ける。待っていることを知らせる行に、ロックのファイルの場所を出す。残ったプロセスを止めるか、`--fresh` で起動すれば進める。
+  - `kiro-check` が強制終了したあとに、検査が裏に残したプロセスがファイル記述子を持ち続けると、次の起動が待ち続ける。待っていることを知らせる行に、ロックのフォルダの場所を出す。残ったプロセスを止めるか、`--fresh` で起動すれば進める。
 
 ### 走っている同じ検査があれば、使える記録があっても待つ
-- **Decision**: 起動したときに同じ検査が走っていれば、前の記録があっても、終わるのを待つ。待ったあとは、先に走っていた検査が残した記録か、待ち始めたあとに保存された記録だけを使う。先に走っていた検査の記録は、記録に入れた「実行番号」で見分ける。待ち始める直前に保存された物も、逃さないためである。それが無ければ、前からある記録に頼らずに走らせる(4.1、4.2)。待っている間に鍵が変わっていたら、新しい鍵で初めから決め直す。
+- **Decision**: 起動したときに同じ検査が走っていれば、前の記録があっても、終わるのを待つ。待ったあとは、先に走っていた検査が残した記録か、待ち始めたあとに保存された記録だけを使う。先に走っていた検査の記録は、記録に入れた「実行番号」で見分ける。待ち始める直前に保存された物も、逃さないためである。それが無ければ、前からある記録に頼らずに走らせる(4.1、4.2)。待っている間に鍵が変わっていたら、新しい鍵で初めから決め直す。 鍵が同じでも、同じ検査がほかにもまだ走っていれば、それも待つ(4.1)。
 - **Why**: 要件 4 の 1 番は、走っている検査の結果を返すこと、2 番は、使える記録を残さずに終わったら走らせることを求める。前の記録があるのに同じ検査が走っているのは、だれかが前の結果を疑って走らせ直しているときなので、その結果を待つ意味もある。
 - **Not chosen**: すぐに前の記録を返す(4 の 1 番に反する)。待ったあとに前の記録を返す(4 の 2 番に反する)。
 
 ### ビルドした物が残っているかは、記録に付けたハッシュで確かめる
-- **Decision**: 設定の `makes` に、検査が作るファイルやフォルダを書く。走り終わったときに、その中身のハッシュを記録に付ける。記録を使うのは、いまの作業フォルダの同じ場所の中身が、そのハッシュと同じときだけである(6.7)。不合格のビルドで物ができなかったときは「無い」と記録し、いまも無ければ同じとみなす(2.2)。終了コード 0 なのに物が無い記録は、使わない。`makes` を書いていないビルドで、作った物をあとの手順で使うときは、スキルの決まりが `--fresh` を求める。
+- **Decision**: 設定の `makes` に、検査が作るファイルやフォルダを書く。走り終わったときに、その中身のハッシュを記録に付ける。記録を使うのは、いまの作業フォルダの同じ場所の中身が、そのハッシュと同じときだけである(6.7)。不合格のビルドで物ができなかったときは「無い」と記録し、いまも無ければ同じとみなす(2.2)。 `makes` に書いた物がシンボリックリンクなら、リンク先の文字列に加えて、行き先の中身もハッシュに含める。終了コード 0 なのに物が無い記録は、使わない。`makes` を書いていないビルドで、作った物をあとの手順で使うときは、スキルの決まりが `--fresh` を求める。
 - **Why**: 「残っているはず」という役の判断に頼らずに、機械で確かめられる。
 - **Not chosen**: 作った物を記録に入れて戻す(置き場が大きくなり、書き戻しで作業フォルダを変えてしまう)。
 
@@ -217,7 +220,8 @@ plugins/kiro/
 │   ├── test_kiro_checks_commands.py  # list・prune・narrowed (3.4, 8.1, 8.2)
 │   ├── test_kiro_checks_parts.py   # parts (9.1, 9.2)
 │   ├── test_kiro_checks_lean.py    # モデルとの差分テスト (2.1〜2.5, 3.2, 3.4, 4.1〜4.3)
-│   └── test_kiro_boundary_checks.py  # 本物の git・子プロセス・ロック・ファイル (1.2, 1.3, 1.5, 4.1, 4.2, 4.4)
+│   ├── test_kiro_boundary_checks.py  # 本物の git・子プロセス・ロック・ファイル (1.2, 1.3, 1.5, 4.1, 4.2)
+│   └── test_kiro_boundary_bin_check.py  # bin/kiro-check をプロセスとして起動する (4.4)
 ├── rules/
 │   └── check-records.md            # 役の決まり。走らせ方、証拠、--fresh を付けるとき、報告の書き方 (5.2, 5.3, 5.4, 6.1〜6.7, 7.1, 7.2)
 └── templates/settings/
@@ -228,22 +232,25 @@ lean/Models/VerificationRecord/     # モデル。設計で書いた (2.1〜2.5,
 ```
 
 ### Modified Files
+- `plugins/kiro/backend/kiro_spec/files.py` — リンク先の文字列を、書かれたまま返す `read_link` を足す(1.3)
+- `plugins/kiro/backend/tests/conftest.py` — web のメモリの中の実装に、`read_link` を足す。web は変えない(1.3)
 - `plugins/kiro/skills/verify-completion/SKILL.md` — 説明(`description`)と冒頭の文、Inputs、Gate Function の 3、Lean の「fresh run」、言い訳の表の 2 行を、「いまの中身に対する証拠」に直す(5.1、5.2、5.3)
 - `plugins/kiro/skills/impl/SKILL.md` — 「Discover validation commands」で `checks.yaml` の検査を先に見る。「Verify yourself」、Lean の対象の検査、APPROVED のあとと GO のあとの確認を、`kiro-check` から走らせる。「fresh evidence」の文も合わせる(5.1、6.1)
 - `plugins/kiro/skills/impl/templates/implementer-prompt.md` — 80 行目付近の、検証のコマンドの走らせ方(6.1)
 - `plugins/kiro/skills/impl/templates/reviewer-prompt.md` — 渡す検証のコマンドの形と、役の名前(6.1)
 - `plugins/kiro/skills/review/SKILL.md` — 1、6.5、11.5 の走らせ方と、報告の `CHECK_RECORDS`(6.1、7.1)
-- `plugins/kiro/skills/validate-impl/SKILL.md` — 「Rules that always hold」の「fresh evidence」の文、A、D、D.5、D.7 の走らせ方、main を取り込んだあとの検証、狭めた範囲、報告の `CHECK_RECORDS` と `CHECK_NARROWED`(3.4、5.1、6.1〜6.7、7.1、7.2)
+- `plugins/kiro/skills/validate-impl/SKILL.md` — 「Rules that always hold」の「fresh evidence」の文、A、D、D.5、D.7 の走らせ方、main を取り込んだあとの検証、報告の `CHECK_RECORDS` と `CHECK_NARROWED`。狭めた範囲を報告に載せる確認 D.75 を足す(3.4、5.1、6.1〜6.7、7.1、7.2)
 - `plugins/kiro/rules/lean-model.md` — 「from a fresh run」を、いまの中身に対する結果に直す(5.1、6.1)
 - `plugins/kiro/rules/quality-gate.md` — 「The command」に、`kiro-check` から走らせることを足す(6.1)
 - `plugins/kiro/rules/project-settings.md` — 「Not covered」に、`checks.yaml` は、検査を走らせる作業フォルダの中の物を読む、という説明を足す(3.1)
 - `plugins/kiro/agents/validator.md`・`plugins/kiro/agents/implementer.md` — 検査の走らせ方と、証拠の文(5.2、5.3、6.1、6.2)
 - `plugins/kiro/README.md` — コマンドの一覧と、`kiro-check` の説明(8.1、8.2)
-- `plugins/kiro/backend/setup.cfg` — `test_kiro_boundary_checks.py` が mutmut の写しの中で動かないときだけ、いまある本物のプロセスのテストと同じように外す(1.2)
 - `CLAUDE.md`(sdd) — テストと品質検査を `kiro-check` から走らせる方法(10.1)
 - `lean/lakefile.toml`・`lean/README.md` — モデルの登録(設計で済んだ)
 
 **届けるときに変える物**: `plugins/kiro/plugin.json` と `plugins/kiro/.claude-plugin/plugin.json` の `version`。このブランチでは上げず、`main` に入れるときに上げる。
+
+**変えなくて済んだ物**: `plugins/kiro/backend/setup.cfg`。新しいテストは、どれも mutmut の写しの中で動く。
 
 ## System Flows
 
@@ -350,9 +357,9 @@ kiro-check: 記録の結果(server-tests、記録を作った役 実装者、202
 
 名前の無い検査では、名前の所にコマンドが入る。番号は、記録のファイルの名前である。
 
-- `list`: 検査ごとの、走らせた回数、合計の時間、記録で省いた回数、省いた時間と、全体の合計を出す。続けて、起動の 1 回ずつを、時刻の順に、上の知らせと同じ項目で並べる(7.1、8.1)。
-- `narrowed`: `--base` のコミットの `checks.yaml` と、いまの `checks.yaml` を比べ、記録の結果で済ませる条件を緩める変更を 1 行に 1 つ出す。無ければ、無いと 1 行で出す。種類は、範囲を書いた、範囲を外した、含める物を減らした、除く物を増やした、`always` を外した、`versions`・`commits`・`makes`・`no_verdict` を減らした、`verdicts` を増やした、である(3.4)。`--base` のコミットに `checks.yaml` が無いか、検査が載っていなければ、前は全部のファイルを数えていたとみなす。
-- `prune`: 消した件数を出す。
+- `list`: 検査ごとの、走らせた回数、合計の時間、記録で省いた回数、省いた時間と、全体の合計を出す。続けて、起動の 1 回ずつを、時刻の順に、上の知らせと同じ項目で並べる。行の頭に、起動した時刻と、起動した役を付ける。記録の結果で済んだ行では、起動した役と、記録を作った役が違うことがあるためである(7.1、8.1)。
+- `narrowed`: `--base` のコミットの `checks.yaml` と、いまの `checks.yaml` を比べ、記録の結果で済ませる条件を緩める変更を 1 行に 1 つ出す。そのような変更が無ければ、「無い」ことを 1 行で知らせる。種類は、範囲を書いた、範囲を外した、含める物を減らした、除く物を増やした、`always` を外した、`versions`・`commits`・`makes`・`no_verdict` を減らした、`verdicts` を増やした、検査を消した、である(3.4)。検査の名前を変えると、前の名前は「検査を消した」、新しい名前は前の設定に無い検査として並ぶ。検査を消すと、`always` や `versions` の指定も一緒に無くなる。そのあとで、検査の名前の代わりに、同じコマンドを `kiro-check run` に直接渡すと、記録の結果で済んでしまうことがある。そのため、検査を消したことも報告に載せる。`--base` のコミットに `checks.yaml` が無いか、検査が載っていなければ、前は全部のファイルを数えていたとみなす。`commits` と `no_verdict` を書いていない `kiro-quality` は、組み込みの既定の値で比べる。どちらかの設定に誤りがあれば、終了コード 2 で終わる。
+- `prune`: 消した件数を出す。このコマンドが作る物と名前や形の違うファイルは、消さずに残す。
 
 ### 共有の部品(quality-check-speed との境)
 
@@ -378,23 +385,28 @@ class Unknown:
     """入力の中身や置き場が分からない理由。"""
     detail: str
 
-def open_parts(root: Path, git: Git = system_git) -> Parts | Unknown: ...
+def open_parts(
+    root: Path, git: Git = system_git, now: Callable[[], int] = time.time_ns
+) -> Parts | Unknown: ...
 
 class Parts:
+    store: Store                      # 記録の置き場。kiro-check だけが使う
     def fingerprint(
         self, names: Sequence[str] | None, commits: Sequence[str] = ()
     ) -> str | Unknown: ...
     def key(self, values: Mapping[str, JsonValue]) -> str: ...
     def load(self, area: str, key: str) -> list[Mapping[str, JsonValue]]: ...
     def save(self, area: str, key: str, data: Mapping[str, JsonValue]) -> Unknown | None: ...
+    def add(self, area: str, key: str, data: Mapping[str, JsonValue]) -> str | Unknown: ...
 ```
-- `open_parts`: `root` には、作業フォルダの git の最上位を渡す。最上位でないか、git のリポジトリでなければ `Unknown` を返す。
+- `open_parts`: `root` には、作業フォルダの git の最上位を渡す。最上位でないか、git のリポジトリでなければ `Unknown` を返す。`now` は、記録の番号に使う時刻(ナノ秒)を返す関数である。テストが時計の偽物を渡すための引数なので、ふつうは省く。
 - `fingerprint`: `checks.yaml` の `inputs` に書いた範囲の名前を渡すと、いまの作業フォルダの、その範囲の中身のハッシュを返す。`None` なら、全部のファイル。`commits` を渡すと、そのコミットの、同じ範囲の中身も数える。次のどれかなら `Unknown` を返す: 知らない名前、空の並び、設定の誤り、無いコミット、どのファイルにも合わないパターン、除いたらファイルが残らない範囲、範囲の中のサブモジュールか別の git のリポジトリ。
 - `key`: 値を、キーの順をそろえた JSON にしてハッシュにする。`fingerprint` の結果、コマンド、道具の版、使う側のコードの版などを入れる。
 - `load`: その鍵の記録を、古い順に返す。壊れた記録、決まった形式になっていない記録は入らない。無いときと、置き場を読めないときは空。
 - `area` が決まった形でないときは、`load` も `save` も `ValueError` にする。呼ぶ側のコードの誤りだからである。
 - `kiro-check prune` は、全部の `area` の古い記録を消す。`measures` の記録も、同じ日数で消える。
 - `save`: 1 件を保存する。書けなければ、理由を `Unknown` で返す。例外にしない。
+- `add`: `save` と同じで、保存できたら、記録の番号を返す。番号が要らなければ `save` を使う。
 - **使う側の決まり**:
   1. 走らせる前とあとで `fingerprint` を取り、違えば保存しない。
   2. `Unknown` のときは、保存した結果を使わず、保存もしない。
@@ -408,11 +420,12 @@ class Parts:
 class Deps(Protocol):
     git: Git                 # git を起動して (終了コード, 標準出力のバイト列) を返す
     probe: Probe             # versions のコマンドを起動して (終了コード, 出力) を返す
-    spawn: Spawn             # 検査を起動し、出力を流しながら控える。Finished か Stopped を返す
+    spawn: Spawn             # 検査を起動し、出力を流しながら控える。Finished か Stopped、起動できなければ Unstartable を返す
     turns: Turns             # 同じ検査の順番
     clock: Clock             # いまの時刻、かかった時間、待つ間の休み
 
 class Turns(Protocol):
+    place: str                                                   # 待ち始めの知らせに出す、ロックのフォルダの場所
     def deciding(self) -> AbstractContextManager[Gate]: ...      # gate.lock を持つ間
     def wait(self, runs: Sequence[str]) -> None: ...             # 実行番号の検査が全部終わるまで待つ
 
@@ -429,6 +442,7 @@ class Gate(Protocol):
 | 物 | 形 |
 |---|---|
 | コマンド | 引数の並び(つないだ文字列にはしない)。コミットの指定の値は除く |
+| `{root}` を含む引数 | `--` のあとにそのまま書かれた `{root}`。設定に書いた、置き換わる `{root}` と分けるため |
 | 走らせるフォルダ | 最上位からの相対のパス |
 | 設定の `env`・`verdicts`・`no_verdict` | 書いたままの値 |
 | 入力の中身 | 範囲の中のファイルの、パス・種類・中身のハッシュ |
@@ -461,7 +475,7 @@ checks:
     always: false            # いつも走らせる指定
 ```
 - パスと、パスのパターン(`**`・`*`・`?`)は、最上位からの相対で、意味は `quality.yaml` と同じである。
-- `command`・`cwd`・`env`・`versions`・`makes` では、`{root}` が作業フォルダの最上位の絶対パスに置き換わる。鍵には、置き換える前の文字列を入れる。作業フォルダが違っても、同じ検査として扱うためである。
+- `command`・`cwd`・`env`・`versions`・`makes` では、`{root}` が作業フォルダの最上位の絶対パスに置き換わる。鍵には、置き換える前の文字列を入れる。作業フォルダが違っても、同じ検査として扱うためである。`cwd` が作業フォルダの外を指すときは、設定の誤りとする。
 - `versions` は、最上位で走らせる。
 - 知らないキー、重なる名前、`checks` が指している、`inputs` に無い範囲、`inputs`・`include`・`command` の空の並びや値の無いキーは、設定の誤りとする。空の並びを「何も数えない」と読むと、コードを変えても古い結果が返るためである。理由は、上の「鍵が作れないときは、記録を使わず残さずに走らせる」にある。
 
@@ -476,11 +490,11 @@ checks:
 | `trials-tests` | `scripts/host test trials` | runner, plugin, trials | | 入る |
 | `scripts-tests` | `scripts/host test scripts` | runner | | 入る |
 | `lint` | `scripts/host test lint` | runner, plugin | | 入らない |
-| `quality` | `{root}/plugins/kiro/bin/kiro-quality check` | runner, plugin, lean, quality | `commits`、`env`(`KIRO_QUALITY_BACKEND` と `KIRO_QUALITY_PYTHON`) | 入らない |
+| `quality` | `{root}/plugins/kiro/bin/kiro-quality check` | runner, plugin, lean, quality | `commits`、`env`(`KIRO_QUALITY_BACKEND` と `KIRO_QUALITY_PYTHON`)。`versions` に、道具の写し(`lean/formulas`・`lean/OracleLib.lean`)の `sha256sum` を足す | 入らない |
 | `e2e` | `bash -c` で、画面のビルドと、`plugins/kiro/frontend/e2e/` の 4 つを続けて走らせ、1 つでも失敗したら止まる。`cwd` は `.host/app/frontend`、`env` に `NODE_PATH` | screen, plugin, runner | `always: true` | 入らない |
 
 - 「テストの全件」に入る 5 つが、最終の検証で 1 回は `--fresh` で走らせる物である。この区別は設定には無いので、`checks.yaml` のコメントと `CLAUDE.md` に書く。
-- `lean-check` を `lean-tests` と分けるのは、`scripts/host` を通すと、`lean/check` の終了コード 2(比べる検査を走らせられなかった)が 1 に変わり、最終の検証が NO-GO と手での確認を見分けられないためである。
+- `lean-check` を `lean-tests` と分けるのは、`scripts/host` を通すと、`lean/check` の終了コード 2(比べる検査を走らせられなかった)が 1 に変わり、最終の検証が、NO-GO とすべきか、手での確認を求めるべきかを見分けられないためである。
 - `scripts/host` を通す検査では、中の道具が起動できなかったときも終了コード 1 になる。`lean-tests` と `server-tests` の `no_verdict` には、`lean-check` と同じ行を書く。ほかの検査の `no_verdict` にも、実装で確かめた、道具が起動できなかったときの行を書く。
 
 | 範囲 | 含める物 |
@@ -494,6 +508,7 @@ checks:
 
 - `host.json` は `runner` に入り、`lean-check` 以外の検査は、どれも `runner` を入力に数える。`lean-check` は `.host/` を使わない。使うパッケージの版を決めるファイル(`uv.lock`・`package-lock.json`)は web の側にあり、`host.json` のコミットで決まる(10.2)。
 - `lean-check` 以外のどの検査にも、`versions` に、`.host/` のコミット(`git -C .host rev-parse HEAD`)、`uv`、`node`、`.host/` の Python の版を書く。`host.json` だけを変えて `scripts/host setup` を忘れたときも、`.host/` の違いが鍵に出る。
+- `lean/` の道具の写しは、git が無視するので、範囲には入らない。写しを使う検査は 4 つある。`server-tests` と `lean-tests` は、`scripts/host` が毎回原本から置き直し、原本は範囲 `plugin` に入っているので、写しを数えなくてよい。`lean-check` と `quality` は、そこにある写しをそのまま使うので、`versions` で数える。数えないと、古い写しで合格した結果が、写しを置き直したあとにも返る。写しが 1 つも無い状態で始めた `quality` は、鍵を作れないので、その 1 回だけ記録が残らない。先に `kiro-lean init` を走らせれば残る。
 - `.kiro/specs/`、`.kiro/steering/`、`.kiro/baseline/`、最上位の書類は、どの範囲にも入らない(10.3)。
 - 上の範囲は、テストのコードを読んで決めた(`research.md`)。実装では、範囲の外のファイルを全部消した写しで検査を走らせ、もとの作業フォルダと同じ数のテストが通ることを確かめてから確定する。足りなければ、範囲を広げる(10.1)。
 
@@ -570,7 +585,7 @@ checks:
 ├── usage/<スペック>.jsonl             # 起動の控え。1 行 1 回
 └── turns/<作業フォルダのハッシュ>/      # gate.lock、run-<鍵>-<実行番号>.lock
 ```
-- 番号は、保存した時刻(ナノ秒、20 桁)と乱数をつないだ物。名前の順が、古い順になる。
+- 番号は、保存した時刻(ナノ秒、20 桁)と乱数をつないだ物。名前の順が、古い順になる。時計が戻っても順が崩れないように、同じ鍵の最後の記録より後の時刻にする。
 - 記録は、別の名前で書いてから置き換える。書きかけの物が、記録として読まれることは無い。権限は、持ち主だけが読める物にする。出力に秘密が混じることがあるためである。
 
 ### 記録の形
@@ -1007,15 +1022,15 @@ theorem narrowing_is_reported (hit : String → String → Bool) (old new : List
 - 走っている間に中身が変わると、記録は残らず、次の起動で走る(1.4)
 - `verdicts` に無い終了コード、`no_verdict` に合う出力(設定の無い `kiro-quality` の「道具が無い」も)、壊れた記録、形の違う記録、知らない版の記録は使わない。シグナルで止まった検査は記録を残さない(2.3)
 - `--fresh` と `always` は、記録があっても、同じ検査が走っていても、待たずに走る(2.4、2.5、4.3)
-- `commits` のある検査は、範囲の中の中身が違うコミットを渡すと走り、書類だけが違うコミットなら走らない。設定に無い `kiro-quality` も、`env` を前に付けた形も同じ(3.3)
+- `commits` のある検査は、範囲の中の中身が違うコミットを渡すと走り、書類だけが違うコミットなら走らない。設定に無い `kiro-quality` も、`env` を前に付けた形も同じ。コミットの指定を見落としうる書き方があれば、記録を使わず、残さない(3.3)
 - 走らせるフォルダや引数の区切りだけが違う 2 つの検査を、同じ検査とみなさない(2.1)
-- 同じ検査が走っていれば待ち、その記録を返す。使える記録が残らなければ、前からの記録があっても走る。待っている間に中身が変わったら、新しい中身で決め直す(4.1、4.2)
+- 同じ検査が走っていれば待ち、その記録を返す。使える記録が残らなければ、前からの記録があっても走る。待っている間に中身が変わったら、新しい中身で決め直す。同じ検査がほかにもまだ走っていれば、もう一度待つ(4.1、4.2)
 - `makes` の物が無いか、中身が違えば走る。同じなら走らない(6.7)
 - 鍵が作れないとき、保存できないとき、設定の誤りのときの動き(「Error Handling」の表の 1 行ずつ)(1.1、3.1、3.2)
 
 ### `checks.cli.main` の `list`・`narrowed`・`prune`
 - スペックを指定すると、検査ごとと全体の、回数、合計の時間、省いた回数が出る。起動ごとの、記録を作った役と時刻も出る。ほかのスペックの分は入らない(7.1、8.1)
-- 「コマンド」の節に並べた種類の変更が、1 つずつ出る。範囲を広げた変更は出ない(3.4)
+- 「コマンド」の節に並べた種類の変更が、1 つずつ出る。範囲を広げた変更は出ない。`always` の付いた検査を消したときは、その検査の名前に「検査を消した」と付いて出る。検査の名前を変えたときは、前の名前に同じように付いて出る(3.4)
 - 決めた日数より古い記録と控えだけが消える。新しい記録と控えは残る。ロックのファイルは、古くても残る(8.2)
 
 ### `checks.parts.open_parts`
