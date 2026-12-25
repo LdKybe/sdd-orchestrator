@@ -4,6 +4,8 @@
 
 試験の決まりと、それを写したスキルの文から、実時間を待ってよい場合をなくす。実際に上限の秒数が過ぎないと合格しない、kiro の試験 4 個を消す(うち 2 個は、上限が 0 秒である)。確かめている動きは残し、時間切れを試験の側から起こす形で確かめ直す。画面の試験の待ち時間の上限は、1 か所で決めた長い値にそろえる。
 
+このほかに、本体が持つ 15 秒の上限の中で本物のコマンドを終わらせる必要がある試験 2 個を、試験の中だけ上限を長くする形に直す。最終の検証で 1 個が見つかり、同じ形の試験を洗い出して、もう 1 個を見つけた。
+
 kiro の本体(`plugins/kiro/backend/kiro_spec/` と画面の部品)は、1 行も変えない。
 
 この設計は、要件が承認される前に下書きした。2026-12-24 に利用者が画面で要件を承認したあと、承認された要件と照らし合わせて確定した。`requirements.md` の「要件の承認について」にあるのは、承認される前の経緯である。
@@ -14,6 +16,7 @@ kiro の本体(`plugins/kiro/backend/kiro_spec/` と画面の部品)は、1 行�
 - 試験の決まり(`plugins/kiro/rules/test-rules.md`)の、時間についての節と、マーカーについての文
 - その決まりを写した 3 か所の文(レビューの 5.6、最終の検証の G.7、実装者への指示のひな形)
 - 実際に上限の秒数が過ぎないと合格しない、kiro のサーバーの試験 4 個と、その代わりの試験
+- 本体の 15 秒の上限の中で本物のコマンドを走らせる、`test_kiro_boundary_yaml_packages.py` の試験 2 個
 - kiro の画面の試験の、待ち時間の上限
 
 ### Out of Boundary
@@ -31,6 +34,7 @@ kiro の本体(`plugins/kiro/backend/kiro_spec/` と画面の部品)は、1 行�
 
 ### Revalidation Triggers
 - 本体が、プロセスを待つ所を `subprocess.Popen` の `communicate` 以外に変えたとき。時間切れを起こす補助が効かなくなる。
+- 本体の `yaml_packages` が、インストールの上限を `INSTALL_SECONDS` から読むのをやめたとき。または、コマンドを起動するたびに読むのをやめたとき。試験の中で上限を長くしても、効かなくなる。
 - `host.json` のコミットを変えて、web の画面の試験の設定(準備のファイル、試験 1 つの上限)が変わったとき。
 - 試験の決まりの文が変わったとき。web の試験の作り直しが、この決まりに従う。
 
@@ -95,6 +99,36 @@ These are the tests named in `Real check`.
 
 表示を待つ関数(`findBy`・`waitFor`・`vi.waitFor`)は、終わりの合図を待つ処理として扱う。試験のライブラリが画面の変化などを見ていて、条件が成り立つとすぐに戻るからである。決まりが禁じるのは、sleep を挟む繰り返しを試験に書くことである。
 
+### 本体の短い上限の中で本物のコマンドを走らせる試験は、試験の中だけ上限を長くする
+- **Decision**: `test_kiro_boundary_yaml_packages.py` の次の 2 個は、本体の `yaml_packages.INSTALL_SECONDS`(15 秒)を、試験が起動した Python の中だけで 600 秒に替える。本体のファイルは変えない(3.1、3.3)。
+
+  | 試験 | 今の形で、正しい本体でも落ちるとき | 替え方 |
+  |---|---|---|
+  | `test_qa_check_installs_the_packages_and_checks` | 本物の uv のインストールか、そのあとの読み込みの確認が、通信か機械の遅さで 15 秒を超えたとき | 試験が作る仮想環境の `site-packages` に、`.pth` のファイルと小さなモジュールを置く。Python は起動のたびに `.pth` を読み、そこに書いたモジュールを読み込む。そのモジュールが上限を替える |
+  | `test_a_child_left_by_a_killed_install_keeps_the_lock` | 偽の uv を起動してから試験が親を止めるまでに、15 秒を超えたとき。本体が時間切れで偽の uv を止めるので、ロックが外れる | 試験が `python -c` に渡すコードの中で、`ensure` を呼ぶ前に替える |
+
+- **Why**: 15 秒が過ぎると本体がコマンドを止めるので、合否が通信と機械の速さで変わる。上限を長くすると、通信の遅さにも、機械の遅さにも左右されなくなる。空の環境で、本物の `qa-check` が本物の uv を使ってインストールすることは、そのまま確かめる。本体が 15 秒を渡すことは、`test_kiro_yaml_packages.py` が、偽の uv が受け取った上限(`[15, 15]`)で確かめている。対象の試験だけを走らせた試作で、2 個とも通ることと、替えた値が本体に届くことを確かめた。上限を 0.001 秒にすると、1 個目は不合格になった。
+- **Not chosen**:
+  - 準備で、同じパッケージを上限なしで uv のキャッシュに入れておく。通信は無くなるが、機械が遅いときに 15 秒を超えうる形は残る。上限を長くすれば、キャッシュを準備する必要は無い。
+  - 本体の上限を、環境変数か引数で替えられるようにする。試験のためだけに、本体の形が変わる。
+  - 偽の uv に替える。本物の uv でインストールできることを、確かめられなくなる。
+
+直すときの決まり:
+- 600 秒は、試験のファイルの 1 つの定数にして、2 個で使う。パッケージは小さいので、正しい本体はこの長さに達しない。通信がつながらないときは、uv が先に失敗を返すので、600 秒を待つことにはならない。
+- `.pth` から読み込むモジュールは、`kiro_spec` を探せる Python でだけ上限を替え、探せない Python では何もしない。本体が読み込みの確認に使う Python は `-I` で起動し、`kiro_spec` を探せないためである。
+- 上限が替わったことも、試験の中で確かめる。1 個目は、読み取りの種類を調べる終わりの Python に、`INSTALL_SECONDS` も出力させて見る。替える仕組みが壊れたときに、15 秒の試験に黙って戻るのを防ぐためである。
+- 今ある確認は、1 つも減らさない。2 個目の、偽の uv が始まる合図を待つ上限(30 秒)は、終わりの合図を待つ上限なので変えない。
+
+同じ形の試験を、kiro のサーバーの試験、`.kiro/trials/tests`、`lean/tests`、`scripts/tests` のコードを読んで洗い出した。調べた所の一覧は、`research.md` の「本体の上限の中で本物のコマンドを走らせる試験」にある。次の試験は、本物のコマンドを本体の上限の中で走らせるが、直さない。どれも、負荷が高くても正しい本体が上限を超えないためである。
+
+| 試験 | 本体の上限 | 超えない理由 |
+|---|---|---|
+| `test_kiro_boundary_behavior.py`(本物の git・pytest・Vitest) | 検査の全体で 9 分、テストのコマンドは 60 秒か 1800 秒 | 通信は無い。小さい一時のプロジェクトで、試験を数個走らせるだけで、ふだんは数秒で終わる |
+| `test_kiro_boundary_quality_tools.py`・`test_kiro_boundary_quality_diff.py`・`test_kiro_boundary_bin_quality.py`(本物の ruff・oxlint・git と、道具の役をするスクリプト) | 60 秒か 3600 秒。git には無い | 通信は無い。小さいファイルを数個調べるだけで、ふだんは 1 秒もかからない |
+| Lean のモデルと比べる試験(`test_kiro_*_lean.py`) | Lean のインストールに 60〜1800 秒 | 試験を走らせるコンテナのイメージに Lean が入っていて、試験はイメージの `lake` を直に使う。本体のインストールの処理は通らない |
+| `.kiro/trials/tests/test_check_spec.py`(偽の `lean/formulas`) | 120 秒 | 通信は無い。偽のコマンドは、引数を書いて終わるだけである |
+| `.kiro/trials/tests/test_collect.py`(試験 1 個だけのプロジェクトの unittest) | 600 秒(試験の側の上限は 120 秒) | 依存のパッケージが無いので、通信は無い。ふだんは数秒で終わる |
+
 ### 実時間を待たずには確かめられない動き
 - **Decision**: 次の動きは、確かめられなくなることを許す(3.4)。
 
@@ -102,8 +136,9 @@ These are the tests named in `Real check`.
   |---|---|---|---|
   | 標準ライブラリの `communicate` が、渡した秒数で実際に時間切れになること | ごく低い。標準ライブラリの動きである | 低。壊れると、終わらない道具を待ち続ける。そのときは、利用者が自分で止めることができる | 渡した秒数と、時間切れのあとの動きは、確かめる |
   | 既存の動きの検査(`kiro-behavior`)が、本物の時計で 9 分を超えたときに止まること | ごく低い。本物の時計は `time.monotonic` をそのまま使う | 低。同じく、待ち時間が延びるだけである | 上限の前後の判定は、試験の決めた時刻で確かめる |
+  | YAML のパッケージのインストールが、本体の上限の 15 秒までに実際に終わること | 低い。パッケージは 2 つで小さい。通信か機械がとても遅いときだけ超える | 低。インストールできなかった理由が利用者に出て、次に使うときにやり直す | 終わるかどうかは、通信と機械の速さで決まる。渡す上限が 15 秒であることと、時間切れのあとの動きは、偽の uv を使う試験で確かめる |
 
-- **Why**: どちらも、本体のコードの分岐は、実時間を待たない試験で全部実行される。残るのは、標準ライブラリの時間の機能だけである。
+- **Why**: どれも、本体のコードの分岐は、実時間を待たない試験で全部実行される。残るのは、標準ライブラリの時間の機能と、利用者の環境の速さだけである。
 - **Not chosen**: 本物の時間切れの試験を 1 つだけ残す。利用者が、例外なしと決めた。
 
 ### 変えていない本体の関数でも、ミューテーションテストの生き残りが無いことを確かめる
@@ -119,6 +154,8 @@ These are the tests named in `Real check`.
 試験を書き直したあと、一覧の全部の関数を、1 回の `mutmut run` に `<モジュール>.<key>__mutmut_*` の形で並べて渡す。結果は、関数ごとの書き換えの数と生き残りの数を、同じファイルに書き足す。書き換えの対象が 1 つも無い関数は、そのことを書く。数え方は、品質検査(`kiro_spec/quality/runner.py`)に合わせる。どの試験も実行しない書き換えも生き残りに数え、時間切れになった書き換えは、試験が気づいたものとして数える。試験で試されなかった書き換えが残っていれば、終わったことにしない。
 
 試しに、`origin/main` を取り込む前の今の版で、同じ手順を行った。関数は 137 個、書き換えは 2169 個で、生き残りは 0 だった。書き換えの対象が無い関数は 9 個だった。かかった時間は、16 個を並列に走らせて 10 分ほどである。これは `origin/main` を取り込む前の版の結果なので、合否には、書き直したあとの結果を使う。
+
+インストールの試験 2 個を直すときも、同じように確かめる。この 2 個は、本体の関数のほとんどを子プロセスの中で実行するので、カバレッジには出ない。代わりに、子プロセスの Python に、呼び出された関数を記録させて、一覧を作った。関数は 68 個で、`mutation-targets.md` の「インストールの試験 2 個が実行する関数」にある。このうち 41 個は、消した試験 4 個の一覧に無い。直したあと、68 個だけを名前で指定して走らせる。一覧の全部の関数の走らせ直しと `kiro-quality check` は、最終の検証で 1 回行う。どちらの場合も、生き残りの基準は 0 のままである。
 
 生き残りが出たら、試験を足して気づけるようにする。動きが同じになるなど、どんな試験でも気づけない書き換えのときは、スペック管理者に報告する。除外のコメントと、対象から外す設定は使わない。基準の設定(`.kiro/settings/quality.yaml`、`plugins/kiro/backend/setup.cfg`)も変えない(4.1、4.3)。
 
@@ -160,9 +197,10 @@ plugins/kiro/
 - `plugins/kiro/backend/tests/quality_boundary.py` — 終わらない道具の役をするスクリプトが、待ちに入る前に合図の 1 行を出すようにする。スクリプトの動きの説明のコメントも合わせる (3.2)
 - `plugins/kiro/backend/tests/test_kiro_boundary_quality_tools.py` — `test_hung_tool_is_stopped_at_the_timeout` を消し、代わりの試験を書く。ファイルの初めの説明にある、本物の時間切れに触れた文も直す (3.1, 3.2)
 - `plugins/kiro/backend/tests/test_kiro_boundary_behavior.py` — `test_command_that_takes_too_long`・`test_git_that_takes_too_long`・`test_time_limit_of_the_real_clock` を消し、初めの 2 つの代わりの試験を書く (3.1, 3.2)
+- `plugins/kiro/backend/tests/test_kiro_boundary_yaml_packages.py` — `test_qa_check_installs_the_packages_and_checks` と `test_a_child_left_by_a_killed_install_keeps_the_lock` の中だけ、インストールの上限を 600 秒にする (3.1, 3.3)
 - `scripts/vitest.config.ts` — kiro の準備のファイルを足し、`hookTimeout` を 30 秒にする。初めのコメントの「次の 3 つを加える」も合わせる (3.3)
 - `plugins/kiro/frontend/pages/qa.test.tsx`(6 か所)、`plugins/kiro/frontend/pages/spec-actions.test.tsx`(1 か所)、`plugins/kiro/frontend/components/qa-answers.test.tsx`(21 か所) — `vi.waitFor` を、上限の付いた補助の関数に替える (3.3)
-- `.kiro/specs/real-time-test-removal/mutation-targets.md`(新しいファイル) — 消す試験が実行していた関数の一覧と、ミューテーションテストの結果 (4.2)
+- `.kiro/specs/real-time-test-removal/mutation-targets.md`(新しいファイル) — 消す試験と、直すインストールの試験 2 個が実行する関数の一覧と、ミューテーションテストの結果 (4.2)
 - `.kiro/specs/real-time-test-removal/behavior.md` — 消した試験 4 個が確かめていた動きを、どの試験で確かめるかを書く (4.2)
 
 **届けるときに変える物**: 利用者に届けるときは、`plugins/kiro/plugin.json` と `plugins/kiro/.claude-plugin/plugin.json` の `version` を上げる。ほかの仕事と同じ版になりうるので、このスペックのタスクには入れず、`main` に入れるときに決める。
@@ -179,6 +217,8 @@ plugins/kiro/
 | `behavior_check.git` | git を起動する関数。上限を超えたら `Unreadable` を起こす。外部のプロセスを呼び出す所 | Existing | — | — | 3.1, 3.2 |
 | `behavior_tests.run` | テストのコマンドを起動する関数。外部のプロセスを呼び出す所 | Existing | — | — | 3.2 |
 | `base.spawn_tool` | 品質検査の道具を起動する関数。上限を超えたら `Unreadable` を返す。外部のプロセスを呼び出す所 | Existing | — | — | 3.1, 3.2 |
+| `qa-check` | `qa-check <面談の名前>`。QA の記録を検査するコマンド。YAML のパッケージが無ければ、先にインストールする | Existing | — | `yaml_packages.ensure` | 3.1, 3.3 |
+| `yaml_packages.ensure` | YAML のパッケージを、無ければインストールする関数 | Existing | — | uv | 3.1, 3.3 |
 | kiro の画面の部品 | 今ある画面の試験が描く部品 | Existing | — | — | 3.1, 3.3 |
 
 `git`・`run`・`spawn_tool` は、外部のプロセスを呼び出す所で、ほかの試験は偽物に替える。本物で確かめる試験だけが、直に呼ぶ。
@@ -190,6 +230,7 @@ plugins/kiro/
 | プロセスの起動(`base.spawn_tool`) | `test_kiro_boundary_quality_tools.py` の試験。時間切れは `test_tool_that_times_out_is_stopped` | 今ある偽の道具(`quality_project.Fake`) | 3.1, 3.2 |
 | プロセスの起動(`behavior_tests.run`) | `test_kiro_boundary_behavior.py` の試験。時間切れは `test_command_that_times_out_is_stopped_with_its_children` | 今ある偽の起動(`behavior_project.FakeTests`) | 3.1, 3.2 |
 | プロセスの起動(`behavior_check.git`) | 同じファイルの試験。時間切れは `test_git_that_times_out_cannot_be_checked` | 今ある偽の git(`behavior_project.FakeGit`) | 3.1, 3.2 |
+| YAML のパッケージのインストール(uv) | `test_kiro_boundary_yaml_packages.py` の `test_qa_check_installs_the_packages_and_checks`。上限は、試験の中だけ 600 秒 | 今ある偽の uv(`test_kiro_yaml_packages.py`)。渡した上限と、時間切れのあとの動きは、こちらで確かめる | 3.1, 3.3, 3.4 |
 | 時計(`behavior_check.clock`) | none(本物の時計は、同じファイルのほかの試験がそのまま使う) | 試験の決めた時刻を返す関数 | 1.2, 3.1 |
 | プロセスの終わりを待つ処理(`subprocess.Popen.communicate`) | none(上の「実時間を待たずには確かめられない動き」) | `expired_process.py`。プロセスは本物のまま、時間切れだけを起こす | 1.3, 3.1, 3.2 |
 
@@ -199,6 +240,8 @@ plugins/kiro/
 - **テストのコマンドの時間切れ**(3.1、3.2): `behavior_check.main` の `tests` で、子プロセスを起動し、自分も終わらずに待ち続けるコマンドを走らせる。時間切れを起こすと、終了コード 2 と、秒数の入ったエラーの文が出る。シェルも子プロセスも止まっている。
 - **git の時間切れ**(3.1、3.2): `behavior_check.git` で時間切れを起こすと、「時間の上限(9 分)を超えました。」の `Unreadable` になる。渡した秒数が、そのまま上限になる。
 - **検査の全体の上限**(1.2、3.1): 今ある `test_time_limit` を、変えずに走らせる。
+- **YAML のパッケージのインストール**(3.1、3.3): 空の環境で `qa-check` を 2 回走らせる。1 回目はインストールしてから検査し、2 回目はインストールせずに同じ結果を返す。本体が使う上限が 600 秒になっている。
+- **止められたインストールのロック**(3.1、3.3): インストールの途中で親だけを強制終了しても、残った子が終わるまで、ロックは外れない。上限は 600 秒なので、子は試験の合図まで動き続ける。
 - **画面の試験の上限**(1.4、3.1、3.3): kiro の画面の試験の全件が通る。`plugins/kiro/frontend` の試験に、上限を直に書いた `vi.waitFor` が残っていないことを、検索で確かめる。
 - **決まりとスキルの文**(1.1、1.2、1.3、1.4、2.1、2.2): 文面を確かめる試験は書かない(決まりが禁じている)。sdd の `test_kiro_claude_plugin.py` は、変える文も読み、移す前の場所の名前が残っていないか、無いファイルを指していないかを確かめる。この試験が通ることを、`scripts/host test` の backend で確かめる。`plugins/kiro/` を `stuck-process`・`real timeout`・`is allowed`・`is fine` で検索し、時間についての文に残っていないことを、読んで確かめる。
 - **確かめられなくなることを許す動きの一覧**(3.4): 上の「実時間を待たずには確かめられない動き」の表を、最終の検証で、実装と照らし合わせる。

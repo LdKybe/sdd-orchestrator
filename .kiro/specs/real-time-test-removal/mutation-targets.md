@@ -183,3 +183,83 @@
 | `kiro_spec/yaml_engine.py` | `_check_loaded` | `kiro_spec.yaml_engine.x__check_loaded` | 25 | 0 |
 | `kiro_spec/yaml_packages.py` | `ensure` | `kiro_spec.yaml_packages.x_ensure` | 32 | 0 |
 | `kiro_spec/yaml_packages.py` | `_loads` | `kiro_spec.yaml_packages.x__loads` | 5 | 0 |
+
+## インストールの試験 2 個が実行する関数(68 個)
+
+タスク 5 で直す `test_kiro_boundary_yaml_packages.py` の `test_qa_check_installs_the_packages_and_checks` と `test_a_child_left_by_a_killed_install_keeps_the_lock` が、中身を実行する本体の関数の全部である。
+
+- 一覧を作ったときのコミット: `5e6ca3d`。設計のときに、直したあとの形の試作で作った。
+- 作り方: 2 個は、本体を子プロセスの中で動かすので、カバレッジには出ない。子プロセスの Python で `sys.setprofile` を使い、呼び出された `kiro_spec` の関数を記録した。それを、`python_units` が返す関数の表と照らし合わせた。関数の中で作られる関数は、外側の関数として数えた。
+- 1 個目の試験が、子プロセスの外で呼ぶ `qa_yaml.load` の先の関数も、すべてこの一覧に入っている。
+- 「書き換え」と「生き残り」は、タスク 5 で走らせたあとに書く。
+
+| ファイル | 関数 | mutmut に渡す名前 | 書き換え | 生き残り |
+|---|---|---|---|---|
+| `kiro_spec/files.py` | `_kind_of` | `kiro_spec.files.x__kind_of` | | |
+| `kiro_spec/files.py` | `_try_flock` | `kiro_spec.files.x__try_flock` | | |
+| `kiro_spec/files.py` | `OsFiles.__init__` | `kiro_spec.files.xǁOsFilesǁ__init__` | | |
+| `kiro_spec/files.py` | `OsFiles.read_bytes` | `kiro_spec.files.xǁOsFilesǁread_bytes` | | |
+| `kiro_spec/files.py` | `OsFiles.stat` | `kiro_spec.files.xǁOsFilesǁstat` | | |
+| `kiro_spec/files.py` | `OsFiles.resolve` | `kiro_spec.files.xǁOsFilesǁresolve` | | |
+| `kiro_spec/files.py` | `OsFiles.read_regular` | `kiro_spec.files.xǁOsFilesǁread_regular` | | |
+| `kiro_spec/files.py` | `OsFiles.list_dir` | `kiro_spec.files.xǁOsFilesǁlist_dir` | | |
+| `kiro_spec/files.py` | `OsFiles.make_dir` | `kiro_spec.files.xǁOsFilesǁmake_dir` | | |
+| `kiro_spec/files.py` | `OsFiles.cwd` | `kiro_spec.files.xǁOsFilesǁcwd` | | |
+| `kiro_spec/files.py` | `OsFiles.remove_tree` | `kiro_spec.files.xǁOsFilesǁremove_tree` | | |
+| `kiro_spec/files.py` | `OsFiles.rename` | `kiro_spec.files.xǁOsFilesǁrename` | | |
+| `kiro_spec/files.py` | `OsFiles.lock_polling` | `kiro_spec.files.xǁOsFilesǁlock_polling` | | |
+| `kiro_spec/files.py` | `OsFiles._thread_lock` | `kiro_spec.files.xǁOsFilesǁ_thread_lock` | | |
+| `kiro_spec/files.py` | `_absolute` | `kiro_spec.files.x__absolute` | | |
+| `kiro_spec/files.py` | `read_bytes` | `kiro_spec.files.x_read_bytes` | | |
+| `kiro_spec/files.py` | `read_regular` | `kiro_spec.files.x_read_regular` | | |
+| `kiro_spec/files.py` | `resolve` | `kiro_spec.files.x_resolve` | | |
+| `kiro_spec/files.py` | `list_dir` | `kiro_spec.files.x_list_dir` | | |
+| `kiro_spec/files.py` | `make_dir` | `kiro_spec.files.x_make_dir` | | |
+| `kiro_spec/files.py` | `cwd` | `kiro_spec.files.x_cwd` | | |
+| `kiro_spec/files.py` | `remove_tree` | `kiro_spec.files.x_remove_tree` | | |
+| `kiro_spec/files.py` | `rename` | `kiro_spec.files.x_rename` | | |
+| `kiro_spec/files.py` | `lock_polling` | `kiro_spec.files.x_lock_polling` | | |
+| `kiro_spec/files.py` | `_stat_or_none` | `kiro_spec.files.x__stat_or_none` | | |
+| `kiro_spec/files.py` | `is_dir` | `kiro_spec.files.x_is_dir` | | |
+| `kiro_spec/qa_check.py` | `main` | `kiro_spec.qa_check.x_main` | | |
+| `kiro_spec/qa_check.py` | `_run` | `kiro_spec.qa_check.x__run` | | |
+| `kiro_spec/qa_check.py` | `format_problem` | `kiro_spec.qa_check.x_format_problem` | | |
+| `kiro_spec/qa_check.py` | `errors_of` | `kiro_spec.qa_check.x_errors_of` | | |
+| `kiro_spec/qa_check.py` | `_parser` | `kiro_spec.qa_check.x__parser` | | |
+| `kiro_spec/qa_check.py` | `command` | `kiro_spec.qa_check.x_command` | | |
+| `kiro_spec/qa_check.py` | `_check_one` | `kiro_spec.qa_check.x__check_one` | | |
+| `kiro_spec/qa_model.py` | `parse` | `kiro_spec.qa_model.x_parse` | | |
+| `kiro_spec/qa_store.py` | `FileQaStore.__init__` | `kiro_spec.qa_store.xǁFileQaStoreǁ__init__` | | |
+| `kiro_spec/qa_store.py` | `FileQaStore.list` | `kiro_spec.qa_store.xǁFileQaStoreǁlist` | | |
+| `kiro_spec/qa_store.py` | `FileQaStore.directory` | `kiro_spec.qa_store.xǁFileQaStoreǁdirectory` | | |
+| `kiro_spec/qa_store.py` | `_relative` | `kiro_spec.qa_store.x__relative` | | |
+| `kiro_spec/qa_store.py` | `_error` | `kiro_spec.qa_store.x__error` | | |
+| `kiro_spec/qa_store.py` | `_load` | `kiro_spec.qa_store.x__load` | | |
+| `kiro_spec/qa_store.py` | `_read_interview` | `kiro_spec.qa_store.x__read_interview` | | |
+| `kiro_spec/qa_store.py` | `_collect` | `kiro_spec.qa_store.x__collect` | | |
+| `kiro_spec/qa_store.py` | `_mark_overlaps` | `kiro_spec.qa_store.x__mark_overlaps` | | |
+| `kiro_spec/qa_yaml.py` | `YamlProblem.__init__` | `kiro_spec.qa_yaml.xǁYamlProblemǁ__init__` | | |
+| `kiro_spec/qa_yaml.py` | `_engine` | `kiro_spec.qa_yaml.x__engine` | | |
+| `kiro_spec/qa_yaml.py` | `reader_in_use` | `kiro_spec.qa_yaml.x_reader_in_use` | | |
+| `kiro_spec/qa_yaml.py` | `load` | `kiro_spec.qa_yaml.x_load` | | |
+| `kiro_spec/yaml_engine.py` | `load` | `kiro_spec.yaml_engine.x_load` | | |
+| `kiro_spec/yaml_engine.py` | `_read` | `kiro_spec.yaml_engine.x__read` | | |
+| `kiro_spec/yaml_engine.py` | `_reader_name` | `kiro_spec.yaml_engine.x__reader_name` | | |
+| `kiro_spec/yaml_engine.py` | `_deeper_than` | `kiro_spec.yaml_engine.x__deeper_than` | | |
+| `kiro_spec/yaml_engine.py` | `_new_yaml` | `kiro_spec.yaml_engine.x__new_yaml` | | |
+| `kiro_spec/yaml_engine.py` | `_refuse_unicode_line_breaks` | `kiro_spec.yaml_engine.x__refuse_unicode_line_breaks` | | |
+| `kiro_spec/yaml_engine.py` | `_refuse_unsafe_tokens` | `kiro_spec.yaml_engine.x__refuse_unsafe_tokens` | | |
+| `kiro_spec/yaml_engine.py` | `_located` | `kiro_spec.yaml_engine.x__located` | | |
+| `kiro_spec/yaml_engine.py` | `_problem_from` | `kiro_spec.yaml_engine.x__problem_from` | | |
+| `kiro_spec/yaml_engine.py` | `_mark_of` | `kiro_spec.yaml_engine.x__mark_of` | | |
+| `kiro_spec/yaml_engine.py` | `_walk` | `kiro_spec.yaml_engine.x__walk` | | |
+| `kiro_spec/yaml_engine.py` | `_check_loaded` | `kiro_spec.yaml_engine.x__check_loaded` | | |
+| `kiro_spec/yaml_packages.py` | `tools_dir` | `kiro_spec.yaml_packages.x_tools_dir` | | |
+| `kiro_spec/yaml_packages.py` | `run_to_end` | `kiro_spec.yaml_packages.x_run_to_end` | | |
+| `kiro_spec/yaml_packages.py` | `install_lock` | `kiro_spec.yaml_packages.x_install_lock` | | |
+| `kiro_spec/yaml_packages.py` | `_waiter` | `kiro_spec.yaml_packages.x__waiter` | | |
+| `kiro_spec/yaml_packages.py` | `succeed` | `kiro_spec.yaml_packages.x_succeed` | | |
+| `kiro_spec/yaml_packages.py` | `ensure` | `kiro_spec.yaml_packages.x_ensure` | | |
+| `kiro_spec/yaml_packages.py` | `_loads` | `kiro_spec.yaml_packages.x__loads` | | |
+| `kiro_spec/yaml_packages.py` | `_loads_from` | `kiro_spec.yaml_packages.x__loads_from` | | |
+| `kiro_spec/yaml_packages.py` | `_install` | `kiro_spec.yaml_packages.x__install` | | |

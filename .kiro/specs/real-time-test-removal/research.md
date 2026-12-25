@@ -34,6 +34,26 @@
   - 子プロセスまで止まったことは、名前付きパイプ(FIFO)で確かめられる。止めるはずのプロセスの全部に、書き込みの側を開かせておくと、全部が終わったときに、読む側に EOF(書き込む側がすべて閉じた知らせ)が届く。
 - **Implications**: 本体は変えない。補助の関数を 1 つ作り、3 つの試験で使う。
 
+### 本体の上限の中で本物のコマンドを走らせる試験
+
+- **Context**: 最終の検証で、初めの洗い出しから漏れた試験が 1 個見つかった。初めの洗い出しは、試験のコードにある上限を検索したので、本体のコードにある上限は見ていなかった。そこで、本体の上限を先に集め、その中で本物のコマンドや通信を走らせる試験を探した。
+- **Sources Consulted**: `plugins/kiro/backend/`、`plugins/kiro/hooks/`、`.kiro/trials/`、`lean/`、`scripts/` の本体の上限と、それを通る試験のコード。web の `tests/lean_oracle.py`、`plugin_startup.py`、`Dockerfile`。繰り返し走らせる計測はしていない。
+- **Findings**:
+
+  | 本体の上限 | 通る試験 | 結果 |
+  |---|---|---|
+  | `yaml_packages` のインストール(15 秒)と、ロックを待つ上限(30 秒) | `test_kiro_boundary_yaml_packages.py` の 2 個が、15 秒の中で本物のコマンドを走らせる。ほかの試験は、偽の uv と、試験が進める時計を使う | 2 個を直す |
+  | `lean_install`(60〜1800 秒) | `test_kiro_lean_install.py` は偽のコマンドを使う。`test_kiro_*_lean.py` は、`lake` が無いときだけ、web の `lean_oracle.py` から `kiro-lean run` を呼ぶ | 直さない。イメージの `Dockerfile` が Lean を入れている |
+  | `kiro-behavior` の全体(9 分)と、テストのコマンド(既定 1800 秒) | `test_kiro_boundary_behavior.py` | 直さない |
+  | 品質検査の道具(既定 3600 秒) | `test_kiro_boundary_quality_tools.py` など 3 つのファイル | 直さない |
+  | `.kiro/trials/check-spec`(120 秒)と `.kiro/trials/collect`(600 秒) | `.kiro/trials/tests` の 2 つのファイル | 直さない |
+  | web の起動の処理、モデルの一覧、会話の終了などの上限(3〜60 秒) | 起動の処理の上限は、git からインストールしたプラグインにだけ付く。kiro の試験は、組み込みのプラグインとして読み込む。モデルの一覧は、偽の SDK を使う | 当たる試験は無い |
+
+  - `lean/tests` は偽の `lake` を使い、`lean/check` と `lean/formulas` には上限が無い。`scripts/tests` は、プロセスを起動しない。
+  - フックとコマンドの試験には、Python を指定せずに起動する物がある(`test_kiro_boundary_claude_hooks.py` など)。試験を走らせるコンテナでは、イメージの Python が使われる。その Python には YAML のパッケージが入っているので、インストールも通信も起きない。
+  - 直し方の試作は、対象の試験 2 個だけを走らせて確かめた。仮想環境の `site-packages` に置いた `.pth` は、`qa-check` が起動する Python(`-P -m`)でも読まれ、上限の値が替わった。`-I` で起動する確認の Python では、何も起きず、標準エラーにも何も出なかった。試作のファイルは消した。
+- **Implications**: 直すのは 2 個である。直し方と、直さない試験の理由は、設計の「本体の短い上限の中で本物のコマンドを走らせる試験は、試験の中だけ上限を長くする」に書く。
+
 ### 画面の試験の上限を、1 か所で決める方法
 
 - **Findings**:
