@@ -226,6 +226,7 @@
   - `always` の無い検査が全部、範囲の中のファイルだけで、もとと同じ結果になる。確かめた結果を `research.md` に残す
   - _Boundary: .kiro/settings/checks.yaml, research.md_
   - _Requirements: 3.1, 10.1, 10.2_
+  - _Reviewed: 15a7b4d_
 - [x] 8.2 sdd の開発の決まりを `kiro-check` に合わせ、全部の検査を 2 回ずつ起動する
   - `CLAUDE.md` に、検査の名前と走らせ方、テストの全件に入る検査、リポジトリの `kiro-check` を起動する方法を書く
   - 全部の検査を `kiro-check` から 1 回ずつ走らせ、`.kiro/specs/` の下の書類を変えてから、もう 1 回ずつ起動する。2 回目は、`e2e` だけが走り、ほかは記録の結果が返る
@@ -234,6 +235,7 @@
   - `kiro-check list` に、2 回分の回数と省いた時間が出る
   - _Boundary: CLAUDE.md, research.md_
   - _Requirements: 2.1, 6.6, 8.1, 10.1, 10.2, 10.3, 10.4_
+  - _Reviewed: 15a7b4d_
 
 ## Implementation Notes
 - 3.1: シンボリックリンクの行き先を読む口が `kiro_spec.files` に無かったので、`read_link` を足した。web のインメモリの実装には、`lock_polling` と同じように `tests/conftest.py` で加える。web の変更は要らない。
