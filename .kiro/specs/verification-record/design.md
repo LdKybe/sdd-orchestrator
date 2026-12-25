@@ -41,7 +41,7 @@
 ### Allowed Dependencies
 - 依存の向きは `rules → settings → inputs・store・turns・process → parts → runner → cli`。左の物だけを import する。`kiro_spec/quality/` は `parts` だけを import できる。`checks/` から `quality/` は import しない。
 - `kiro_spec` の既存の部品のうち、`files`(ファイルの読み書きとロック)、`qa_yaml`(YAML の読み取り)、`yaml_packages`(部品が無いときの例外)、`qa_store` のスペック名の形だけを使う。`app`(web の本体)は import しない。
-- `files.lock_polling` を使う。これは kiro-plugin-repo-split の仕事で `main` に入っている。
+- `files.lock_polling` を使う。kiro-plugin-repo-split で作った物で、`main` に入っている。
 - 新しいパッケージは足さない。Python の標準ライブラリと git だけで作る。
 
 ### Revalidation Triggers
@@ -49,7 +49,7 @@
 - 鍵に含める物を変えたとき → 前の記録は使われなくなるだけで、壊れない。Lean のモデルと合わせて確かめ直す
 - `checks.yaml` のキーの意味を変えたとき → プロジェクトの設定と `rules/check-records.md` を確かめ直す
 - `kiro-quality check` のコミットの指定(`--base`・`--head`)の意味を変えたとき → 組み込みの決まり(下の「kiro-quality だけは、設定が無くてもコミットを読む検査として扱う」)を確かめ直す
-- `kiro-quality` が、作業フォルダの外のファイルを読むようになったとき(quality-settings-screen がプロジェクトのフォルダの設定を読むようにする) → 同じ変更の中で、実際に使う設定の中身を鍵に含める。`checks.yaml` の無いプロジェクトでも、前の設定での合格の結果が返らないように、設定の `versions` だけに頼らず、コミットの指定と同じく、`kiro-quality` への組み込みの決まりにする。ファイルが無いことも、中身の 1 つとして鍵に含める
+- `kiro-quality` が、作業フォルダの外のファイルを読むようになったとき(quality-settings-screen がプロジェクトのフォルダの設定を読むようにする) → 同じ変更の中で、実際に使う設定の中身を鍵に含める。`checks.yaml` の無いプロジェクトでも、前の設定での合格の結果が返らないように、設定の `versions` だけに頼らず、コミットの指定と同じく、`kiro-quality` 用の決まりとして `kiro-check` に組み込む。ファイルが無いことも、中身の 1 つとして鍵に含める
 
 ## Architecture
 
@@ -248,7 +248,7 @@ lean/Models/VerificationRecord/     # モデル。設計で書いた (2.1〜2.5,
 - `CLAUDE.md`(sdd) — テストと品質検査を `kiro-check` から走らせる方法(10.1)
 - `lean/lakefile.toml`・`lean/README.md` — モデルの登録(設計で済んだ)
 
-**届けるときに変える物**: `plugins/kiro/plugin.json` と `plugins/kiro/.claude-plugin/plugin.json` の `version`。このブランチでは上げず、`main` に入れるときに上げる。
+**届けるときに変える物**: `plugins/kiro/plugin.json` と `plugins/kiro/.claude-plugin/plugin.json` の `version`。`main` に入れるときに上げる。
 
 **変えなくて済んだ物**: `plugins/kiro/backend/setup.cfg`。新しいテストは、どれも mutmut の写しの中で動く。
 
@@ -358,7 +358,7 @@ kiro-check: 記録の結果(server-tests、記録を作った役 実装者、202
 名前の無い検査では、名前の所にコマンドが入る。番号は、記録のファイルの名前である。
 
 - `list`: 検査ごとの、走らせた回数、合計の時間、記録で省いた回数、省いた時間と、全体の合計を出す。続けて、起動の 1 回ずつを、時刻の順に、上の知らせと同じ項目で並べる。行の頭に、起動した時刻と、起動した役を付ける。記録の結果で済んだ行では、起動した役と、記録を作った役が違うことがあるためである(7.1、8.1)。
-- `narrowed`: `--base` のコミットの `checks.yaml` と、いまの `checks.yaml` を比べ、記録の結果で済ませる条件を緩める変更を 1 行に 1 つ出す。そのような変更が無ければ、「無い」ことを 1 行で知らせる。種類は、範囲を書いた、範囲を外した、含める物を減らした、除く物を増やした、`always` を外した、`versions`・`commits`・`makes`・`no_verdict` を減らした、`verdicts` を増やした、検査を消した、である(3.4)。検査の名前を変えると、前の名前は「検査を消した」、新しい名前は前の設定に無い検査として並ぶ。検査を消すと、`always` や `versions` の指定も一緒に無くなる。そのあとで、検査の名前の代わりに、同じコマンドを `kiro-check run` に直接渡すと、記録の結果で済んでしまうことがある。そのため、検査を消したことも報告に載せる。`--base` のコミットに `checks.yaml` が無いか、検査が載っていなければ、前は全部のファイルを数えていたとみなす。`commits` と `no_verdict` を書いていない `kiro-quality` は、組み込みの既定の値で比べる。どちらかの設定に誤りがあれば、終了コード 2 で終わる。
+- `narrowed`: `--base` のコミットの `checks.yaml` と、いまの `checks.yaml` を比べ、記録の結果で済ませる条件を緩める変更を 1 行に 1 つ出す。そのような変更が無ければ、「無い」ことを 1 行で知らせる。種類は、範囲を書いていなかった検査に範囲を書いた、検査に書いた範囲の一部を外した、含める物を減らした、除く物を増やした、`always` を外した、`versions`・`commits`・`makes`・`no_verdict` を減らした、`verdicts` を増やした、検査を消した、である(3.4)。検査の名前を変えると、前の名前は「検査を消した」、新しい名前は前の設定に無い検査として並ぶ。検査を消すと、`always` や `versions` の指定も一緒に無くなる。そのあとで、検査の名前の代わりに、同じコマンドを `kiro-check run` に直接渡すと、記録の結果で済んでしまうことがある。そのため、検査を消したことも報告に載せる。`--base` のコミットに `checks.yaml` が無いか、検査が載っていなければ、前は全部のファイルを数えていたとみなす。`commits` と `no_verdict` を書いていない `kiro-quality` は、組み込みの既定の値で比べる。どちらかの設定に誤りがあれば、終了コード 2 で終わる。
 - `prune`: 消した件数を出す。このコマンドが作る物と名前や形の違うファイルは、消さずに残す。
 
 ### 共有の部品(quality-check-speed との境)
@@ -563,7 +563,7 @@ checks:
 | 最終の検証のテストの全件 | 1 回目は `--fresh`。その検証の中でもう一度要るときは、付けない |
 | e2e のテストと、起動して動くかを確かめる検査 | いつも `--fresh` |
 | ビルドした物をあとで使う | 設定に `makes` があれば付けない。無ければ `--fresh` |
-| ほかの検査 | 付けない。たまたま不合格になったと思うとき、入力に数えない物(環境)を直したときだけ付ける |
+| ほかの検査 | 付けない。たまたま不合格になったと思うときか、入力に数えない物(環境)を直したときだけ付ける |
 | 合格のあとで main を取り込んだ | 全部の検査を、上の 2 行(e2e と起動、ビルド)のほかは `--fresh` を付けずに起動する。テストの全件にも付けない(下の決まりに当たるときを除く)。入力が変わった物だけが走る |
 | `kiro-check` が無い(プラグインが古い) | 検査を直接走らせ、報告にそう書く |
 
@@ -649,6 +649,7 @@ checks:
 | `forced_runs` | 2.4, 2.5, 4.3 |
 | `unknown_inputs_run` | 2.1 |
 | `waits_iff_same_running` | 4.1 |
+| `resume_waits_iff_same_running` | 4.1 |
 | `waited_result_is_returned` | 4.1 |
 | `waited_without_result_runs` | 4.2 |
 | `finished_is_reused` | 1.1, 2.1, 2.2 |
@@ -793,7 +794,7 @@ deriving DecidableEq, Repr
 | `pick` | 使ってよい記録のうち、いちばん新しい物(記録は古い順に並ぶ)。 |
 | `reuseOrRun` | 使ってよい記録があれば返し、無ければ走らせる。 |
 | `start` | 起動された検査をどうするかを決める。`fresh` は記録を使わない指定、`running` は同じ作業フォルダで走っている検査の鍵。 |
-| `resume` | 先に走っていた検査が終わったあとに、どうするかを決める。`before`・`after` は待つ前とあとの様子、`seen` は待つ前からあった記録の番号。 様子が変わっていれば初めから決め直し、変わっていなければ、待っている間に残った記録だけを使う。 |
+| `resume` | 先に走っていた検査が終わったあとに、どうするかを決める。`before`・`after` は待つ前とあとの様子、`seen` は待つ前からあった記録の番号。 様子が変わっていれば、初めから決め直す。変わっていなければ、同じ検査がほかにまだ走っている間はもう一度待ち、 走っていなければ、待っている間に残った記録だけを使う。 |
 | `record` | 検査の実行中に起きたことを、記録に写す。終わりまで走り、鍵が作れて、始まりと終わりで同じときだけ、1 件足す。 |
 | `replay` | 起きたことの並びから、残っている記録を作る。 |
 | `rangeOf` | 名前の範囲を探す(同じ名前は無いので、初めに見つかった物)。 |
@@ -874,29 +875,42 @@ theorem waits_iff_same_running (c : Check) (fresh : Bool) (v : View) (running : 
     start c fresh v running records = .wait ↔ fresh = false ∧ c.always = false ∧ ∃ k ∈ running, keyOf c v = some k
 ```
 
+#### `resume_waits_iff_same_running`(証明済み)
+
+**待ったあとも、同じ検査がほかにまだ走っている間は、もう一度待つ。使える記録がもう残っていても待つ。走っていなければ待たない。**
+
+待つ前とあとで鍵が同じか、`always` が偽なら、`resume` が `wait` になるのは、待ったあとの鍵が `running` にあるとき、かつそのときだけ。
+
+```lean
+theorem resume_waits_iff_same_running (c : Check) (v w : View) (seen : List Nat) (running : List Key) (records : List Record)
+    (h : keyOf c v = keyOf c w ∨ c.always = false) :
+    resume c v w seen running records = .wait ↔ ∃ k ∈ running, keyOf c w = some k
+```
+
 #### `waited_result_is_returned`(証明済み)
 
-**先に走っていた検査が、使える記録を残して終わったなら、合格でも不合格でも、その結果が返る。**
+**先に走っていた検査が、使える記録を残して終わり、同じ検査がほかに走っていなければ、合格でも不合格でも、その結果が返る。**
 
-待つ前とあとで鍵が同じで、待っている間の `finished` が今と同じ鍵で始まって終わり、`judged` が真で、番号が新しければ、`resume` はその記録の `reuse`。
+待つ前とあとで鍵が同じで、その鍵が `running` に無く、待っている間の `finished` が今と同じ鍵で始まって終わり、`judged` が真で、番号が新しければ、`resume` はその記録の `reuse`。
 
 ```lean
 theorem waited_result_is_returned (c : Check) (v w b a : View) (seen : List Nat) (running : List Key) (records : List Record) (id code : Nat) (k : Key)
     (hv : keyOf c v = some k) (hw : keyOf c w = some k) (hb : keyOf c b = some k) (ha : keyOf c a = some k)
-    (hm : a.made = w.made) (hi : id ∉ seen) :
+    (hm : a.made = w.made) (hi : id ∉ seen) (hr : k ∉ running) :
     resume c v w seen running (record records (.finished id c b a code true)) =
       .reuse { id := id, key := k, code := code, judged := true, made := a.made }
 ```
 
 #### `waited_without_result_runs`(証明済み)
 
-**先に走っていた検査が、使える記録を残さずに終わったなら、前からあった記録に頼らずに走らせる。**
+**先に走っていた検査が、使える記録を残さずに終わり、同じ検査がほかに走っていなければ、前からあった記録に頼らずに走らせる。**
 
-待つ前とあとで鍵が同じで、残っている記録がどれも、待つ前からの物か、今の鍵では使えない物なら、`resume` は `run`。
+待つ前とあとで鍵が同じで、待ったあとの鍵が `running` に無く、残っている記録がどれも、待つ前からの物か、今の鍵では使えない物なら、`resume` は `run`。
 
 ```lean
 theorem waited_without_result_runs (c : Check) (v w : View) (seen : List Nat) (running : List Key) (records : List Record)
-    (hk : keyOf c v = keyOf c w) (hs : ∀ r ∈ records, r.id ∈ seen ∨ usable c w r = false) :
+    (hk : keyOf c v = keyOf c w) (hs : ∀ r ∈ records, r.id ∈ seen ∨ usable c w r = false)
+    (hr : ∀ k ∈ running, keyOf c w ≠ some k) :
     resume c v w seen running records = .run
 ```
 
@@ -981,6 +995,7 @@ theorem narrowing_is_reported (hit : String → String → Bool) (old new : List
 - 検査を起動する前と、終わったあとで中身が同じなら、走っている間も同じだったとみなす。途中で変わって元に戻ったことは扱わない。
 - 検査が作る物(`made`)は、設定に書いてあるときだけ中身が分かる。書いていない検査では、いつも同じ値として渡す。書いてある物が作業フォルダに無いときは「無い」を表す値を渡す。終了コード 0 で終わったのに物が無い記録には、ほかのどの値とも違う値を渡す。ビルドした物をあとで使うのに設定に書いていないときは、スキルの決まりが、記録を使わない指定で走らせる。
 - `running` は、鍵と作業フォルダが同じ検査が今走っているかを、モデルの外(ファイルのロック)で確かめた結果。記録の結果を返しているだけの起動は、走っている物に数えない。ロックは、検査が終わると外れるとみなす。
+- `resume` は、待ち終わるたびに呼ぶ。様子が同じままもう一度待ったときは、`seen` に、初めに待つ前からあった記録の番号をそのまま渡す。様子が変わって決め直したあとにまた待つときは、`before` と `seen` を、決め直したときの物に替える。
 - 待っている間に残った記録かどうかは、記録の番号で見分ける。番号は重ならない。先に走っていた検査が、待ち始める直前に保存した記録は、待っている間に残った物として渡す(`seen` に入れない)。
 - 読めない記録と、決まった形になっていない記録は、モデルに渡す前に除く。
 - 記録を書くのは検査の実行コマンドだけとする。エージェントが記録のファイルを自分で書いたり書き換えたりすることは扱わない。
@@ -1041,7 +1056,7 @@ theorem narrowing_is_reported (hit : String → String → Bool) (old new : List
 ### Lean のモデルとの差分テスト
 どれも `checks.cli.main` を通す。設定・ファイル・起きたことを Hypothesis で作り、同じ入力をモデルに渡して比べる。
 - `start`: 起きたことの並びのあとの起動が、走る・待つ・記録の結果(どの記録か)のどれになるか(2.1〜2.5、3.2、4.3、6.7)
-- `resume`: 待っている間に起きたことの並びのあとに、走る・記録の結果のどちらになるか(4.1、4.2)
+- `resume`: 待っている間に起きたことの並びのあとに、走る・もう一度待つ・記録の結果(どの記録か)のどれになるか。待つ前とあとで鍵が同じで、同じ検査がほかにまだ走っている場合も比べる(4.1、4.2)
 - `record`: 起きたことの並びのあとに残る記録(1.4、2.3)
 - `narrowings`: `narrowed` が出す、範囲を狭めた変更(3.4)
 
@@ -1072,10 +1087,11 @@ theorem narrowing_is_reported (hit : String → String → Bool) (old new : List
 | 役が記録を自分で書く | ごく低い | 高 | 決まりで禁じ、報告に載せる。テストの全件は最終検証者が走らせる |
 
 ### main に入れる順と、共有のファイル
-- `main` に入れる順は、統括者が決めた。kiro-plugin-repo-split のタスク 7 のあとに、pending-approval-notice、verification-record、quality-check-speed、quality-settings-screen、real-time-test-removal の順である。
+- kiro-plugin-repo-split は完了し、その最後の直しも、`origin/main`(`5e630b1`)からこのブランチに取り込んだ。sdd にあったスペックの写しは消えた。web への依頼など、まだ使う記録は `docs/web-requests.md` にある。
+- このスペックは、最終の検証が GO になりしだい、pending-approval-notice を待たずに `main` に入れる。そのあとに、quality-check-speed、quality-settings-screen の順に入れる。real-time-test-removal は、web のテストの直しが web の `main` に入ってから入れる。
 - `review` と `validate-impl` の `SKILL.md` は、このスペックが先に変え、real-time-test-removal があとから合わせる。
-- `.kiro/steering/roadmap.md` と、`plugin.json` の `version` は、このブランチでは変えない。版は `main` に入れるときに上げる。
-- kiro-plugin-repo-split のタスク 5〜7 で kiro に直しが入ったら、`origin/main` を取り込んでから進める。
+- 2 つの `plugin.json` の `version` は、`main` に入れるときに上げる。`.kiro/steering/roadmap.md` のこのスペックの行も、そのときに済みにする。
+- 入れる前に `main` が進んでいたら、`origin/main` を取り込み、スキル `kiro:validate-impl` の手順で検証し直す。
 
 ### ほかの仕事と重なるファイル
 
@@ -1088,4 +1104,4 @@ theorem narrowing_is_reported (hit : String → String → Bool) (old new : List
 | `plugins/kiro/README.md` | quality-settings-screen | 一覧の表と説明。別の行 |
 | `lean/README.md`、`lean/lakefile.toml` | quality-check-speed(モデルを足すとき) | 表とライブラリの並び |
 
-競合は、上の順で、あとから `main` に入る側が解消する。
+競合は、あとから `main` に入る側が解消する。

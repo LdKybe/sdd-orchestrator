@@ -156,14 +156,14 @@ kiro のスキルでスペックを進めるとき、検査(テストの全件�
 
 ## Upstream / Downstream
 - **Upstream**: kiro のスキル(`kiro:verify-completion`、`kiro:impl`、`kiro:review`、`kiro:validate-impl`)、品質検査のコマンド(`kiro-quality`)、開発の道具(`scripts/host`)。
-- **Downstream**: quality-check-speed(品質検査を速くするスペック。まだ sdd に写していない。このスペックの、入力の中身の判定と、記録の置き場を使って、対象ごとの計測の結果を保存する)。このあとの全部のスペックの、実装と検証。
+- **Downstream**: quality-check-speed(品質検査を速くするスペック。書類は sdd のブランチ `agent/quality-check-speed` にある。このスペックの、入力の中身の判定と、記録の置き場を使って、対象ごとの計測の結果を保存する)。このあとの全部のスペックの、実装と検証。
 
 ## Existing Spec Touchpoints
 - **Adjacent**:
   - quality-check-speed(同じ聞き取りで分けたスペック): 境は、上の Out of Boundary のとおり。
   - real-time-test-removal(同じ聞き取りで分けたスペック): 負荷で結果が変わるテストが無くなると、「同じ入力なら同じ結果」という前提が確かになる。決まりや部品は重ならない。
   - keep-existing-behavior(実装も、今の仕様への反映も済み): 同じスキルの文書(`skills/impl`・`skills/review`・`skills/validate-impl`)に、既存の動きの確認を足した。このスペックは、その手順を変えない。
-  - kiro-plugin-repo-split(sdd の側の取り込みは済み。web から消す作業が残っている): kiro を直す場所は、sdd の `plugins/kiro/` だけになった。web の kiro は直さない。
+  - kiro-plugin-repo-split(完了した。web の kiro も消えた): kiro を直す場所は、sdd の `plugins/kiro/` だけになった。
 
 ## Baseline
 - **Changes**:

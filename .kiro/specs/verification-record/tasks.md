@@ -1,9 +1,8 @@
 # Implementation Plan
 
-**始める条件**: ブランチ `agent/verification-record` の上で始めてよい。このブランチは、`main` に入れる順番が来るまで `main` に入れない(順番は設計の「main に入れる順と、共有のファイル」)。
-- タスク 1.1 の前に、`origin/main` を取り込む。実装に使う `files.lock_polling` は `main` にある。
-- kiro-plugin-repo-split のタスク 5〜7 で kiro に直しが入ったら、`origin/main` を取り込んでから次のタスクへ進む。
-- `plugin.json` の `version` と `.kiro/steering/roadmap.md` は変えない。
+**始める条件**: 残っているのは、タスク 9(9.1〜9.3)だけである。ブランチ `agent/verification-record` の上で、すぐに始めてよい。実装に使う `files.lock_polling` と、kiro-plugin-repo-split の直しは、`origin/main`(`5e630b1`)から取り込んである。
+- タスク 9 が済んだら最終の検証に進み、GO になりしだい `main` に入れる(設計の「main に入れる順と、共有のファイル」)。
+- タスクの中では、`plugin.json` の `version` と `.kiro/steering/roadmap.md` を変えない。`main` に入れるときに変える。
 
 **テストの決まり**: 実時間がたつのを待つテストを作らない。やり方は、設計の「時間を待たないこと」のとおり。
 
@@ -237,9 +236,36 @@
   - _Requirements: 2.1, 6.6, 8.1, 10.1, 10.2, 10.3, 10.4_
   - _Reviewed: 15a7b4d_
 
+- [ ] 9. 最終の検証の前の直し
+- [ ] 9.1 `quality` の記録が、Lean の道具の古い写しに対する結果を返さないようにする
+  - 設計の「sdd の設定」のとおり、`quality` の `versions` に、`lean/formulas` と `lean/OracleLib.lean` の `sha256sum` を足す。今ある 4 つは残す
+  - `CLAUDE.md` の、`lean-check` の前に `kiro-lean init` で写しを置くという説明に、`quality` を加える。写しが無いまま `quality` を走らせると、検査は走るが、その回の記録が残らないことも書く
+  - `kiro-check narrowed --base <この変更の前のコミット>` が設定の誤りを出さず、足したコマンドを最上位のフォルダで走らせると終了コード 0 で終わる。`quality` は重いので、このタスクでは走らせず、最終の検証で走らせる
+  - _Boundary: .kiro/settings/checks.yaml, CLAUDE.md_
+  - _Requirements: 2.1, 10.1_
+- [ ] 9.2 消した検査を、狭めた変更の一覧に出す
+  - 先に、入口の関数を通したテストを書く。`always` の付いた検査を消したときと、検査の名前を変えたときの 2 つである
+  - 前の設定にあって今の設定に無い検査を、`<検査>: 検査を消した` の形で一覧に出す。名前を変えたときは、前の名前がこの形で出る。今ある変更の行は変えず、消した検査の行は、そのあとに、前の設定に書いてあった順で並べる
+  - `checks.yaml` ごと消したときも、前の設定にあった検査が全部、この形で出る
+  - `test_without_the_check_everything_was_counted` には、消した検査を出さない動きを決めている所が 2 つある(前の設定に `other` だけがある例と、今の設定のファイルが無い例)。この 2 つの期待する値とコメントは、上の決め方に合わせて変える
+  - 決まりの文書の `CHECK_NARROWED` の説明に、検査を消した場合と、検査の名前を変えた場合を足す
+  - 新しいテストと、上の 2 つの例を直した `narrowed` のテストの全部が通る
+  - _Boundary: settings, rules/check-records.md_
+  - _Interfaces: checks.cli.main_
+  - _Requirements: 3.4_
+- [ ] 9.3 待ったあとにもう一度待つ場合を、直したモデルと比べる
+  - モデルの `resume` は、待ったあとの鍵が待つ前と同じで、同じ検査がほかにまだ走っていれば、`wait` を返すようになった。モデルと、実装の決め方は書き換えない
+  - `test_resume_matches_the_model` の `waited_again` から `and changed` を外し、2 回以上待った例を、すべてモデルの `wait` と比べる。その上のコメントも合わせる
+  - 起きるはずの場合の一覧に、鍵が同じまま待つ場合(`("wait", False)`)を足す。作る入力の種類や、比べる内容を減らさない
+  - 差分テストの全部と `lean/check` が通り、鍵が同じ場合と変わった場合のそれぞれで、走る・待つ・記録の結果を返す、の全部が起きる
+  - _Boundary: backend/tests/test_kiro_checks_lean.py_
+  - _Interfaces: checks.cli.main_
+  - _Requirements: 4.1, 4.2_
+  - _Conditions approved: resume_waits_iff_same_running, waited_result_is_returned, waited_without_result_runs @ 17607fc_
+
 ## Implementation Notes
-- 3.1: シンボリックリンクの行き先を読む口が `kiro_spec.files` に無かったので、`read_link` を足した。web のインメモリの実装には、`lock_polling` と同じように `tests/conftest.py` で加える。web の変更は要らない。
-- 3.1: コミットの中身のハッシュには、git が持つオブジェクトの番号(`ls-tree` の出力)を使う。コミットどうしだけを比べるので、作業フォルダのハッシュ(SHA-256)と形が違ってもよい。どのファイルにも合わないパターンの確かめは、作業フォルダにだけ行う(前のコミットに、まだ無いフォルダがあるため)。
+- 3.1: シンボリックリンクの行き先を読む関数が `kiro_spec.files` に無かったので、`read_link` を足した。web のインメモリの実装には、`lock_polling` と同じように `tests/conftest.py` で加える。web の変更は要らない。
+- 3.1: コミットの中身のハッシュには、git が持つオブジェクトの番号(`ls-tree` の出力)を使う。コミットどうしだけを比べるので、作業フォルダのハッシュ(SHA-256)と形が違ってもよい。どのファイルにも合わないパターンの確認は、作業フォルダにだけ行う(前のコミットに、まだ無いフォルダがあるため)。
 - 3.2: `open_parts` に、設計に無い 3 つ目の引数 `now`(エポックのナノ秒を返す関数。既定は `time.time_ns`)を足した。記録の番号と時刻を、偽物の時計で決めるためである。ほかの使い手は省いてよい。`Parts` には、保存した記録の番号を返す `add` と、属性 `store` も足した。
 - 4.2: コミットの指定を見落とすと古い結果を使うので、設定に `commits` がある検査でも、オプションを縮めた形(`--bas`)、短いオプションに値をつなげた形(`-sX`)、シェルの文字列の中の指定があれば、鍵を作れないものとした。鍵には、設定の `{root}` と、引数にそのまま書いた `{root}` を分ける項目も入れる。
 - 写し(clone や別のワークツリー)でテストを走らせるときは、`.host` をもとの作業フォルダへのリンクにせず、写しの中で `scripts/host setup` を走らせる。リンクにすると、`.host/app/plugins/kiro` がもとの作業フォルダの kiro を指し、`test_kiro_plugin.py` と `test_kiro_prompt.py` の 11 件が落ちる。

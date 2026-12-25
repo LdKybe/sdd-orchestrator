@@ -111,7 +111,7 @@
 ### sdd に移ったあとの確認
 
 - **Context**: kiro が web から sdd に移ったので、brief の前提が今も成り立つかを確かめる(2026-12-24)。
-- **Sources Consulted**: sdd の `scripts/host`、`host.json`、`.gitignore`、`plugins/kiro/skills/`(`verify-completion`・`impl`・`review`・`validate-impl`)、`plugins/kiro/rules/`(`quality-gate.md`・`behavior.md`)、`plugins/kiro/backend/tests/`、`.kiro/trials/tests/`、`lean/tests/`、`scripts/tests/`、`.kiro/settings/quality.yaml`、`.kiro/specs/kiro-plugin-repo-split/cutover.md`
+- **Sources Consulted**: sdd の `scripts/host`、`host.json`、`.gitignore`、`plugins/kiro/skills/`(`verify-completion`・`impl`・`review`・`validate-impl`)、`plugins/kiro/rules/`(`quality-gate.md`・`behavior.md`)、`plugins/kiro/backend/tests/`、`.kiro/trials/tests/`、`lean/tests/`、`scripts/tests/`、`.kiro/settings/quality.yaml`、`.kiro/specs/kiro-plugin-repo-split/cutover.md`(今は消えている。まだ使う記録は `docs/web-requests.md` に移った)
 - **Findings**:
   - **決まりは同じ**: 完了を確かめるスキルの「前に走らせた結果は証拠として認めない」という文は、sdd にそのまま残っている。Lean の決まり(`rules/lean-model.md`)にも、`lean/check` と差分テストは新しく走らせた結果を使う、とある。
   - **増えた決まり**: `keep-existing-behavior` が済み、最終の検証に、既存の動きの確認(`kiro-behavior tests` と `final`)が入った。`tests` は、結果を書いたファイルを作り、それをコミットする手順がある。最終の検証では、すでにある記録を使わず、自分で走らせ直す決まりである。
@@ -189,9 +189,15 @@
 
 ### Lean の条件と、要件との照らし合わせ
 
-モデル `lean/Models/VerificationRecord`。条件 13 個を全部証明した。弱めた条件は無い。`lean/check` は終了コード 0(2026-12-24)。条件ごとに、受け持つ要件の文と読み比べた。
+モデル `lean/Models/VerificationRecord`。条件 14 個を全部証明した。弱めた条件は無い。`lean/check` は終了コード 0(2026-12-25)。条件ごとに、受け持つ要件の文と読み比べた。
 
 初めのモデル(条件 12 個)は、下の「設計の点検」を受けて直した。待ったあとの決め方(`resume`)と、鍵が作れない場合を足し、入力の範囲を、パスの並びではなく、パスを数えるかどうかの条件に替えた。前の形では、走っている間に増えたファイルを見落としていた。
+
+実装のあとに、`resume` をもう一度直した(2026-12-25)。待ったあとの鍵が待つ前と同じで、同じ検査がほかにまだ走っていれば、`wait` を返す。前のモデルは、走っている検査を見ずに決めていた。
+
+- `waited_result_is_returned` と `waited_without_result_runs` に、同じ鍵の検査がほかに走っていないという仮定を加えた。
+- 仮定から外れる場合(同じ鍵の検査が走っている)は、新しい条件 `resume_waits_iff_same_running` が受け持ち、結果が `wait` に決まることを示す。3 つを合わせると、2 つの条件が前に扱っていたどの場合にも、返る物が決まる。
+- `resume_waits_iff_same_running` は、待っている間に鍵が変わった場合にも成り立つ。このときだけは、`always` の検査を除く。`always` の検査は初めから待たないので(`forced_runs`)、実際には起きない。
 
 | 条件 | 要件 | 結果 |
 |---|---|---|
@@ -201,8 +207,9 @@
 | `forced_runs` | 2.4、2.5、4.3 | 合う |
 | `unknown_inputs_run` | 2.1 | 合う。「全部同じ」と確かめられないときは走らせる |
 | `waits_iff_same_running` | 4.1 | 合う。要件は「待つ」場面だけを書いているが、この条件は、逆(走っていなければ待たない)も示している |
-| `waited_result_is_returned` | 4.1 | 合う。「その結果を返す」に当たる |
-| `waited_without_result_runs` | 4.2 | 合う。前からあった記録も返さない |
+| `resume_waits_iff_same_running` | 4.1 | 合う。「走っている検査が終わるのを待って」を、待ったあとにも当てはめる。同じ検査がほかにまだ走っていれば、使える記録がもう残っていても待つ。逆(走っていなければ待たない)も示している |
+| `waited_result_is_returned` | 4.1 | 合う。「その結果を返す」に当たる。同じ検査がほかに走っていないときの条件で、走っているときは上の条件が受け持つ |
+| `waited_without_result_runs` | 4.2 | 合う。前からあった記録も返さない。「待つのをやめて」走らせるのは、同じ検査がほかに走っていないときである。走っているときは上の条件が受け持ち、4.1 のとおりに待つ |
 | `finished_is_reused` | 1.1、2.1、2.2 | 合う。終了コードが 0 でも 1 でも成り立つ |
 | `changed_while_running_leaves_nothing` | 1.4 | 合う。走っている間に増えたファイルも含む |
 | `reuse_has_real_run` | 2.1、2.3、5.2 | 合う。何がどんな順に起きても成り立つ |
@@ -298,13 +305,13 @@
 
 ### 最終の検証の前に残っていること(2026-12-25)
 
-`design.md` は、次の 1 と 2 を直したあとの形で書いてある。コード(`071275f`)は、まだ直していない。3 は、モデルを直すかどうかが決まっていない。
+`design.md` は、次の 1〜3 を直したあとの形で書いてある。3 のモデルは直した。残っているのは実装者の分で、`tasks.md` の 9 に書いた。
 
-1. **`quality` の `versions` に含める物(実装者)**: `.kiro/settings/checks.yaml` の `quality` の `versions` に、`[sha256sum, lean/formulas, lean/OracleLib.lean]` を足す。`CLAUDE.md` の、`lean-check` の前に `kiro-lean init` を走らせるという説明に、`quality` も加える。
-2. **消した検査を一覧に出す(実装者)**: `settings.narrowings` が、前の設定にあって今の設定に無い検査を、`<検査>: 検査を消した` の形で一覧に出す。先に、`always` の付いた検査を消したときと、検査の名前を変えたときのテストを書く。`rules/check-records.md` の `CHECK_NARROWED` の説明にも、この 2 つの場合を足す。Lean の操作 `narrowings` は、検査 1 つの範囲だけを扱うので、変えない。
-3. **Lean の操作 `resume` と実装の食い違い(設計者)**: 待ったあとの鍵が待つ前と同じで、同じ検査がほかにもまだ走っているとき、実装はもう一度待つ。モデルは、走っている検査を見ずに、記録の結果を返すか、走らせるかを決める。
+1. **`quality` の `versions` に含める物(実装者、タスク 9.1)**: `.kiro/settings/checks.yaml` の `quality` の `versions` に、`[sha256sum, lean/formulas, lean/OracleLib.lean]` を足す。`CLAUDE.md` の、`lean-check` の前に `kiro-lean init` を走らせるという説明に、`quality` も加える。
+2. **消した検査を一覧に出す(実装者、タスク 9.2)**: `settings.narrowings` が、前の設定にあって今の設定に無い検査を、`<検査>: 検査を消した` の形で一覧に出す。先に、`always` の付いた検査を消したときと、検査の名前を変えたときのテストを書く。`rules/check-records.md` の `CHECK_NARROWED` の説明にも、この 2 つの場合を足す。Lean の操作 `narrowings` は、検査 1 つの範囲だけを扱うので、変えない。
+3. **Lean の操作 `resume` と実装の食い違い(モデルは直した。差分テストは実装者、タスク 9.3)**: 待ったあとの鍵が待つ前と同じで、同じ検査がほかにもまだ走っているとき、実装はもう一度待つ。直す前のモデルは、走っている検査を見ずに、記録の結果を返すか、走らせるかを決めていた。
    - 実装が、要件 4.1 と設計の流れの図のとおりである。前の中身に対する合格の結果が返る問題ではない。
-   - 差分テスト `test_resume_matches_the_model` は、この場合を比べていない。
-   - 直すなら、`resume` は、同じ鍵の検査が走っていれば `wait` を返すようにする。条件 `waited_result_is_returned` と `waited_without_result_runs` には、同じ鍵の検査が走っていないという仮定を足す。そのあとで `lean/check` を走らせ、差分テストの `waited_again` から `and changed` を外す。
+   - モデルは、この場合に `wait` を返すように直した。変えた条件は、上の「Lean の条件と、要件との照らし合わせ」に書いた。
+   - 差分テスト `test_resume_matches_the_model` は、この場合を比べていない。直したモデルとは結果が合わなくなるので、`waited_again` から `and changed` を外し、この場合も比べる。
 
 1 から 3 は、どれも検査 `quality` の鍵を変える。まとめて済ませれば、`quality` の走らせ直しは 1 回で済む。
