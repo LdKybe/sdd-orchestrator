@@ -274,7 +274,7 @@
   - 2 つの文書を通して読み、判断の要る確認の範囲を狭める文が残っていない
   - _Boundary: skills/validate-impl, rules/check-records.md_
   - _Requirements: 6.4, 6.5_
-- [ ] 10.2 YAML のパッケージが無いときのテストで、本物の `uv` を起動しないようにする
+- [x] 10.2 YAML のパッケージが無いときのテストで、本物の `uv` を起動しないようにする
   - 直すのは、`test_without_the_yaml_package_nothing_runs` と `test_without_the_yaml_package_the_reason_is_unknown` の 2 件である
   - 設計の Test Boundaries の `uv` の行のとおり、`subprocess.Popen` を、`FileNotFoundError` を出す偽物に替える。`test_kiro_behavior.py` の `test_without_the_yaml_packages_it_says_it_could_not_check` と同じ形にする。`PATH` に `uv` が無いことに頼っているコメントも直す
   - 確かめる内容(検査を走らせずに終了コード 2 で終わること、理由の文)は変えない。実装のコードも変えない

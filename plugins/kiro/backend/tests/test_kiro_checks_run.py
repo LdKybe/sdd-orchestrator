@@ -5,6 +5,7 @@ import hashlib
 import json
 import platform
 import signal
+import subprocess
 import zlib
 
 import pytest
@@ -153,12 +154,20 @@ def test_a_folder_outside_the_work_tree_runs_nothing(project):
     assert refused(project, "run", "--role", "a", "tests") == reason
 
 
-def test_without_the_yaml_package_nothing_runs(project):
+def test_without_the_yaml_package_nothing_runs(project, monkeypatch):
     project.check()
+    asked = []
+
+    def offline(command, **options):
+        asked.append(command[0])
+        raise FileNotFoundError(2, "No such file or directory", command[0])
+
+    monkeypatch.setattr(subprocess, "Popen", offline)
     with without_ruamel():
         done = project.run("tests")
     assert (done.code, project.spawn.calls) == (2, [])
     assert done.notice.startswith(f"kiro-check: {SETTINGS}: YAML のパッケージ")
+    assert asked == ["uv"]
 
 
 def test_a_check_that_cannot_start_ends_with_2(project):

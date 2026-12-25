@@ -6,6 +6,7 @@ git は偽物(checks_project.FakeGit)で、ファイルはメモリの中にあ�
 
 import json
 import os
+import subprocess
 
 import pytest
 from checks_project import SETTINGS, Project
@@ -437,10 +438,18 @@ def test_without_the_settings_every_file_can_be_counted(project):
     assert unknown(project) == f"{SETTINGS}: 入力の範囲「server」がありません"
 
 
-def test_without_the_yaml_package_the_reason_is_unknown(project):
-    # PATH には偽物のコマンドしか無いので、uv は起動できず、インストールは失敗する
+def test_without_the_yaml_package_the_reason_is_unknown(project, monkeypatch):
+    # uv を起動できないので、インストールは失敗する
+    asked = []
+
+    def offline(command, **options):
+        asked.append(command[0])
+        raise FileNotFoundError(2, "No such file or directory", command[0])
+
+    monkeypatch.setattr(subprocess, "Popen", offline)
     with without_ruamel():
         assert unknown(project).startswith(f"{SETTINGS}: YAML のパッケージ")
+    assert asked == ["uv"]
 
 
 # --- 記録の置き場 ----------
