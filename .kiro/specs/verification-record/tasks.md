@@ -274,6 +274,7 @@
   - 2 つの文書を通して読み、判断の要る確認の範囲を狭める文が残っていない
   - _Boundary: skills/validate-impl, rules/check-records.md_
   - _Requirements: 6.4, 6.5_
+  - _Reviewed: 8104cb4_
 - [x] 10.2 YAML のパッケージが無いときのテストで、本物の `uv` を起動しないようにする
   - 直すのは、`test_without_the_yaml_package_nothing_runs` と `test_without_the_yaml_package_the_reason_is_unknown` の 2 件である
   - 設計の Test Boundaries の `uv` の行のとおり、`subprocess.Popen` を、`FileNotFoundError` を出す偽物に替える。`test_kiro_behavior.py` の `test_without_the_yaml_packages_it_says_it_could_not_check` と同じ形にする。`PATH` に `uv` が無いことに頼っているコメントも直す
@@ -282,6 +283,7 @@
   - _Boundary: backend/tests/test_kiro_checks_run.py, backend/tests/test_kiro_checks_parts.py_
   - _Interfaces: checks.cli.main, checks.parts.open_parts_
   - _Requirements: 3.1, 9.1_
+  - _Reviewed: 8104cb4_
 - [x] 10.3 kiro の版を 1.18.6 に上げる
   - `plugins/kiro/plugin.json` と `plugins/kiro/.claude-plugin/plugin.json` の `version` を、同じ `1.18.6` にする
   - 版は検査の入力に入っているので、10.1 と 10.2 のあと、最終の検証の前に上げる。始める前に `git fetch` をしてから `origin/main` の版を見て、1.18.6 以上になっていたら、取り込んでから、それより大きい版にする
@@ -289,6 +291,7 @@
   - _Boundary: plugins/kiro/plugin.json, plugins/kiro/.claude-plugin/plugin.json_
   - _Depends: 10.1, 10.2_
   - _Requirements: 2.1_
+  - _Reviewed: 8104cb4_
 
 ## Implementation Notes
 - 3.1: シンボリックリンクの行き先を読む関数が `kiro_spec.files` に無かったので、`read_link` を足した。web のインメモリの実装には、`lock_polling` と同じように `tests/conftest.py` で加える。web の変更は要らない。
@@ -296,3 +299,4 @@
 - 3.2: `open_parts` に、設計に無い 3 つ目の引数 `now`(エポックのナノ秒を返す関数。既定は `time.time_ns`)を足した。記録の番号と時刻を、偽物の時計で決めるためである。ほかの使い手は省いてよい。`Parts` には、保存した記録の番号を返す `add` と、属性 `store` も足した。
 - 4.2: コミットの指定を見落とすと古い結果を使うので、設定に `commits` がある検査でも、オプションを縮めた形(`--bas`)、短いオプションに値をつなげた形(`-sX`)、シェルの文字列の中の指定があれば、鍵を作れないものとした。鍵には、設定の `{root}` と、引数にそのまま書いた `{root}` を分ける項目も入れる。
 - 写し(clone や別のワークツリー)でテストを走らせるときは、`.host` をもとの作業フォルダへのリンクにせず、写しの中で `scripts/host setup` を走らせる。リンクにすると、`.host/app/plugins/kiro` がもとの作業フォルダの kiro を指し、`test_kiro_plugin.py` と `test_kiro_prompt.py` の 11 件が落ちる。
+- 10.2: 記録のフォルダの名前は鍵のハッシュで、テストの一時フォルダのパス(並列の番号)で変わる。記録が 2 件以上あるテストは、フォルダの並びでなく、記録の名前の時刻か `Project.records()` で選ぶ。
