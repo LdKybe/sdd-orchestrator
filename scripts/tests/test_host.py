@@ -27,6 +27,10 @@ _loader.exec_module(host)
 SHA = "a" * 40
 OTHER = "b" * 40
 UNITTEST = f"{sys.executable} -m unittest discover -s"
+YAML_INSTALL = (
+    "uv pip install --python .venv/bin/python --no-deps --only-binary :all: --require-hashes"
+    " --requirements {root}/plugins/kiro/backend/kiro_spec/yaml-requirements.txt"
+)
 
 
 class Fake:
@@ -119,6 +123,8 @@ class SetupTest(HostTest):
             [(command, cwd) for command, cwd, _ in installs],
             [
                 (["uv", "sync", "--frozen"], str(self.root / ".host/app/backend")),
+                # uv sync はロックに無い物を消すので、そのあとに入れる
+                (YAML_INSTALL.format(root=self.root).split(), str(self.root / ".host/app/backend")),
                 (["npm", "ci"], str(self.root / ".host/app/frontend")),
             ],
         )
@@ -150,10 +156,12 @@ class SetupTest(HostTest):
         self.assertIn("owner/web", err)
 
     def test_a_failed_install_says_which_command_failed(self):
-        self.run.fail["npm ci"] = (1, "")
-        code, _, err = self.host("setup")
-        self.assertEqual(code, 2)
-        self.assertIn("npm ci", err)
+        for command in ("uv sync", "uv pip install", "npm ci"):
+            with self.subTest(command):
+                self.run.fail = {command: (1, "")}
+                code, _, err = self.host("setup")
+                self.assertEqual(code, 2)
+                self.assertIn(command, err)
 
     def test_an_unreadable_host_json_is_reported(self):
         for text in ("{", "[]", '{"repo": "owner/web", "sha": "main"}', json.dumps({"sha": SHA})):
