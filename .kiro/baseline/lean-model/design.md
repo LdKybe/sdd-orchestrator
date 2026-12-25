@@ -71,8 +71,8 @@ _From: lean-model-pilot_
 
 ### モデルを動かせなければ、テストは失敗する
 _From: baseline-source-sync_
-- **決めたこと**: 呼び口は、`lean/OracleLib.lean` が無ければ、ビルドの前に `kiro-lean init` で道具を置く。Lean は用意しない。`lake` が無いときは `kiro-lean run` を呼ぶが、今の `kiro-lean` には `init` しか無いので、ビルドは失敗する。道具か `lake` が無くて `kiro-lean` も無い、ビルドに失敗した、実行ファイルが返事をしない、`error` が返った、のどれでも理由つきで失敗させ、飛ばさない。
-- **理由**: 飛ばすと、差分テストが消えたことに誰も気づかない。`lake` の無い環境では、`kiro-lean` があっても差分テストが落ちる。
+- **決めたこと**: 呼び口は、`lean/OracleLib.lean` が無ければ、ビルドの前に `kiro-lean init` で道具を置く。`lake` が無いときは `kiro-lean run` を通してビルドする。`kiro-lean run` は、Lean と bubblewrap を探し、無ければインストールしてからコマンドを走らせる(先に用意だけをするときは `kiro-lean install`)。道具か `lake` が無くて `kiro-lean` も無い、Lean をインストールできない、ビルドに失敗した、実行ファイルが返事をしない、`error` が返った、のどれでも理由つきで失敗させ、飛ばさない。
+- **理由**: 飛ばすと、差分テストが消えたことに誰も気づかない。`lake` の無い環境でも、`kiro-lean` があれば差分テストを走らせられる。
 
 ### モデルとのやり取りは 1 行に 1 つの JSON
 _From: baseline-source-sync_
