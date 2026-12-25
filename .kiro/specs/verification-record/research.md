@@ -224,6 +224,44 @@
 - **2 回目の点検**(直した設計を、また別のサブエージェントが見た): 14 件。うち 2 件は、そのまま作ると要件を満たさない物だった。記録を返すだけの起動と重なると、記録があるのに走る → ロックを「決める間」と「走っている間」に分けた。片付けのテストが、ロックのファイルを消すことを求めていた → 直した。ほかの 12 件(空の範囲、控えの項目、Lean をインストールできなかったときの行、裏に残ったプロセス、知らせの行、web に渡す節と共有の部品の節の書き足し、作った物が無いビルド、YAML の部品が無いとき、など)も反映した。
 - **Implications**: 点検で見つかった、走らせていない検査が合格になる道は、ふさいだか、設計書の「残る穴」と「許した見逃し」に書いた。
 
+### 実装での確かめ(sdd の設定、2026-12-24 から 25)
+
+**範囲の漏れ(10.1)**: 使い捨ての clone に `scripts/host setup` で `.host/` を用意し、検査ごとに、範囲の外にある git のファイルを消してから、検査を直接走らせた。`always` の `e2e` は除いた。どれも、消す前と同じ結果になったので、設計の表の範囲のままにした。
+
+| 検査 | 残したファイル / 消したファイル | 消す前 | 消したあと |
+|---|---|---|---|
+| `server-tests` | 442 / 155 | 3738 件合格 | 3738 件合格 |
+| `screen-tests` | 84 / 513 | 31 ファイル、528 件合格 | 同じ |
+| `lean-tests` | 442 / 155 | モデル 9 個が通過、55 件合格 | 同じ |
+| `lean-check` | 437 / 160 | 終了コード 0、モデル 9 個、条件 111 個 | 同じ |
+| `trials-tests` | 489 / 108 | 74 件合格 | 74 件合格 |
+| `scripts-tests` | 5 / 592 | 24 件合格 | 24 件合格 |
+| `lint` | 391 / 206 | 終了コード 0 | 終了コード 0 |
+| `quality`(`--phase final`) | (確かめ中) | 終了コード 0、対象 1 個、カバレッジ 10126/10170、ミューテーションの範囲 260 単位、見逃し 0 | (確かめ中) |
+
+**道具が起動できなかったときの出力**: 同じ clone で道具を 1 つずつ使えなくして、`scripts/host` を通した検査の出力を見た。どれも終了コードは 1 で、不合格と見分けられない。見た行を `no_verdict` に書いた。どの行も、合格した検査の出力には出ない。
+
+| 使えなくした物 | 出た行 |
+|---|---|
+| `npx` | `FileNotFoundError: [Errno 2] No such file or directory: 'npx'` |
+| `node` | `/usr/bin/env: ‘node’: No such file or directory`(`lint` では `FileNotFoundError` も) |
+| 画面の `node_modules` | `Startup Error`(`screen-tests`)、`This is not the tsc command you are looking for`(`lint`) |
+| 同じ物で、ネットワークも無い | `npm error code ENOTCACHED` |
+| `.host/` の仮想環境と、ネットワーク | ``error: Failed to download `…` `` |
+| `pytest`、`ruff` | `error: Failed to spawn: pytest` |
+| Lean(インストールもできない) | `kiro-lean run: Lean をインストールできませんでした: …` |
+| `.host/` そのもの | 終了コード 2 になるので、`no_verdict` は要らない |
+
+`lean-check` は、`PATH` にある `kiro-lean` を使う。インストール済みの物が古くて `run` を知らないと、使い方を出して終了コード 2 で終わる(記録の結果は使われない)。そのため、`CLAUDE.md` に、`PATH` の先頭にリポジトリの `bin` を置くと書いた。
+
+**2 回ずつの起動(10.2、10.3、10.4、2.1、6.6)**: 全部の検査を `kiro-check` から 1 回ずつ走らせ、`.kiro/specs/` の書類と `CLAUDE.md` を変えてコミットしてから、もう 1 回ずつ起動した。
+
+- どの検査も、設定の誤り無しに起動し、終了コード 0 だった。
+- 2 回目に走ったのは `e2e` だけで、ほかの 8 つは記録の結果が返った。間にコミットが 1 つ増えても、`quality` の記録は使えた。
+- 記録の結果が返るまでの時間は 0.2〜0.3 秒だった(作業フォルダの git のファイルは約 600)。1 回目は、`quality` が 1704 秒、`server-tests` が 173 秒かかった。
+- `host.json` の終わりに改行を足すと、`scripts-tests` と `lint` がもう一度走った。元に戻すと、`scripts-tests` は初めの記録の結果が返った。
+- `kiro-check list --spec verification-record` に、検査ごとの、走らせた回数と記録で省いた時間が出た。上の起動の全部で、走らせた 12 回(2031 秒)、記録で省いた 9 回(1992 秒)だった。
+
 ## Architecture Pattern Evaluation
 
 | Option | Description | Strengths | Risks / Limitations | Notes |
