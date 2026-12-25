@@ -70,9 +70,20 @@ class Host:
         self._fetch()
         self._link(self.web / "app/plugins/kiro", self.kiro)
         self._install(["uv", "sync", "--frozen"], self.backend_dir)
+        self._install(self._yaml_install(), self.backend_dir)
         self._install(["npm", "ci"], self.frontend_dir)
         self._link(self.root / "node_modules", self.frontend_dir / "node_modules")
         self.ready.write_text(self.sha, encoding="utf-8")
+
+    def _yaml_install(self) -> list[str]:
+        """kiro のテストが読み込む YAML のパッケージを、web の仮想環境に入れるコマンド。
+
+        web の依存には無いことがある。uv sync はロックに無い物を消すので、そのあとに走らせる。
+        """
+        listed = self.kiro / "backend/kiro_spec/yaml-requirements.txt"
+        options = ["--no-deps", "--only-binary", ":all:", "--require-hashes"]
+        python = ["--python", ".venv/bin/python"]
+        return ["uv", "pip", "install", *python, *options, "--requirements", str(listed)]
 
     def _fetch(self) -> None:
         url = self.repo if "://" in self.repo else f"https://github.com/{self.repo}"

@@ -1,6 +1,6 @@
 {
   "feature": "project-settings",
-  "revision": 2,
+  "revision": 3,
   "next_id": 5,
   "changes": [
     {
@@ -30,6 +30,14 @@
         3,
         4
       ],
+      "removed": []
+    },
+    {
+      "revision": 3,
+      "spec": "kiro-plugin-repo-split",
+      "seeded_from": [],
+      "added": [],
+      "replaced": [],
       "removed": []
     }
   ]

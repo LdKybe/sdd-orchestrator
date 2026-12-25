@@ -1,6 +1,6 @@
 {
   "feature": "lean-model",
-  "revision": 2,
+  "revision": 4,
   "next_id": 9,
   "changes": [
     {
@@ -31,6 +31,40 @@
         8
       ],
       "removed": []
+    },
+    {
+      "revision": 3,
+      "spec": "kiro-plugin-repo-split",
+      "seeded_from": [],
+      "added": [],
+      "replaced": [
+        1
+      ],
+      "removed": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "revision": 4,
+      "spec": "kiro-plugin-repo-split",
+      "seeded_from": [],
+      "added": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "replaced": [],
+      "removed": [
+        8
+      ]
     }
   ]
 }

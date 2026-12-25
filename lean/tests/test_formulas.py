@@ -80,7 +80,7 @@ DESIGN = textwrap.dedent(
 )
 
 
-class FormulasTest(unittest.TestCase):
+class Formulas_boundary_Test(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp)
@@ -236,7 +236,7 @@ class FormulasTest(unittest.TestCase):
         self.assertEqual(self.run_tool("count", "Small").stdout.strip(), "条件 2 個(証明済み 1、証明できなかった 1)")
 
 
-class DiffTest(unittest.TestCase):
+class Diff_boundary_Test(unittest.TestCase):
     """`diff` は、一時の git のリポジトリで、起点の版と今のモデルを比べる。"""
 
     def setUp(self):

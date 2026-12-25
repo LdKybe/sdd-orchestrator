@@ -2,16 +2,16 @@
 
 <!-- kiro-baseline: この文書は kiro-baseline が書きます。手で直さず、スペックの要件で変えてください。 -->
 
-## R-1: プラグインとして配布する
-_From: baseline-source-sync 要件 9_
-**Objective:** As a 利用者, I want スキル・エージェントの定義・フックが Claude Code の標準のプラグイン 1 つにまとまっていること, so that Claude Code でもこのアプリでも同じ進め方を使える
+## R-1: インストールして使う
+_From: kiro-plugin-repo-split 要件 3_
+**Objective:** As a 利用者, I want kiro を sdd-orchestrator からインストールして使えること, so that Web チャットでも Claude Code でも、同じ進め方を使える
 
 #### Acceptance Criteria
-1. The kiro のプラグイン shall スキル・エージェントの定義・フックを、Claude Code の標準のプラグイン形式 1 つにまとめる (brief)
-2. When 利用者が Claude Code でプラグインを入れるコマンドを実行する, the kiro のプラグイン shall スキル・エージェントの定義・フックを Claude Code で使える状態にする (brief)
-3. The Web チャット shall kiro のプラグインを、利用者が入れる操作をしなくても会話で使える状態にする (brief)
-4. The kiro のプラグイン shall スキルを `kiro:<名前>` の呼び名だけで呼べるようにする (brief)
-5. When アプリが起動する, the Web チャット shall kiro のプラグインが有効なプロジェクトで、前の版が入れた記録のある kiro のスキルなどの写しのうち、利用者が変えていない物を消す (brief)
+1. The kiro のプラグイン shall Web チャットでも Claude Code でも、Claude のプラグインとして使える。(brief、Q-04)
+2. When 利用者が Web チャットで sdd-orchestrator を指定して kiro をインストールする, the kiro のプラグイン shall スキルとエージェントを、Web チャットの会話で、移す前と同じように使える状態にする。(brief、Q-04)
+3. When 利用者が Claude Code で sdd-orchestrator から kiro を入れる, the kiro のプラグイン shall スキル・エージェントの定義・フックを Claude Code で使える状態にする。(brief)
+4. The kiro のプラグイン shall スキルを、`kiro:<名前>` の呼び名だけで呼べるようにする。(Q-08)
+5. When Web チャットのアプリが起動する, the kiro のプラグイン shall kiro が有効なプロジェクトで、前の版が入れたという記録が残っている写し(スキルなど)のうち、利用者が変えていない物を消す。(Q-08)
 
 ## R-2: 統括のスキルと統括者
 _From: baseline-source-sync 要件 10_
@@ -112,6 +112,15 @@ _From: restore-subsession-nesting 要件 10_
 2. The 実装のスキル shall 実装の担当を、「本体」(スキルを実行しているエージェント自身)と「実装役」(サブエージェント)から選べるようにし、指定が無ければ「本体」にする。(brief)
 3. The 設定の画面 shall 「だれが実装するか」の今の値を表示し、利用者が変えて保存できるようにする。(brief)
 
+## R-12: kiro を sdd-orchestrator で管理する
+_From: kiro-plugin-repo-split 要件 1_
+**Objective:** As a 利用者, I want kiro の全部が独立したリポジトリにあること, so that kiro を Web チャットと分けて管理できる
+
+#### Acceptance Criteria
+1. The sdd-orchestrator shall kiro のプログラムの全部を持つ。(brief、Q-01)
+2. The sdd-orchestrator shall kiro の修正とテストの実行を、sdd-orchestrator の中でできるようにする。(brief)
+3. The sdd-orchestrator shall kiro の名前、スキルの呼び名(`/kiro:…`)、書類のフォルダの名前(`.kiro`)を、移す前と同じにする。(Q-02)
+
 ## 変えたスペック
 
 | 回数 | スペック | 足した | 書き換えた | 消した |
@@ -119,3 +128,5 @@ _From: restore-subsession-nesting 要件 10_
 | 1 | kiro-orchestration | R-1, R-2, R-3, R-4, R-5, R-6, R-7, R-8, R-9, R-10 | — | — |
 | 2 | restore-subsession-nesting | R-11 | R-9 | — |
 | 3 | baseline-source-sync | — | R-1, R-2, R-8, R-10 | — |
+| 4 | kiro-plugin-repo-split | R-12 | R-1 | — |
+| 5 | kiro-plugin-repo-split | — | — | — |
