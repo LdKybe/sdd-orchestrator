@@ -44,7 +44,7 @@ kiro-check prune [--days <days>]
 - Evidence is what `kiro-check` returned in this verification: its output, its exit code, and its notice line. Where `kiro-check` does not exist, evidence is the output and the exit code of the check you ran directly on the current content. A recorded result counts as much as a run, because the command has compared the input with the current content.
 - A sentence such as "it passed earlier", without a notice line, is not evidence, and neither is another role's report that something passed. Start the check yourself; when the input is the same, the answer comes back at once.
 - Only the command writes records. Do not write, edit, or copy the files in the record folder (`kiro/records/` in the git folder the working trees share).
-- Comparing the work with the requirements and the design, and every other check that needs judgment, is not something a record can stand for. The role does it itself.
+- Comparing the work with the requirements and the design, and every other check that needs judgment, is not something a record can stand for. The role does it itself. This holds after the default branch was merged in as well: a merge reduces only the commands that run again, and the role reads the whole again, not just what the merge changed.
 
 ## Reporting
 
