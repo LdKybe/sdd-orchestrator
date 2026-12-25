@@ -236,7 +236,7 @@
   - _Requirements: 2.1, 6.6, 8.1, 10.1, 10.2, 10.3, 10.4_
   - _Reviewed: 15a7b4d_
 
-- [ ] 9. 最終の検証の前の直し
+- [x] 9. 最終の検証の前の直し
 - [x] 9.1 `quality` の記録が、Lean の道具の古い写しに対する結果を返さないようにする
   - 設計の「sdd の設定」のとおり、`quality` の `versions` に、`lean/formulas` と `lean/OracleLib.lean` の `sha256sum` を足す。今ある 4 つは残す
   - `CLAUDE.md` の、`lean-check` の前に `kiro-lean init` で写しを置くという説明に、`quality` を加える。写しが無いまま `quality` を走らせると、検査は走るが、その回の記録が残らないことも書く
@@ -253,7 +253,7 @@
   - _Boundary: settings, rules/check-records.md_
   - _Interfaces: checks.cli.main_
   - _Requirements: 3.4_
-- [ ] 9.3 待ったあとにもう一度待つ場合を、直したモデルと比べる
+- [x] 9.3 待ったあとにもう一度待つ場合を、直したモデルと比べる
   - モデルの `resume` は、待ったあとの鍵が待つ前と同じで、同じ検査がほかにまだ走っていれば、`wait` を返すようになった。モデルと、実装の決め方は書き換えない
   - `test_resume_matches_the_model` の `waited_again` から `and changed` を外し、2 回以上待った例を、すべてモデルの `wait` と比べる。その上のコメントも合わせる
   - 起きるはずの場合の一覧に、鍵が同じまま待つ場合(`("wait", False)`)を足す。作る入力の種類や、比べる内容を減らさない

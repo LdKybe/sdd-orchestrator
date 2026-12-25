@@ -318,15 +318,15 @@ def test_resume_matches_the_model(lean: LeanOracle, world) -> None:
             events=old,
             waited=told,
         )
-        # 様子が同じまま、別の同じ検査がまだ走っていれば、それも待つ。決め方は、待つ前と同じ
-        waited_again = waits > 1 and changed
-        assert ({"action": "wait"} if waited_again else found) == expected
+        # 同じ検査がほかにまだ走っていれば、様子が変わっていてもいなくても、もう一度待つ
+        assert ({"action": "wait"} if waits > 1 else found) == expected
         seen[(expected["action"], changed)] += 1
 
     compare()
     assert set(seen) == {
         ("run", False),
         ("reuse", False),
+        ("wait", False),
         ("run", True),
         ("reuse", True),
         ("wait", True),
