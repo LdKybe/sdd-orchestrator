@@ -49,6 +49,8 @@ kiro-check list --spec <スペック>      # 走らせた回数と、記録で�
   export KIRO_CHECK_PYTHON="$PWD/.host/app/backend/.venv/bin/python"
   ```
 
+- `lean-check` の前に `lean/check` が無ければ、`kiro-lean init` で置く。無いまま起動すると、「検査を起動できません」と出て終了コード 2 になる。
+
 - 作業の途中で試すときは、`scripts/host test backend lint` のように直接走らせてよい(部分の名前は、省くと全部)。
 - 検査が新しい場所のファイルを読むようになったら、`checks.yaml` の範囲に足す。足し忘れると、そのファイルを変えても古い結果が返る。
 - 1 つのファイルだけを走らせるときは、`.host/app/backend` で `uv run pytest -c pyproject.toml ../plugins/kiro/backend/tests/<ファイル>` を使う。
