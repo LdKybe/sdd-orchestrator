@@ -21,7 +21,9 @@ import json
 import os
 import re
 import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -68,6 +70,30 @@ class Run:
         return next(t for t in self.result["targets"] if t["name"] == name)
 
 
+class Killed(BaseException):
+    """計測の途中で、kiro-quality のプロセスが止まった。"""
+
+
+class FakeClock:
+    """テストが進めた分だけ進む時計。待機は、時間を置かずに `waiting` を呼んで終わる。"""
+
+    def __init__(self) -> None:
+        self.seconds = 0.0
+        self.waiting: Callable[[], None] = lambda: None
+
+    def now(self) -> datetime:
+        return datetime(2026, 12, 24, 10, tzinfo=UTC) + timedelta(seconds=self.seconds)
+
+    def elapsed(self) -> float:
+        return self.seconds
+
+    def pause(self) -> None:
+        self.waiting()
+
+    def advance(self, seconds: float) -> None:
+        self.seconds += seconds
+
+
 @dataclass
 class Fake:
     """偽の道具の 1 つ。`command` を設定に置き、`calls` で呼ばれた引数を読む。"""
@@ -76,6 +102,7 @@ class Fake:
     spec: dict[str, Any]
     calls: list[list[str]] = field(default_factory=list)
     cwds: list[Path] = field(default_factory=list)  # 呼ばれた回ごとの、走らせたフォルダ
+    clock: FakeClock = field(default_factory=FakeClock)
 
     def answer(
         self, launch: Launch, args: list[str]
@@ -83,12 +110,14 @@ class Fake:
         """道具を 1 回走らせた結果。台本(`TOOL_SCRIPT`)と同じ動き。"""
         command = [*self.command, *args]
         if "--version" in args:
-            return subprocess.CompletedProcess(command, self.spec.get("version", 0), "", "")
+            text = self.spec.get("version_text", "")
+            return subprocess.CompletedProcess(command, self.spec.get("version", 0), text, "")
         self.calls.append(list(args))
         self.cwds.append(launch.cwd)
         env = {**os.environ, **launch.tool["env"]}
         if any(env.get(key) != value for key, value in self.spec.get("env", {}).items()):
             return subprocess.CompletedProcess(command, 97, "", "")
+        self.clock.advance(self.spec.get("seconds", 0))
         if self.spec.get("hangs"):
             return timed_out(command, launch.tool["timeout_seconds"])
         for path, text in self.spec.get("write", {}).items():
@@ -98,6 +127,10 @@ class Fake:
         log = ""
         if "stryker" in self.spec:
             log = _stryker(launch.cwd, self.spec["stryker"], args)
+        if "during" in self.spec:
+            self.spec["during"]()
+        if self.spec.get("stops"):
+            raise Killed
         if "oxlint" in self.spec:
             return _oxlint(launch.cwd, self.spec["oxlint"], command, args)
         outputs = self.spec.get("stdouts", [])
@@ -341,6 +374,7 @@ class Project:
     count: int = 0
     fakes: list[Fake] = field(default_factory=list)
     broken: Exception | None = None  # 差分の読み取りが出す、思わぬ例外
+    clock: FakeClock = field(default_factory=FakeClock)
 
     def __post_init__(self) -> None:
         self.root = self.base / "repo"
@@ -411,7 +445,9 @@ class Project:
         spec: `write`({パス: 中身}。パスは絶対、または走らせたフォルダからの相対)、`stdout`、
         `stdouts`(呼ばれた回ごとの標準出力)、`stderr`、`exit`(終了コード)、`hangs`(終わらない。
         時間切れの結果を返す)、`version`(`--version` の終了コード)、`env`(渡されているはずの
-        環境変数。違えば、何も書かずに終了コード 97)。
+        環境変数。違えば、何も書かずに終了コード 97)、`version_text`(`--version` の標準出力)、
+        `seconds`(走っている間に、時計 `clock` を進める秒数)、`during`(ファイルを書いたあと、
+        終わる前に呼ぶ関数)、`stops`(ファイルを書いたあと、kiro-quality ごと止まる)。
 
         道具の動きをまねる 3 つ(呼ばれた引数に応じて書く・答える):
         - `mutmut`: {"dir": 結果のフォルダ, "files": {ファイル: {鍵: [始まりの行, 終わりの行,
@@ -426,7 +462,7 @@ class Project:
           `"broken": True` なら、その走らせは範囲(labels)の無い 1 件を返す
         """
         self.count += 1
-        made = Fake([f"tool-{self.count}"], spec)
+        made = Fake([f"tool-{self.count}"], spec, clock=self.clock)
         self.fakes.append(made)
         return made
 

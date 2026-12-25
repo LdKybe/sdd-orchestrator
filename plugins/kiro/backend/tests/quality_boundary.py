@@ -20,18 +20,35 @@ from quality_project import Project
 pytestmark = pytest.mark.boundary
 
 # 道具の台本。引数は、動きを書いた JSON のファイルと、コマンドが続けた引数。偽物(`Fake`)と同じ動き。
-# `--version` が付いていれば(入っているかの確かめ)、何もせず `version` の終了コードで終わる
+# `--version` が付いていれば(入っているかの確かめ)、`version_text` を出し、`version` の終了コードで
+# 終わる。
+#
+# 本物のプロセスだけの動き:
+# - `alive`: 名前付きパイプのパス。始まったら 1 行を書き、終わるまで開いたままにする。読む側は、
+#   1 行を読めば始まったことが、終わりまで読めれば、道具も子も終わったことが分かる
+# - `child`: 子のプロセスを起動する。子は `alive` を引き継ぎ、標準入力が閉じると終わる
+# - `until_closed`: 標準入力が閉じるまで終わらない
 TOOL_SCRIPT = r"""
-import json, os, pathlib, sys, threading
+import json, os, pathlib, subprocess, sys, threading
 
 spec = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
 args = sys.argv[2:]
 if "--version" in args:
+    sys.stdout.write(spec.get("version_text", ""))
     sys.exit(spec.get("version", 0))
 with open(spec["log"], "a", encoding="utf-8") as log:
     log.write(json.dumps(args, ensure_ascii=False) + "\n")
 if any(os.environ.get(key) != value for key, value in spec.get("env", {}).items()):
     sys.exit(97)
+if "alive" in spec:
+    alive = open(spec["alive"], "w")
+    if spec.get("child"):
+        wait = [sys.executable, "-c", "import sys; sys.stdin.read()"]
+        quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+        subprocess.Popen(wait, pass_fds=(alive.fileno(),), **quiet)
+    print("started", file=alive, flush=True)
+if spec.get("until_closed"):
+    sys.stdin.read()
 if spec.get("hangs"):
     threading.Event().wait()
 for path, text in spec.get("write", {}).items():
