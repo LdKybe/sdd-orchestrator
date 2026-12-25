@@ -58,7 +58,7 @@ The verdict of a review and the report of a final verification carry one line fo
 
 For a check without a name, `<check>` is its command. Copy the values from the notice line. The commits a recorded result shows in its output (`base` and `head` of `kiro-quality`) are those of the time the record was made; where the report names commits, write the current ones.
 
-The final verification also carries `- CHECK_NARROWED:`, the output of `kiro-check narrowed --base <base>`, where `<base>` is the base commit of the quality gate (the plugin's `rules/quality-gate.md`). It lists the changes to `checks.yaml` that let a recorded result stand for more: a range written for the first time, taken out of a check, or made smaller, a dropped `always`, and so on. They are not failures; the reader of the report decides whether they are right.
+The final verification also carries `- CHECK_NARROWED:`, the output of `kiro-check narrowed --base <base>`, where `<base>` is the base commit of the quality gate (the plugin's `rules/quality-gate.md`). It lists the changes to `checks.yaml` that let a recorded result stand for more: a range written for the first time, taken out of a check, or made smaller, a dropped `always`, a check that was removed, and so on. A removed check is listed as `<check>: 検査を消した`, because its `always` and its other conditions went with it: the same command, given to `kiro-check run` without a name, can then be answered from a record. Renaming a check lists the old name this way, and compares the new name as a check that was not there before. They are not failures; the reader of the report decides whether they are right.
 
 ## How much was saved, and old records
 

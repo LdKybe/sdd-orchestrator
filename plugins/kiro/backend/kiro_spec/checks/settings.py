@@ -131,6 +131,7 @@ def narrowings(old: Settings, new: Settings) -> list[str]:
     """記録の結果で済ませる条件を緩める変更。検査ごとに、`<検査>: <変更>` の形で並べる。
 
     前の設定に無い検査は、名前の無い検査と同じに、全部のファイルを数えていたとみなす。
+    消した検査は、always などの指定ごと無くなるので、終わりに、前の設定に書いてあった順に並べる。
     """
     found = []
     for name, after in new.checks.items():
@@ -140,7 +141,7 @@ def narrowings(old: Settings, new: Settings) -> list[str]:
             *_loosened(before, after),
         ]
         found += [f"{name}: {change}" for change in changes]
-    return found
+    return found + [f"{name}: 検査を消した" for name in old.checks if name not in new.checks]
 
 
 def _narrowed_inputs(

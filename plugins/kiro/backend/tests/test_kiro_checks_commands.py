@@ -313,9 +313,37 @@ def test_without_the_check_everything_was_counted(project):
     expected = ["tests: 入力の範囲を書いた: code", "tests: verdicts を増やした: 2"]
     assert narrowed(project, None, (ranges, checks)) == expected
     assert narrowed(project, ({}, {}), (ranges, checks)) == expected
-    assert narrowed(project, ({}, {"other": {"command": ["tool"]}}), (ranges, checks)) == expected
-    assert narrowed(project, (ranges, checks), None) == NONE  # 消した検査は、もう名前で走らない
+    # 前にあった別の検査は、消した検査として、比べた行のあとに並ぶ
+    other = ({}, {"other": {"command": ["tool"]}})
+    assert narrowed(project, other, (ranges, checks)) == [*expected, "other: 検査を消した"]
+    # 設定のファイルごと消したときも、前にあった検査を、消した検査として出す
+    assert narrowed(project, (ranges, checks), None) == ["tests: 検査を消した"]
     assert narrowed(project, None, ({}, {"tests": {"command": ["tool"]}})) == NONE
+
+
+def test_a_check_that_was_removed(project):
+    """always などの指定も一緒に無くなるので、前の設定に書いてあった順に、消したことを知らせる。"""
+    ranges, _ = one()
+    kept = {"command": ["tool"]}
+    before = (ranges, {"z": FULL, "kept": kept, "a": kept})
+    assert narrowed(project, before, (ranges, {"kept": kept})) == [
+        "z: 検査を消した",
+        "a: 検査を消した",
+    ]
+    assert narrowed(project, before, None) == [
+        "z: 検査を消した",
+        "kept: 検査を消した",
+        "a: 検査を消した",
+    ]
+
+
+def test_a_check_that_was_renamed(project):
+    """新しい名前は、前の設定に無い検査として比べ、前の名前は、消した検査として出す。"""
+    ranges, checks = one()
+    assert narrowed(project, one(), (ranges, {"renamed": checks["tests"]})) == [
+        "renamed: 入力の範囲を書いた: code、docs",
+        "tests: 検査を消した",
+    ]
 
 
 def test_the_settings_implied_for_kiro_quality_are_compared(project):
