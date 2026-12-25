@@ -147,21 +147,44 @@ theorem waits_iff_same_running (c : Check) (fresh : Bool) (v : View) (running : 
   · rintro ⟨k, hk, he⟩ h
     exact absurd he (h k hk)
 
+theorem resume_waits_iff_same_running (c : Check) (v w : View) (seen : List Nat) (running : List Key) (records : List Record)
+    (h : keyOf c v = keyOf c w ∨ c.always = false) :
+    resume c v w seen running records = .wait ↔ ∃ k ∈ running, keyOf c w = some k := by
+  by_cases hk : keyOf c v = keyOf c w
+  · unfold resume
+    rw [ite_eq_left hk]
+    by_cases hr : ∃ k ∈ running, keyOf c w = some k
+    · simp [hr]
+    · simp only [List.any_eq_true, decide_eq_true_eq, hr, ite_false, iff_false]
+      unfold reuseOrRun
+      split <;> simp
+  · have ha := h.resolve_left hk
+    unfold resume
+    rw [ite_eq_right hk]
+    simpa [ha] using waits_iff_same_running c false w running records
+
 theorem waited_result_is_returned (c : Check) (v w b a : View) (seen : List Nat) (running : List Key) (records : List Record) (id code : Nat) (k : Key)
     (hv : keyOf c v = some k) (hw : keyOf c w = some k) (hb : keyOf c b = some k) (ha : keyOf c a = some k)
-    (hm : a.made = w.made) (hi : id ∉ seen) :
+    (hm : a.made = w.made) (hi : id ∉ seen) (hr : k ∉ running) :
     resume c v w seen running (record records (.finished id c b a code true)) =
       .reuse { id := id, key := k, code := code, judged := true, made := a.made } := by
   have hu : usable c w { id := id, key := k, code := code, judged := true, made := a.made } = true := by
     simp [usable, hw, hm]
   have hs : (!seen.contains id) = true := by simpa using hi
+  have hn : ¬ running.any (fun q => decide (keyOf c w = some q)) = true := by
+    simp only [List.any_eq_true, decide_eq_true_eq]
+    rintro ⟨q, hq, h⟩
+    rw [hw] at h
+    injection h with h
+    exact hr (h ▸ hq)
   unfold resume
-  rw [ite_eq_left (hv.trans hw.symm)]
+  rw [ite_eq_left (hv.trans hw.symm), ite_eq_right hn]
   simp only [record, hb, ha, ite_true, List.filter_append, List.filter_cons, List.filter_nil, hs]
   simp [reuseOrRun, pick, hu]
 
 theorem waited_without_result_runs (c : Check) (v w : View) (seen : List Nat) (running : List Key) (records : List Record)
-    (hk : keyOf c v = keyOf c w) (hs : ∀ r ∈ records, r.id ∈ seen ∨ usable c w r = false) :
+    (hk : keyOf c v = keyOf c w) (hs : ∀ r ∈ records, r.id ∈ seen ∨ usable c w r = false)
+    (hr : ∀ k ∈ running, keyOf c w ≠ some k) :
     resume c v w seen running records = .run := by
   have hp : pick c w (records.filter (fun r => !seen.contains r.id)) = none := by
     unfold pick
@@ -172,8 +195,12 @@ theorem waited_without_result_runs (c : Check) (v w : View) (seen : List Nat) (r
     · simp [h] at hr
     · rw [h] at hu
       cases hu
+  have hn : ¬ running.any (fun q => decide (keyOf c w = some q)) = true := by
+    simp only [List.any_eq_true, decide_eq_true_eq]
+    rintro ⟨q, hq, h⟩
+    exact hr q hq h
   unfold resume reuseOrRun
-  rw [ite_eq_left hk, hp]
+  rw [ite_eq_left hk, ite_eq_right hn, hp]
 
 theorem finished_is_reused (c : Check) (before after now : View) (running : List Key) (records : List Record) (id code : Nat) (k : Key)
     (hb : keyOf c before = some k) (he : keyOf c after = some k) (ha : c.always = false)

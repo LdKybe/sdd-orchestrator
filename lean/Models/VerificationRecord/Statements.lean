@@ -51,19 +51,27 @@ theorem waits_iff_same_running (c : Check) (fresh : Bool) (v : View) (running : 
     start c fresh v running records = .wait ↔ fresh = false ∧ c.always = false ∧ ∃ k ∈ running, keyOf c v = some k := by
   sorry
 
-/-- 先に走っていた検査が、使える記録を残して終わったなら、合格でも不合格でも、その結果が返る。
-    待つ前とあとで鍵が同じで、待っている間の `finished` が今と同じ鍵で始まって終わり、`judged` が真で、番号が新しければ、`resume` はその記録の `reuse`。 -/
+/-- 待ったあとも、同じ検査がほかにまだ走っている間は、もう一度待つ。使える記録がもう残っていても待つ。走っていなければ待たない。
+    待つ前とあとで鍵が同じか、`always` が偽なら、`resume` が `wait` になるのは、待ったあとの鍵が `running` にあるとき、かつそのときだけ。 -/
+theorem resume_waits_iff_same_running (c : Check) (v w : View) (seen : List Nat) (running : List Key) (records : List Record)
+    (h : keyOf c v = keyOf c w ∨ c.always = false) :
+    resume c v w seen running records = .wait ↔ ∃ k ∈ running, keyOf c w = some k := by
+  sorry
+
+/-- 先に走っていた検査が、使える記録を残して終わり、同じ検査がほかに走っていなければ、合格でも不合格でも、その結果が返る。
+    待つ前とあとで鍵が同じで、その鍵が `running` に無く、待っている間の `finished` が今と同じ鍵で始まって終わり、`judged` が真で、番号が新しければ、`resume` はその記録の `reuse`。 -/
 theorem waited_result_is_returned (c : Check) (v w b a : View) (seen : List Nat) (running : List Key) (records : List Record) (id code : Nat) (k : Key)
     (hv : keyOf c v = some k) (hw : keyOf c w = some k) (hb : keyOf c b = some k) (ha : keyOf c a = some k)
-    (hm : a.made = w.made) (hi : id ∉ seen) :
+    (hm : a.made = w.made) (hi : id ∉ seen) (hr : k ∉ running) :
     resume c v w seen running (record records (.finished id c b a code true)) =
       .reuse { id := id, key := k, code := code, judged := true, made := a.made } := by
   sorry
 
-/-- 先に走っていた検査が、使える記録を残さずに終わったなら、前からあった記録に頼らずに走らせる。
-    待つ前とあとで鍵が同じで、残っている記録がどれも、待つ前からの物か、今の鍵では使えない物なら、`resume` は `run`。 -/
+/-- 先に走っていた検査が、使える記録を残さずに終わり、同じ検査がほかに走っていなければ、前からあった記録に頼らずに走らせる。
+    待つ前とあとで鍵が同じで、待ったあとの鍵が `running` に無く、残っている記録がどれも、待つ前からの物か、今の鍵では使えない物なら、`resume` は `run`。 -/
 theorem waited_without_result_runs (c : Check) (v w : View) (seen : List Nat) (running : List Key) (records : List Record)
-    (hk : keyOf c v = keyOf c w) (hs : ∀ r ∈ records, r.id ∈ seen ∨ usable c w r = false) :
+    (hk : keyOf c v = keyOf c w) (hs : ∀ r ∈ records, r.id ∈ seen ∨ usable c w r = false)
+    (hr : ∀ k ∈ running, keyOf c w ≠ some k) :
     resume c v w seen running records = .run := by
   sorry
 

@@ -108,10 +108,12 @@ def start (c : Check) (fresh : Bool) (v : View) (running : List Key) (records : 
   else reuseOrRun c v records
 
 /-- 先に走っていた検査が終わったあとに、どうするかを決める。`before`・`after` は待つ前とあとの様子、`seen` は待つ前からあった記録の番号。
-    様子が変わっていれば初めから決め直し、変わっていなければ、待っている間に残った記録だけを使う。 -/
+    様子が変わっていれば、初めから決め直す。変わっていなければ、同じ検査がほかにまだ走っている間はもう一度待ち、
+    走っていなければ、待っている間に残った記録だけを使う。 -/
 def resume (c : Check) (before after : View) (seen : List Nat) (running : List Key) (records : List Record) : Action :=
   if keyOf c before = keyOf c after then
-    reuseOrRun c after (records.filter (fun r => !seen.contains r.id))
+    if running.any (fun k => decide (keyOf c after = some k)) then .wait
+    else reuseOrRun c after (records.filter (fun r => !seen.contains r.id))
   else start c false after running records
 
 /-- 検査の実行中に起きたことを、記録に写す。終わりまで走り、鍵が作れて、始まりと終わりで同じときだけ、1 件足す。 -/
