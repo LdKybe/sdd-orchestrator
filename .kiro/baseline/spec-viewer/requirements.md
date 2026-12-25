@@ -714,6 +714,13 @@ _From: composer-draft-fixes 要件 5_
 1. The Lean のモデル `SpecAttention` の説明、それを紹介する README、実装のコメント shall 会話から QA を開く物を、「QA パネル」ではなく、今の画面と同じ「QA のボタン」と呼ぶ (brief)
 2. The QA のボタン shall 呼び名を直したあとも、直す前と同じ規則で選んだ QA を開く (brief)
 
+## R-66: インストールした kiro の画面
+_From: kiro-plugin-repo-split 要件 4_
+**Objective:** As a 利用者, I want インストールした kiro の画面を Web チャットで開けること, so that スペックの承認と質問への回答を、今と同じ画面で続けられる
+
+#### Acceptance Criteria
+1. When 利用者が Web チャットで sdd-orchestrator を指定して kiro をインストールする, the kiro のプラグイン shall kiro の画面を、Web チャットで、移す前と同じように使える状態にする。(brief、Q-07)
+
 ## 変えたスペック
 
 | 回数 | スペック | 足した | 書き換えた | 消した |
@@ -726,3 +733,5 @@ _From: composer-draft-fixes 要件 5_
 | 6 | qa-panel-removal | — | R-22, R-53, R-63, R-24, R-25, R-28, R-30, R-34, R-36, R-45, R-46, R-48, R-50, R-51 | R-23, R-27, R-32 |
 | 7 | composer-draft-fixes | R-65 | — | — |
 | 8 | baseline-source-sync | — | R-2, R-7, R-11, R-12, R-15, R-24, R-30, R-35, R-39, R-43, R-45, R-52, R-53, R-55, R-5, R-6, R-8, R-10, R-16, R-20, R-25, R-26, R-29, R-31, R-40, R-56, R-58, R-59, R-60, R-63 | — |
+| 9 | kiro-plugin-repo-split | R-66 | — | — |
+| 10 | kiro-plugin-repo-split | — | — | — |

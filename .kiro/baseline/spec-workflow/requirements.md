@@ -304,14 +304,6 @@ _From: quality-gate 要件 9_
 4. The kiro のスキル shall タスクの検証をいつ行うかを、実装の流れの設定のとおりにし、この確かめのために変えない (brief、Q-03)
 5. The kiro のスキル shall small のスペックにも、同じ品質の確かめを最終の検証で行う (brief)
 
-## R-34: このプロジェクトへの道具の導入
-_From: quality-gate 要件 10_
-**Objective:** As a このプロジェクトで kiro のスキルを使う利用者, I want このプロジェクトにカバレッジとミューテーションテストの道具が入っていること, so that この仕様のあとのスペックの検証が、道具が無いことを理由に不合格にならない
-
-#### Acceptance Criteria
-1. The このプロジェクト(agent-web-developer) shall Python のコードと TypeScript のコードのそれぞれについて、カバレッジとミューテーションテストの道具を備える (Q-11)
-2. When このプロジェクトで既定の設定のまま品質の確かめを行うとき, the 品質の確かめのコマンド shall 道具が無いことを理由にした不合格を返さない (Q-11)
-
 ## R-35: 試験で実時間を待たない
 _From: test-rules 要件 1_
 **Objective:** As a 利用者, I want 試験が実時間を待たないこと, so that 試験が速く、負荷が高くても時間で落ちない
@@ -472,13 +464,6 @@ _From: baseline-source-sync 要件 38_
 1. The 日本語の点検 shall 会話欄の返事や報告と、エージェントどうしの報告を対象にしない (brief)
 2. When エージェントがスペックの書類でも QA の質問のファイルでもないファイルを書いたとき, the 日本語の点検 shall そのファイルを検査しない (brief)
 
-## R-53: このプロジェクトの設定
-_From: mutation-scope-review 要件 3_
-**Objective:** As a このプロジェクトの利用者, I want このプロジェクトのカバレッジが最終の検証だけではかられること, so that このプロジェクトの実装が、仮のコードを作った所で止まらない
-
-#### Acceptance Criteria
-1. The このプロジェクト(agent-web-developer)の品質の設定 shall カバレッジを、タスクの検証でははからず、最終の検証だけではかる (Q-03)
-
 ## R-54: 既存の動きを消す判断の出どころ
 _From: keep-existing-behavior 要件 1_
 **Objective:** As a 利用者, I want 既存の動きを消すかどうかを自分だけが決めること, so that エージェントの思い込みで、使っている動きが消えない
@@ -535,6 +520,14 @@ _From: keep-existing-behavior 要件 6_
 #### Acceptance Criteria
 1. Where 途中で確かめないと既存の動きが消えてしまうと設計で分かっている, the 点検のスキル shall 実装の途中の点検でも、既存の動きが勝手に消えていないかを確かめる。(brief、Q-01)
 
+## R-60: 今の仕様を移す
+_From: kiro-plugin-repo-split 要件 2_
+**Objective:** As a 利用者, I want kiro の今の仕様が kiro と同じリポジトリにあること, so that これからの kiro の変更を、今の仕様を読みながら進められる
+
+#### Acceptance Criteria
+1. The sdd-orchestrator shall kiro の機能ごとの今の仕様を持つ。(brief、Q-03)
+2. The Web チャットのリポジトリ shall kiro の過去のスペックを、移さずに残す。(brief、Q-03)
+
 ## 変えたスペック
 
 | 回数 | スペック | 足した | 書き換えた | 消した |
@@ -552,3 +545,5 @@ _From: keep-existing-behavior 要件 6_
 | 11 | wording-status-early | — | R-50 | — |
 | 12 | baseline-source-sync | — | R-1, R-3, R-5, R-6, R-10, R-11, R-12, R-23, R-41, R-42, R-52, R-14, R-15, R-16, R-19, R-22, R-27, R-30, R-39, R-40, R-43, R-47, R-48, R-49, R-50 | R-2, R-4 |
 | 13 | keep-existing-behavior | R-54, R-55, R-56, R-57, R-58, R-59 | — | — |
+| 14 | kiro-plugin-repo-split | R-60 | — | — |
+| 15 | kiro-plugin-repo-split | — | — | R-34, R-53 |

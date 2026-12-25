@@ -1,17 +1,17 @@
 # Lean のモデル
 
-> `lean/` と `plugins/kiro/` はこのリポジトリの場所である。`app/backend/…`・`app/frontend/…`・`infra/…` と、イメージのビルドは、web(agent-web-developer)のリポジトリにある。
+> `lean/` と `plugins/kiro/` はこのリポジトリの場所である。`app/backend/…`・`app/frontend/…`・`infra/…` は、web(agent-web-developer)のリポジトリにある。
 
 ## 概要
 
-開発コンテナに版を固定した Lean を入れ、機能の決まりを Lean のモデルとして書き、条件を証明で確かめ、実装との一致を差分テスト(同じ入力をモデルと実装に流して比べるテスト)で確かめる仕組み。証明の抜け・許していない公理・条件の文と証明の食い違いは、検査のコマンド `lean/check` が 1 つで止める。
+必要になったときに `kiro-lean` が版の決まった Lean をインストールし、機能の決まりを Lean のモデルとして書き、条件を証明で確かめ、実装との一致を差分テスト(同じ入力をモデルと実装に流して比べるテスト)で確かめる仕組み。証明の抜け・許していない公理・条件の文と証明の食い違いは、検査のコマンド `lean/check` が 1 つで止める。
 
-モデルはテストからだけ動かし、本番のアプリは Lean に頼らない。テストからモデルを動かす呼び口は、バックエンド(Python)と画面(TypeScript)に 1 つずつあり、どちらもモデルの実行ファイルとは 1 行に 1 つの JSON でやり取りする。最初のモデルは QA の回答の保存(`QaAnswer`)。
+モデルはテストからだけ動かし、本番のアプリは Lean を実行しない。テストからモデルを動かす呼び口は、バックエンド(Python)と画面(TypeScript)に 1 つずつあり、どちらもモデルの実行ファイルとは 1 行に 1 つの JSON でやり取りする。最初のモデルは QA の回答の保存(`QaAnswer`)。
 
 ## 境界
 
 ### 受け持つ物
-- イメージの中の Lean(入れ方、版、置き場)と bubblewrap、開発コンテナの seccomp の設定
+- kiro だけが使う物(Lean、bubblewrap、YAML のパッケージ)のインストール: `kiro-lean install`・`kiro-lean run` と、`kiro_spec/yaml_packages.py`
 - リポジトリの `lean/`: Lake のプロジェクト、モデルの置き方の決まり、検査のコマンド `lean/check`
 - テストからモデルを動かす呼び口(`app/backend/tests/lean_oracle.py`、`app/frontend/src/test/lean-oracle.ts`)と、モデルとのやり取りの形
 - テストの走らせでのモデルのビルド(走らせごとに 1 回、バックエンドと画面のテストの間の錠)
@@ -21,13 +21,14 @@
 - 各機能の決まりと実装。各機能のモデルと差分テストは、その機能のスペックが足す(この機能は置き方と呼び口を決める)
 - QA の回答の保存の実装と要件(spec-viewer の正の書類)
 - kiro のプラグインのスキル(`skills/`)と決まり(`rules/`)、プロジェクトの設定(`.kiro/settings/`)の進め方。どのスペックが Lean の対象か、設計書への式の写しは、スペックの進め方の側が決める
-- イメージのビルドの仕組みと反映の手順
+- 開発コンテナの seccomp の設定と、イメージのビルド・反映の手順(web が持つ。要件は web の今の仕様の `plugins` にある)
+- web のテストでのモデルのビルドの要件(web の今の仕様の `lean-model` の R-8 にある。sdd のテストも、web の呼び口を使うので、同じ動きになる)
 
 ## 構成
 
 | 置き場 | 役目 |
 |---|---|
-| `lean/lean-toolchain` | Lean の版。イメージのビルドもここを読む |
+| `lean/lean-toolchain` | Lean の版。`kiro-lean` もここを読む(無いプロジェクトでは、`plugins/kiro/lean-tools/` の版を使う) |
 | `lean/lakefile.toml`・`lake-manifest.json` | Lake の設定。モデルごとのライブラリと実行ファイル(`<モデル>_oracle`) |
 | `lean/check` | 検査のコマンド(版の確かめ、`lake build --wfail`、危うい書き方の検索、`lake comparator`) |
 | `lean/OracleLib.lean` | 1 行ずつ読んで返す繰り返しと、`reset` の扱い |
@@ -38,25 +39,40 @@
 | `app/frontend/src/test/lean-build.global.ts` | vitest の globalSetup。走らせの初めに、道具が無ければ置いてから、全部の `*_oracle` を 1 回ビルドし、結果を `startOracle` に渡す |
 | `lean/.lake/test-build.lock` | テストのビルドの錠(flock)。バックエンドと画面のテストが共有する |
 | `plugins/kiro/backend/tests/test_kiro_qa_lean.py` | QA の回答の保存の差分テスト |
-| `infra/seccomp/` | 開発コンテナの seccomp と、比べる相手の Docker の既定の設定 |
+| `plugins/kiro/bin/kiro-lean`、`plugins/kiro/backend/kiro_spec/lean_tools.py`・`lean_install.py` | 道具を置く `init`、Lean と bubblewrap を用意する `install`、用意してからコマンドを走らせる `run` |
+| `plugins/kiro/backend/kiro_spec/yaml_packages.py`・`yaml-requirements.txt` | YAML のパッケージの用意と、版とハッシュの一覧 |
+| `infra/seccomp/` | 開発コンテナの seccomp と、比べる相手の Docker の既定の設定(web にある) |
 
 依存の向きは `lean/Models/<名前>/Defs` ← `Statements`・`Proofs`・`Oracle`、`lean/OracleLib` ← 各モデルの `Oracle`。テストの側は呼び口 ← `test_*_lean.py`・`*.lean.test.ts`・`*.lean.test.tsx`。アプリのコードは `lean/` にもテストの呼び口にも頼らない。
 
 ## 決めたこと
 
-### Lean の置き場は `/opt/elan`、版は `lean/lean-toolchain` が正
-_From: lean-model-pilot_
-- **決めたこと**: イメージのビルドで elan を `ELAN_HOME=/opt/elan` に入れ、`lean/lean-toolchain` の版を入れて、その版で動くことを確かめる。`/opt/elan` は root の持ち物で、版は利用者が頼んだときだけ変える。
-- **理由**: コンテナのホームは作り直しで消える。版を 1 か所に書けば、イメージとプロジェクトの版がずれない。
+### kiro だけが使う物は、必要になったときに kiro がインストールする
+_From: kiro-plugin-repo-split_
+- **決めたこと**: 次の 3 つは、web のイメージに入れない。使うときに探し、無ければインストールしてから処理を続ける。要件 R-1 の 1 の「表にある物」は、この 3 つである。
+
+  | 物 | 使う場面 | 用意する物 |
+  |---|---|---|
+  | Lean | モデルの証明と検査、モデルと実装を比べるテスト | `kiro-lean install`・`kiro-lean run` |
+  | bubblewrap | Lean の証明の検査(隔離した環境) | 同じ |
+  | `ruamel.yaml`・`ruamel.yaml.clib` | QA の記録の読み書き | `yaml_packages.ensure` |
+
+  インストール先は `<CLAUDE_CONFIG_DIR か ~/.claude>/kiro/tools/` である。取得した elan と bubblewrap、YAML のパッケージは、SHA-256 を確かめる。一時フォルダに入れ終えてから正式な名前に変え、同時に走ったときは、ロックを取った 1 つだけがインストールする。
+- **理由**: kiro を使わない環境に、約 3 GB の Lean などを入れたままにせずに済む。途中で止まっても、不完全な物を使わない。
+
+### Lean の版は `lean/lean-toolchain` が正
+_From: lean-model-pilot, kiro-plugin-repo-split_
+- **決めたこと**: `kiro-lean` は、`ELAN_HOME`、`~/.elan`、インストール先の順に、`lean/lean-toolchain` の版の Lean を探す。版は、利用者が頼んだときだけ変える。
+- **理由**: 版を 1 か所に書けば、プロジェクトが求める版と、インストールする版がずれない。
 
 ### 版のずれは、`lean/check` が Lake を呼ぶ前に止める
 _From: lean-model-pilot_
-- **決めたこと**: `lean/check` は最初に、求める版が入っているかを見て、無ければ両方の版を示して失敗する。
+- **決めたこと**: `lean/check` は最初に、求める版が入っているかを見て、無ければ両方の版を示して失敗する。`kiro-lean` があれば、`lean/check` は `kiro-lean run` の中で自分を走らせ直すので、求める版はその前に用意される。失敗するのは、`kiro-lean` を通さずに走らせたときである。
 - **理由**: 入っていない版を elan が取りに行くと、分かりにくい誤りになる。
 
 ### サンドボックスは、開発コンテナの seccomp を緩めて作る
 _From: lean-model-pilot_
-- **決めたこと**: bubblewrap を入れ、開発コンテナ(本体とプレビュー)の seccomp に、名前空間の作成に要るシステムコールだけを許す。サンドボックスが作れないときの検査は「実行できなかった」として終了コード 2 にし、通ったと数えない。
+- **決めたこと**: サンドボックスは bubblewrap で作る。web は、開発コンテナ(本体とプレビュー)の seccomp に、名前空間の作成に要るシステムコールだけを許す。サンドボックスが作れないときの検査は「実行できなかった」として終了コード 2 にし、通ったと数えない。
 - **理由**: 公理の検査と文の比較をサンドボックスつきで走らせるため。緩めるのは要る分に限る。
 
 ### ごまかしの検査は、`lake build --wfail`・文字の検索・`lake comparator` の 3 段

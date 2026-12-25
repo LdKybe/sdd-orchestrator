@@ -1,7 +1,7 @@
 {
   "feature": "spec-viewer",
-  "revision": 8,
-  "next_id": 66,
+  "revision": 10,
+  "next_id": 67,
   "changes": [
     {
       "revision": 1,
@@ -207,6 +207,24 @@
         60,
         63
       ],
+      "removed": []
+    },
+    {
+      "revision": 9,
+      "spec": "kiro-plugin-repo-split",
+      "seeded_from": [],
+      "added": [
+        66
+      ],
+      "replaced": [],
+      "removed": []
+    },
+    {
+      "revision": 10,
+      "spec": "kiro-plugin-repo-split",
+      "seeded_from": [],
+      "added": [],
+      "replaced": [],
       "removed": []
     }
   ]

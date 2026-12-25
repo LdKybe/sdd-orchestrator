@@ -50,3 +50,4 @@ _From: baseline-source-sync 要件 61_
 |---|---|---|---|---|
 | 1 | skill-wording-fixes | R-1, R-2, R-3, R-4 | — | — |
 | 2 | baseline-source-sync | — | R-1, R-3, R-4 | — |
+| 3 | kiro-plugin-repo-split | — | — | — |
