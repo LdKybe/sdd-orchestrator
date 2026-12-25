@@ -332,6 +332,8 @@ sdd の実装者とスペック管理者から、web(agent-web-developer)でこ�
 
 依頼 1(`/tmp/kprs`)は確認済み。sdd の実装者が誤って使った一時フォルダで、失われた物は無い(web の `cd54951b` の返事)。
 
+**最後の検証の NO-GO の直し**: sdd の `1267b626af8ad59d969bd99d4d692ea8a681f53c` で、`lean/tests/` と `scripts/tests/` の unittest のクラスの名前に `boundary` の印を付けた。テストの中身と数(lean の道具 55、scripts 24)は変えていない。
+
 ### 依頼 2: 設計の追記
 
 最後の検証の前に、web にある原本の `design.md` への次の追記を、設計者に頼んでほしい。sdd の実装で、設計に書いていない変更が要ったためである。web の `main` の `809cb866` の時点で、まだ追記が無いことを確かめた。
