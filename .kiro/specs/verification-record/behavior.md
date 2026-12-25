@@ -58,3 +58,7 @@
 - plugins/kiro/skills/verify-completion/SKILL.md:44 -> 5.1
 - plugins/kiro/skills/verify-completion/SKILL.md:80 -> 5.2
 - plugins/kiro/skills/verify-completion/SKILL.md:107-108 -> D-1
+- a755dce:plugins/kiro/.claude-plugin/plugin.json:3 -> commit 93c3f18
+- a755dce:plugins/kiro/plugin.json:3 -> commit 93c3f18
+- 93c3f18:plugins/kiro/.claude-plugin/plugin.json:3 -> plugins/kiro/.claude-plugin/plugin.json「"version": "1.18.6"」
+- 93c3f18:plugins/kiro/plugin.json:3 -> plugins/kiro/plugin.json「"version": "1.18.6"」
