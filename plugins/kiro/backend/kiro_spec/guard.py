@@ -243,8 +243,12 @@ def _read(stream: TextIO) -> dict[str, object]:
 
 def _parts(path: str, cwd: str) -> list[str]:
     """道筋の名前の並び。相対の道筋は、呼んだ側の作業の場所 `cwd` から読む。"""
+    absolute = path.startswith("/")
+    if not cwd.startswith("/"):  # Windows。区切りは逆向きの物と `/` の両方で、`E:` からも始まる
+        path, cwd = path.replace("\\", "/"), cwd.replace("\\", "/")
+        absolute = re.match(r"/|[A-Za-z]:/", path) is not None
     names: list[str] = []
-    for name in (path if path.startswith("/") else f"{cwd}/{path}").split("/"):
+    for name in (path if absolute else f"{cwd}/{path}").split("/"):
         if name == "..":
             del names[-1:]
         elif name not in ("", "."):

@@ -4,7 +4,7 @@
 #   RUN_BACKEND=<上書き> RUN_PYTHON=<上書き> run-python [--clean-env] <モジュール> [<引数> …]
 #
 # backend: 上書き → 自分の実体の場所の ../backend。
-# python:  上書き → Web チャットのイメージの python → uv(要る部品を添える)→ python3。
+# python:  上書き → Web チャットのイメージの python → uv(要る部品を添える)→ python3 → python。
 # どこにも無いときは、終了コード 2 と「検査できませんでした」。
 # カレントディレクトリは変えない(コマンドは、それを利用者のプロジェクトとして読む)。
 #
@@ -24,6 +24,7 @@ shift
 backend=${RUN_BACKEND:-$(cd "${BASH_SOURCE[0]%/*}/.." && pwd -P)/backend}
 override=${RUN_PYTHON:-}
 unset RUN_BACKEND RUN_PYTHON
+source "${BASH_SOURCE[0]%/*}/find-python"
 
 if [[ -n $override ]]; then
   python=("$override")
@@ -31,11 +32,16 @@ elif [[ -x $image_python ]]; then
   python=("$image_python")
 elif command -v uv >/dev/null 2>&1; then
   python=(uv run --quiet --no-project --python '>=3.11' --with ruamel.yaml --with pydantic python)
-elif command -v python3 >/dev/null 2>&1; then
-  python=(python3)
+elif find_python; then
+  : # python に入っている
 else
   echo "検査できませんでした(python が見つかりません)" >&2
   exit 2
+fi
+
+# Windows の python は、既定では標準入出力やファイルを UTF-8 で読み書きしない
+if [[ $OSTYPE == msys* || $OSTYPE == cygwin* ]]; then
+  python+=(-X utf8)
 fi
 
 if [[ -z $clean_env ]]; then

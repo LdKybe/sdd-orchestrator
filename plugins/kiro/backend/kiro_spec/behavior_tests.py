@@ -14,7 +14,6 @@ import hashlib
 import json
 import os
 import re
-import signal
 import subprocess
 import xml.etree.ElementTree as ElementTree
 from collections import defaultdict
@@ -38,6 +37,7 @@ from kiro_spec.behavior_diff import (
     is_test,
 )
 from kiro_spec.behavior_doc import PYTHON, TestCase
+from kiro_spec.processes import kill_tree
 
 SETTINGS_FILE = ".kiro/settings/behavior.yaml"
 VERSION = 1
@@ -122,7 +122,7 @@ def run(
         try:
             out, _ = process.communicate(timeout=timeout)
         except BaseException:
-            os.killpg(process.pid, signal.SIGKILL)
+            kill_tree(process)
             raise
     return subprocess.CompletedProcess(command, process.returncode, out)
 

@@ -1,0 +1,2 @@
+# Windows の git が改行を CRLF に替えると、bash のコマンドとフックが起動できなくなる
+* text=auto eol=lf

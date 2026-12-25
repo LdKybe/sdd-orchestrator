@@ -188,6 +188,34 @@ def test_an_absolute_path_is_read_as_it_is(hook):
     assert hook.code("kiro:implementer", "Write", cwd=folder, file_path=CODE) == PASS
 
 
+@pytest.mark.parametrize(
+    ("cwd", "path"),
+    [
+        (r"E:\work\app", r"E:\work\app\.kiro\specs\chat\qa\Q-01.yaml"),
+        (r"E:\work\app", "E:/work/app/.kiro/specs/chat/qa/Q-01.yaml"),
+        (r"E:\work\app", r".kiro\specs\chat\qa\Q-01.yaml"),
+        (r"E:\work\app\.kiro\specs\chat", r"notes\..\qa\Q-01.yaml"),
+        (r"\\server\app", r"\\server\app\.kiro\specs\chat\qa\Q-01.yaml"),
+    ],
+)
+def test_a_windows_path_to_a_qa_record_is_found(hook, cwd, path):
+    assert hook.code("kiro:implementer", "Write", cwd=cwd, file_path=path) == REFUSED
+    assert hook.code("kiro:spec-manager", "Write", cwd=cwd, file_path=path) == PASS
+
+
+def test_an_absolute_windows_path_is_read_as_it_is(hook):
+    folder = r"E:\work\app\.kiro\specs\chat\qa"
+    path = r"E:\work\app\src\chat.py"
+    assert hook.code("kiro:implementer", "Write", cwd=folder, file_path=path) == PASS
+    model = r"E:\work\app\lean\Models\Chat\Defs.lean"
+    assert hook.code("kiro:implementer", "Write", cwd=folder, file_path=model) == REFUSED
+
+
+def test_a_backslash_is_a_part_of_a_name_elsewhere(hook):
+    path = PROJECT + r"/.kiro\specs\chat\qa\Q-01.yaml"
+    assert hook.code("kiro:implementer", "Write", file_path=path) == PASS
+
+
 # --- 統括の印 ---
 
 

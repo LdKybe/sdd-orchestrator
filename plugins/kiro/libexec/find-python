@@ -1,0 +1,20 @@
+# shellcheck shell=bash
+# PATH から python を探す関数。bin/kiro-guard と libexec/run-python が source で読み込む。
+#
+# find_python: python3 → python の順に探し、配列 python に入れる。無ければ 1 を返す。
+#
+# Windows では、PATH の WindowsApps に、Microsoft Store を案内するだけの偽の python3・python がある。
+# その場所の物だけは起動して確かめ、動かなければ次を探す(ほかの場所の物は、起動を増やさない)。
+find_python() {
+  local candidate
+  python=()
+  while IFS= read -r candidate; do
+    [[ -n $candidate ]] || continue
+    if [[ $candidate == */[Ww]indows[Aa]pps/* ]]; then
+      "$candidate" -c '' </dev/null >/dev/null 2>&1 || continue
+    fi
+    python=("$candidate")
+    return 0
+  done <<<"$(type -aP python3 python)"
+  return 1
+}

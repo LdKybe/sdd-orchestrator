@@ -8,7 +8,6 @@ lean_install も使う。
 import hashlib
 import importlib
 import os
-import signal
 import subprocess
 import sys
 import time
@@ -18,6 +17,7 @@ from functools import partial
 from pathlib import Path
 
 from kiro_spec import files
+from kiro_spec.processes import kill_tree
 
 # 決まった秒数までコマンドを走らせ、出力を文字列で返す: run(command, timeout=秒, env=環境変数)
 Run = Callable[..., subprocess.CompletedProcess[str]]
@@ -85,7 +85,7 @@ def run_to_end(
         try:
             stdout, stderr = process.communicate(timeout=timeout)
         except BaseException:
-            os.killpg(process.pid, signal.SIGKILL)
+            kill_tree(process)
             raise
         code = process.returncode
         # 見逃しを数えない理由: 呼び側は、結果に入れたコマンドを読まない

@@ -22,11 +22,13 @@ command=${BASH_SOURCE[0]%/*}/../bin/kiro-wording
 input=$(cat)
 
 # 書いた内容 (content) の中の文字列は引用符がエスケープされるので、"file_path" の値だけに当たる。
-pattern='"file_path"[[:space:]]*:[[:space:]]*"([^"]*\.kiro/([^"]*/)?specs/[a-z0-9][a-z0-9-]*/)([^"/]+\.md|spec\.json|qa/Q-[0-9]+\.yaml)"'
+# 区切りは `/` か、JSON の中の `\\`(Windows の `\`)。
+sep='(/|\\\\)'
+pattern='"file_path"[[:space:]]*:[[:space:]]*"([^"]*\.kiro'$sep'([^"]*'$sep')?specs'$sep'[a-z0-9][a-z0-9-]*'$sep')([^"/]+\.md|spec\.json|qa'$sep'Q-[0-9]+\.yaml)"'
 if ! [[ $input =~ $pattern ]]; then
   exit 0
 fi
-folder=${BASH_REMATCH[1]}
+folder=${BASH_REMATCH[1]//\\\\//}
 
 flag='"wording_review"[[:space:]]*:[[:space:]]*true'
 for spec in "${folder}spec.json" "${CLAUDE_PROJECT_DIR:-.}/${folder}spec.json"; do

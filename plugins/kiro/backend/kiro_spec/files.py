@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import contextlib
 import errno
-import fcntl
+import hashlib
 import os
 import secrets
 import shutil
@@ -23,6 +23,12 @@ from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Protocol
+
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None
+    import msvcrt
 
 Kind = Literal["file", "dir", "symlink", "other", "missing"]
 
@@ -85,6 +91,13 @@ class Files(Protocol):
     ) -> AbstractContextManager[int | None]: ...
 
 
+# os.open の指定のうち、Windows に無い物は 0 にする。O_BINARY は Windows だけにある(無いと、改行が
+# 書き換わる)
+_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+_NONBLOCK = getattr(os, "O_NONBLOCK", 0)
+_CLOEXEC = getattr(os, "O_CLOEXEC", 0)
+_BINARY = getattr(os, "O_BINARY", 0)
+
 _IGNORED = (errno.ENOENT, errno.ENOTDIR, errno.EBADF, errno.ELOOP)
 
 
@@ -111,16 +124,64 @@ def _os_fsync(fd: int, path: Path) -> None:
     os.fsync(fd)
 
 
+def _set_mode(fd: int, path: Path | str, mode: int) -> None:
+    """開いているファイル(番号 fd、場所 path)の権限を決める。"""
+    if hasattr(os, "fchmod"):
+        os.fchmod(fd, mode)
+    else:  # Windows の古い Python
+        os.chmod(path, mode)
+
+
+def _open_lock(path: Path) -> int:
+    """path の錠を取るために開く。
+
+    Windows では、フォルダを開けず、開いているファイルを置き換えられない。そこで、一時フォルダの、
+    path ごとに決まった名前の空のファイルを、代わりに開く。
+    """
+    if fcntl is not None:
+        return os.open(path, os.O_RDONLY | _CLOEXEC)
+    os.stat(path)  # path が無ければ、ほかの OS と同じく FileNotFoundError
+    place = os.path.normcase(os.path.realpath(path))
+    folder = Path(tempfile.gettempdir()) / "kiro-locks"
+    folder.mkdir(exist_ok=True)
+    name = hashlib.sha256(os.fsencode(place)).hexdigest()
+    return os.open(folder / name, os.O_RDWR | os.O_CREAT | _BINARY, 0o600)
+
+
+def _inherited(fd: int) -> int | None:
+    """子のプロセスに引き継がせる錠の番号。Windows では引き継げないので None。"""
+    return None if fcntl is None else fd
+
+
 def _os_flock(fd: int) -> None:
     """ほかのプロセスと排他する錠。fd を閉じると外れる。"""
-    fcntl.flock(fd, fcntl.LOCK_EX)
+    if fcntl is not None:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        return
+    while True:
+        try:
+            msvcrt.locking(fd, msvcrt.LK_LOCK, 1)
+            return
+        except OSError as error:  # 約 10 秒待っても取れないと EDEADLK。取れるまで待ち続ける
+            if error.errno != errno.EDEADLK:
+                raise
 
 
 def _try_flock(fd: int) -> bool:
     """_os_flock と同じ錠を、待たずに取る。取れたか。"""
+    if fcntl is None:
+        return _try_msvcrt(fd)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
+        return False
+    return True
+
+
+def _try_msvcrt(fd: int) -> bool:
+    try:
+        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+    except PermissionError:  # ほかのプロセスが持っている(EACCES)
         return False
     return True
 
@@ -171,7 +232,12 @@ class OsFiles:
         return Path(os.path.realpath(path))
 
     def read_regular(self, path: Path, *, limit: int) -> bytes:
-        flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
+        if not _NOFOLLOW:  # Windows。リンクを辿らずに開く指定が無く、フォルダは権限の誤りになる
+            if os.path.islink(path):
+                raise OSError(errno.ELOOP, "シンボリックリンクです", str(path))
+            if os.path.isdir(path):
+                raise IsADirectoryError(errno.EISDIR, "フォルダです", str(path))
+        flags = os.O_RDONLY | _NOFOLLOW | _NONBLOCK | _CLOEXEC | _BINARY
         fd = os.open(path, flags)
         try:
             stream = os.fdopen(fd, "rb")
@@ -199,13 +265,13 @@ class OsFiles:
         # リンクの先を書き換えず、錠を持たない書き手が並んでも一時ファイルを共有しない。
         # 権限の指定があれば、作るときは本人だけにし、中身を書く前に決める
         created = 0o666 if mode is None else 0o600
-        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | _BINARY
         temporary = path.with_name(f".{path.name}.{secrets.token_hex(8)}.tmp")
         fd = os.open(temporary, flags, created)
         try:
             with os.fdopen(fd, "wb") as stream:
                 if mode is not None:
-                    os.fchmod(stream.fileno(), mode)
+                    _set_mode(stream.fileno(), temporary, mode)
                 stream.write(data)
                 stream.flush()
                 if durable:
@@ -224,6 +290,8 @@ class OsFiles:
 
     def _sync_folder(self, folder: Path) -> None:
         # folder は書いたファイルを置き換えた先のフォルダ(ディレクトリと決まっている)
+        if fcntl is None:  # Windows では、フォルダを開けず、確定させる口も無い
+            return
         fd = os.open(folder, os.O_RDONLY)
         try:
             self.sync(fd, folder)
@@ -296,7 +364,7 @@ class OsFiles:
         fd, name = tempfile.mkstemp(prefix=prefix)
         try:
             with os.fdopen(fd, "wb") as stream:
-                os.fchmod(stream.fileno(), mode)
+                _set_mode(stream.fileno(), name, mode)
                 stream.write(data)
         except BaseException:  # 秘密を書きかけたまま残さない
             os.unlink(name)
@@ -304,18 +372,21 @@ class OsFiles:
         return Path(name)
 
     @contextmanager
-    def lock(self, path: Path) -> Iterator[int]:
-        """ロックを取り、そのファイルの番号を渡す。番号を引き継いだ子がいる間は、外れない。"""
+    def lock(self, path: Path) -> Iterator[int | None]:
+        """ロックを取り、そのファイルの番号を渡す。番号を引き継いだ子がいる間は、外れない。
+
+        Windows では番号を引き継げないので、None を渡す。
+        """
         with self._thread_lock(path):
-            fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC)
+            fd = _open_lock(path)
             try:
                 self.flock(fd)
-                yield fd
+                yield _inherited(fd)
             finally:
                 os.close(fd)
 
     @contextmanager
-    def lock_polling(self, path: Path, wait: Callable[[], None]) -> Iterator[int]:
+    def lock_polling(self, path: Path, wait: Callable[[], None]) -> Iterator[int | None]:
         """`lock` と同じロックを取る。取れない間は、`wait` を呼んでは取り直す。
 
         `wait` が例外を上げたら、取るのをやめる。
@@ -324,11 +395,11 @@ class OsFiles:
         while not thread_lock.acquire(blocking=False):
             wait()
         try:
-            fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC)
+            fd = _open_lock(path)
             try:
                 while not _try_flock(fd):
                     wait()
-                yield fd
+                yield _inherited(fd)
             finally:
                 os.close(fd)
         finally:

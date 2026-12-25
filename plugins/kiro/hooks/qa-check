@@ -25,7 +25,9 @@ input=$(cat)
 # など) は qa-check hook が正規化して判定し直し、何も伝えずに 0 で終わる (Python を 1 回起動する
 # だけ)。.kiro/…/specs/…/qa/ の形の無い書き込み (.kiro/steering/qa/ や docs/qa/ など) は、
 # 検査のコマンドが無いときでも、ここで何も伝えずに 0 で終わる (6.4)。
-pattern='"file_path"[[:space:]]*:[[:space:]]*"[^"]*\.kiro/([^"]*/)?specs/[^"]*/qa/([^"]*/)?(interview|index|Q-[0-9]+)\.yaml"'
+# 区切りは `/` か、JSON の中の `\\`(Windows の `\`)。
+sep='(/|\\\\)'
+pattern='"file_path"[[:space:]]*:[[:space:]]*"[^"]*\.kiro'$sep'([^"]*'$sep')?specs'$sep'[^"]*'$sep'qa'$sep'([^"]*'$sep')?(interview|index|Q-[0-9]+)\.yaml"'
 if ! LC_ALL=C grep -Eq -- "$pattern" <<<"$input"; then
   exit 0
 fi
