@@ -12,6 +12,21 @@
   /plugin install kiro@sdd-orchestrator
   ```
 
+### SHA を指定するとき
+
+コミットの SHA を指定して、版を固定できる。次の版は使わない。
+
+| 使わない版 | コミットの SHA | 理由 |
+|---|---|---|
+| 1.18.0 | `cc2dc4923c73b6ffe6ee58a97978a08127531cff` | `lean-tools/README.md` に、web だけにある場所への案内が残っている |
+| 1.18.1 | `0d6f37b75ff2771a8e3274905c16dd4365762dd1` | 1.18.0 と同じ |
+| 1.18.3 | `cebb7db065501133bb0fbba1b75d78e2f512d289` | インストールが、何も表示せずに待ち続けることがある。1.18.4 で直した |
+
+本番の Web チャットでは、1.18.2(`a9dcb156baeffad19fb643c16050d341b9dd8b31`)と 1.18.4(`ad5513feab2afdee759fa944e97e67bc3bc18fca`)のインストールを確かめた。
+
+- **Web チャットで更新する**: 設定の画面で、新しい SHA を指定して更新する。
+- **Claude Code で更新する**: `claude plugin update` だけでは、新しい版に進まない。登録の `ref` を新しい SHA に変えて登録し直してから、更新する。違う SHA で `claude plugin marketplace add` をするだけでは、設定の `extraKnownMarketplaces` と合わないというエラーになる。
+
 ## 開発する
 
 kiro のサーバーと画面は Web チャットの本体のモジュールを使うので、テストは、[`host.json`](host.json) で固定した web のコミットの上で走らせる。

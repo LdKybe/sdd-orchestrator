@@ -4,7 +4,7 @@ web から移す前の計画は、web の `.kiro/steering/roadmap.md` にある�
 
 ## kiro を web から移す
 
-- [ ] kiro-plugin-repo-split -- kiro を sdd に移し、Web チャットにインストールして使い、web から外す。スペックの原本は web にあり、sdd にあるのは写しである。
+- [x] kiro-plugin-repo-split -- kiro を sdd に移し、Web チャットにインストールして使い、web から外す。スペックは web の `.kiro/specs/kiro-plugin-repo-split/` にある(アーカイブ済み)。sdd にあった写しは消した。読み方は `docs/web-requests.md` の初めにある。
 
 ## そのあとで行う仕事
 

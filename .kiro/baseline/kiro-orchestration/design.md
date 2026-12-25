@@ -56,7 +56,17 @@ kiro はリポジトリ sdd-orchestrator にあり、Web チャットと Claude 
 _From: kiro-plugin-repo-split_
 - **決めたこと**: kiro のプログラムの全部を sdd-orchestrator に置き、web(agent-web-developer)には残さない。名前、スキルの呼び名、書類のフォルダの名前(`.kiro`)は、移す前と同じにする。プラグインとしてインストールされるのは `plugins/kiro/` だけである。
 - **理由**: kiro を直す場所が 1 か所になり、Web チャットと分けて管理できる。
-- **開発の道具**: kiro のサーバーと画面のテストは、web の部品を使う。`scripts/host` が、`host.json` に書いたコミットの web を `.host/` に用意し、kiro をその中のプラグインの場所へリンクして、テストを走らせる。`.host/` は使い捨てで、中を直さない。
+
+### web とは、web のコミットを固定してつなぐ
+_From: kiro-plugin-repo-split_
+- **決めたこと**: `host.json` に、使う web のコミットを書き、開発とテストは、そのコミットの web の上で走らせる。kiro が使ってよい本体の物は、web の `app/plugins/README.md` の「プラグインが使ってよい物」とする。web のコードは、このリポジトリのファイルを読み込まない。
+- **理由**: kiro のサーバーと画面は本体のモジュールを約 20 個使うので、本物の本体と走らせれば、使い方の食い違いがテストで見つかる。コミットを固定すれば、web の変更で kiro のテストが突然落ちることがない。
+- **開発の道具**: `scripts/host` が、固定したコミットの web を `.host/` に用意し、kiro をその中のプラグインの場所へリンクして、テストを走らせる。`.host/` は使い捨てで、中を直さない。
+
+### git の履歴は移さず、写したコミットを `web-import` に置く
+_From: kiro-plugin-repo-split_
+- **決めたこと**: `web-import` ブランチには、web の中身を変えずに写したコミットだけを置き、直しは `main` で行う。品質検査に渡す比較の起点は、`web-import` の最新のコミットか、それより後にする。
+- **理由**: 移す前の経緯は、web の履歴と過去のスペックで読める。写す前を起点にすると、kiro の全部の関数が「変えた関数」になり、前からある大きな関数で不合格になる。
 
 ### `plugins/kiro/` を Claude Code のプラグインの根にする
 _From: kiro-orchestration_

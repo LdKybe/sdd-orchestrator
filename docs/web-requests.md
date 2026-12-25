@@ -1,9 +1,9 @@
 # web への依頼と、kiro の直しの候補
 
-sdd と web(agent-web-developer)の間で、まだ使う記録をまとめた文書である。kiro を sdd に移したスペック `kiro-plugin-repo-split` の `cutover.md` から、2026-12-25 に移した。
+sdd と web(agent-web-developer)の間で、まだ使う記録をまとめた文書である。kiro を sdd に移したスペック `kiro-plugin-repo-split` の `cutover.md` から、2026-12-25 に移した。そのあと、sdd にあったこのスペックの写しは消した。
 
-- **原本**: この文書で「原本」と書いた物は、web のリポジトリの `.kiro/specs/kiro-plugin-repo-split/cutover.md` である。web の返事は、そこの「sdd の側への返事」にある。
-- **移していない物**: 済んだ記録(取り込み、テスト、切り替えの結果)。詳しくは、sdd の git の履歴にある、このスペックの `cutover.md` を見る(例: `git show b7e504c:.kiro/specs/kiro-plugin-repo-split/cutover.md`)。
+- **原本**: この文書で「原本」と書いた物は、web のリポジトリの `.kiro/specs/kiro-plugin-repo-split/cutover.md` である。web の返事は、そこの「sdd の側への返事」にある。このスペックは 2026-12-25 に web でアーカイブ済みになったが、ファイルは残っている。
+- **移していない物**: 済んだ記録(取り込み、テスト、切り替えの結果)。詳しくは、sdd の git の履歴にある写しを見る。写しの最後のコミットは `884ad8a6348fb6440777f4326595280562eafa9c` である(例: `git show 884ad8a6348fb6440777f4326595280562eafa9c:.kiro/specs/kiro-plugin-repo-split/cutover.md`)。取り込みに使ったスクリプト `move/import_web.py` は、web には無く、この履歴だけにある。
 - 決まったことや、済んだことがあれば、この文書を直す。
 
 ## 引き継いだスペックから、Web 側への依頼
@@ -12,7 +12,7 @@ web の引き継ぎ書(web の `.kiro/specs/kiro-plugin-repo-split/handover-to-s
 
 web の返事は、原本の「引き継いだスペックからの依頼への返事(2026-12-24)」(web の `f6d18a08bfcd0b8b17468c18118ca1ae2aef83fa`)にあり、下に反映した。1〜4 の返事は web の統括者の判断で、利用者の決定ではない。
 
-- **`kiro-plugin-repo-split` のタスク 5〜7 を止める物は無い。** 5 つのスペックは、どれも sdd の `main` に入れておらず、入れるのはタスク 7 のあとである。
+- `kiro-plugin-repo-split` は、タスク 7 も、そのあとの仕上げも済んだ。5 つのスペックは、下の順と条件で sdd の `main` に入れてよい。
 - **sdd の `main` に入れる順**(sdd の統括者が 2026-12-24 に決めた):
   1. pending-approval-notice
   2. verification-record
