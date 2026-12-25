@@ -1,6 +1,7 @@
 """`scripts/host` のテスト。外のコマンドは記録する偽物に替え、ファイルは一時フォルダに作る。
 
-本物の git で取得するテストは、名前に `boundary` を付けた 1 件だけである。
+どのテストも、一時フォルダに本物のファイルを書くので、クラスの名前に `boundary` を付ける。
+本物の git で取得するテストは、`test_boundary_real_git_fetches_and_links` の 1 件だけである。
 
 走らせ方(リポジトリの最上位で): scripts/host test scripts
 """
@@ -101,7 +102,7 @@ class HostTest(unittest.TestCase):
         return code, out.getvalue(), err.getvalue()
 
 
-class SetupTest(HostTest):
+class Setup_boundary_Test(HostTest):
     def assert_ready(self) -> None:
         kiro = self.root / ".host/app/plugins/kiro"
         self.assertTrue(kiro.is_symlink())
@@ -218,7 +219,7 @@ class SetupTest(HostTest):
         self.assert_ready()
 
 
-class NotReadyTest(HostTest):
+class NotReady_boundary_Test(HostTest):
     def test_testing_before_setup_asks_for_setup(self):
         code, _, err = self.host("test")
         self.assertEqual(code, 2)
@@ -265,7 +266,7 @@ class RunTest(HostTest):
         ]
 
 
-class BackendTest(RunTest):
+class Backend_boundary_Test(RunTest):
     def test_the_server_tests_run_on_the_web_with_the_commands_of_this_kiro(self):
         code, _, _ = self.host("test", "backend")
         self.assertEqual(code, 0)
@@ -299,14 +300,14 @@ class BackendTest(RunTest):
                 self.assertIn("backend: 失敗", out)
 
 
-class FrontendTest(RunTest):
+class Frontend_boundary_Test(RunTest):
     def test_the_screen_tests_run_with_the_settings_of_this_repository(self):
         self.assertEqual(self.host("test", "frontend")[0], 0)
         config = f"--config {self.root}/scripts/vitest.config.ts --configLoader native"
         self.assertEqual(self.ran(), [(f"npx vitest run {config}", ".host/app/frontend")])
 
 
-class LeanTest(RunTest):
+class Lean_boundary_Test(RunTest):
     def test_the_tools_are_put_again_before_the_check_and_their_tests(self):
         self.assertEqual(self.host("test", "lean")[0], 0)
         self.assertEqual(
@@ -324,13 +325,13 @@ class LeanTest(RunTest):
         self.assertEqual(self.ran()[-1], (f"{UNITTEST} lean/tests", "."))
 
 
-class TrialsTest(RunTest):
+class Trials_boundary_Test(RunTest):
     def test_the_tests_of_the_trial_tools_run(self):
         self.assertEqual(self.host("test", "trials")[0], 0)
         self.assertEqual(self.ran(), [(f"{UNITTEST} .kiro/trials/tests", ".")])
 
 
-class LintTest(RunTest):
+class Lint_boundary_Test(RunTest):
     def setUp(self) -> None:
         super().setUp()
         self.run.out = {
@@ -378,7 +379,7 @@ class LintTest(RunTest):
                 self.assertEqual([check for check in checks if check not in lines], [])
 
 
-class PartsTest(RunTest):
+class Parts_boundary_Test(RunTest):
     def test_only_the_chosen_parts_run_and_a_failure_does_not_stop_the_rest(self):
         self.run.fail["lean/check"] = (1, "")
         code, out, _ = self.host("test", "lean", "trials")
@@ -386,7 +387,7 @@ class PartsTest(RunTest):
         self.assertEqual(out.splitlines(), ["lean: 失敗", "trials: 成功"])
 
 
-class ScriptsTest(RunTest):
+class Scripts_boundary_Test(RunTest):
     def test_the_tests_of_this_tool_run(self):
         self.assertEqual(self.host("test", "scripts")[0], 0)
         self.assertEqual(self.ran(), [(f"{UNITTEST} scripts/tests", ".")])

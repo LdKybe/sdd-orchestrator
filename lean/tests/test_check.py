@@ -103,7 +103,7 @@ class CheckTestBase(unittest.TestCase):
             "ELAN_HOME": str(self.elan),
             "FAKE_LAKE_LOG": str(self.log),
             "FAKE_CONFIG_DIR": str(self.configs),
-            "KIRO_LEAN_RUN": "1",  # kiro-lean run の中。外からの呼び方は RerunTest が確かめる
+            "KIRO_LEAN_RUN": "1",  # kiro-lean run の中。外からの呼び方は Rerun_boundary_Test が確かめる
         }
 
     def write(self, rel: str, text: str) -> None:
@@ -140,7 +140,7 @@ FAKE_KIRO_LEAN = textwrap.dedent(
 )
 
 
-class RerunTest(CheckTestBase):
+class Rerun_boundary_Test(CheckTestBase):
     """印の無い呼び方。`kiro-lean run` が Lean を用意した中で、自分を走らせ直す。"""
 
     def setUp(self) -> None:
@@ -183,7 +183,7 @@ class RerunTest(CheckTestBase):
         self.assertIn("結果: 全部通りました", r.stdout)
 
 
-class VersionTest(CheckTestBase):
+class Version_boundary_Test(CheckTestBase):
     def test_missing_version_fails_without_calling_lake(self) -> None:
         shutil.rmtree(self.elan / "toolchains" / VERSION_DIR)
         (self.elan / "toolchains" / "leanprover--lean4---v4.35.0").mkdir()
@@ -202,7 +202,7 @@ class VersionTest(CheckTestBase):
         self.assertEqual(self.lake_calls(), [])
 
 
-class BuildTest(CheckTestBase):
+class Build_boundary_Test(CheckTestBase):
     def test_build_runs_with_wfail(self) -> None:
         self.run_check()
         self.assertIn("build --wfail", self.lake_calls())
@@ -214,7 +214,7 @@ class BuildTest(CheckTestBase):
         self.assertRegex(r.stdout, r"\[失敗\] ビルド")
 
 
-class ForbiddenTest(CheckTestBase):
+class Forbidden_boundary_Test(CheckTestBase):
     WORDS = ["axiom", "native_decide", "unsafe", "partial", "implemented_by", "extern", "#guard_msgs", "set_option"]
 
     def test_each_word_fails_with_file_and_line(self) -> None:
@@ -291,7 +291,7 @@ class ForbiddenTest(CheckTestBase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
-class SummaryTest(CheckTestBase):
+class Summary_boundary_Test(CheckTestBase):
     def test_all_pass_lists_checks_and_exits_zero(self) -> None:
         r = self.run_check()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -306,7 +306,7 @@ class SummaryTest(CheckTestBase):
 
 
 
-class ComparatorTest(CheckTestBase):
+class Comparator_boundary_Test(CheckTestBase):
     def test_config_has_all_names(self) -> None:
         r = self.run_check()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
