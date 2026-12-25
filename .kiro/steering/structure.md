@@ -11,6 +11,7 @@
 | `plugins/conftest.py` | `.host/` の web のテスト用の共通コードを、kiro のテストに使わせる |
 | `lean/` | kiro の規則のモデルと、その Lake の設定。道具(`check`・`formulas`・`OracleLib.lean`)は git の管理に入れない |
 | `lean/tests/` | Lean の道具のテスト |
+| `docs/web-requests.md` | web への依頼と、kiro の小さな直しの候補 |
 | `scripts/` | 開発の道具 `host` と、そのテスト、画面のテストと lint の設定 |
 | `host.json` | 使う web のリポジトリとコミット |
 | `.host/` | 取得した web。使い捨てで、git の管理に入れない。中を直さない |

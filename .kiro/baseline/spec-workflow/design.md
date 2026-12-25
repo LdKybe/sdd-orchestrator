@@ -1,6 +1,6 @@
 # スペックの進め方(作り方・分け方・QA の記録)
 
-> `plugins/kiro/` と `lean/` はこのリポジトリの場所である。`CLAUDE.md` の「Multi-spec」などの行と、`.kiro/settings/quality.yaml` の 3 つの対象(バックエンド、`kiro_spec`、フロントエンド)の説明は、web(agent-web-developer)のリポジトリにあるファイルの中身を指す。
+> `plugins/kiro/` と `lean/` はこのリポジトリの場所である。`CLAUDE.md` の「Multi-spec」などの行の説明は、web(agent-web-developer)のリポジトリにあるファイルの中身を指す。
 
 ## 概要
 
@@ -41,7 +41,7 @@
 - 分割の印を読んで一覧から外すこと、「会話に戻る」と QA の送り先(`spec-viewer`)
 - QA の記録の YAML の形、ひな形、自動の検査、QA のボタン、QA に答える画面、スペックの画面
 - discovery の面談の進め方そのもの(grilling との関係、面談の終わり、質問の書き方)。`discovery-qa.md` と `qa-record.md` の書き方の節は、この機能では今の物を前提に使う
-- 正の書類の置き場と反映の手順(`plugins/kiro/rules/baseline.md`)
+- 正の書類の置き場と反映の手順(`plugins/kiro/rules/baseline.md`)。kiro の機能の正の書類は sdd の `.kiro/baseline/` にあり、移す前のスペックは web の `.kiro/specs/` に残る(kiro-plugin-repo-split)
 - 変更の規模と Lean の対象の基準そのもの(`change-size.md`、`lean-model.md` の「Which specs are targets」)
 - 設定の画面の欄と、設定のファイルの読み書きの部品(`project-settings`)
 - 前からある試験の書き直し
@@ -76,7 +76,7 @@
 | `plugins/kiro/bin/kiro-lean`、`backend/kiro_spec/lean_tools.py`、`lean-tools/` | 道具を無いファイルだけプロジェクトの `lean/` に写すコマンドと、その原本(8 つのファイルを `lean-tools/` に置く) |
 | `plugins/kiro/bin/kiro-quality`、`backend/kiro_spec/quality/`(`cli`・`result`・`runner`・`settings`・`diff`・`exclusions`・`gate`・`model`・`scope`・`functions`・`adapters/`) | 品質の確かめのコマンド。向きは `cli` → `result` → `runner` → `adapters`・`functions`・`diff`・`exclusions`・`settings` → `scope`・`gate`・`model`。`gate` は `model` だけに頼る純粋な関数。`scope` は範囲が「差分」のミューテーションテストの範囲の規則(`select`)と数え方(`tally`)で、道具もファイルも読まない純粋な関数(Lean のモデル `MutationScope` の写し)。`functions` は Python(`ast`)と TypeScript(oxlint の関数の範囲)の関数の単位の表を作る。`kiro_spec.quality` は本体の `app` と `kiro_spec` のほかのモジュール(`files` と `qa_yaml` を除く)を読み込まない |
 | `plugins/kiro/rules/quality-gate.md`、`plugins/kiro/templates/settings/quality.yaml`、`kiro:review` の確かめ 6.5、`kiro:validate-impl` の D.7、`kiro:impl` のレビュー役への基準のコミットの渡し方 | 品質の確かめの使い方の決まり、設定のひな形、スキルの手順と報告の行(`Quality gate:`、`- QUALITY_EXCLUSIONS:`、`- QUALITY_LOOSENED:`) |
-| `.kiro/settings/quality.yaml`(このプロジェクト) | このプロジェクトの範囲・基準と、`targets`(バックエンド、プラグインの `kiro_spec`、フロントエンド)の道具の起動の仕方。カバレッジは最終の検証だけではかる(`coverage.task: none`・`final: all`) |
+| `.kiro/settings/quality.yaml`(このプロジェクト) | sdd の範囲・基準と、`targets`(`kiro_spec` だけ)の道具の起動の仕方。web のコードの設定は web が持つ(web の今の仕様の `project-tests`)。カバレッジは最終の検証だけではかる(`coverage.task: none`・`final: all`) |
 | `plugins/kiro/bin/kiro-wording`、`backend/kiro_spec/wording/`(`cli`・`settings`・`words`・`documents`・`record`・`hook`) | 日本語の点検のコマンド。`cli` が入口で、記録の読み書きは `record` の保存先(`RecordStore`)だけを通す。`kiro_spec` のほかのモジュールは `files` と `qa_yaml` だけを読み込む |
 | `plugins/kiro/hooks/wording-check` | スペックのフォルダの直下の Markdown・質問のファイル・`spec.json` への書き込みだけを通し、判定は `kiro-wording hook` に渡す |
 | `plugins/kiro/rules/wording-review.md`、`qa-review.md`、`qa-record.md`、書類を書く各スキル | 読み直し役に渡す物・見る観点・返し方・回数・一覧の育て方・知らせる直前の確かめは `wording-review.md` だけに書き、スキルと質問の決まりはそこを指す |

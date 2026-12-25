@@ -9,6 +9,8 @@
 
 `host.json` のコミットを変えたら、`scripts/host setup` を走らせ直す。
 
+`lean/check` を手で走らせるときは、`PATH=$PWD/plugins/kiro/bin:$PATH` を付ける。付けないと、インストールしてある版の `kiro-lean` で走る(`scripts/host` は、これを付けて走らせる)。
+
 ## 品質検査
 
 比較の起点は、`web-import` の最新のコミットか、それより後にする。それより前を起点にすると、kiro の全部の関数が「変えた関数」になり、前からある大きな関数で不合格になる。今の起点は `README.md` に書いてある。
