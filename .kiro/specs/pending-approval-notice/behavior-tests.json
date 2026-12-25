@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "source": "3285c05eabd833179f0540d9eb725689a0ad01217d8de7c020d6a9714b8186d1",
+  "results": [
+    {
+      "origin": "1c2599b2054611ea18e7a5432c23e4bfd11ea7bc",
+      "test": "plugins/kiro/backend/tests/test_kiro_attention_lean.py::test_waits_match_model",
+      "result": "passed"
+    },
+    {
+      "origin": "1c2599b2054611ea18e7a5432c23e4bfd11ea7bc",
+      "test": "plugins/kiro/backend/tests/test_kiro_screens.py::test_split_specs_are_not_listed",
+      "result": "passed"
+    }
+  ],
+  "same_text_failed": [],
+  "excluded": []
+}
