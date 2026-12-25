@@ -8,6 +8,8 @@ web から移す前の計画は、web の `.kiro/steering/roadmap.md` にある�
 
 ## そのあとで行う仕事
 
+web に頼んでいること、`main` に入れる順、web から求められた直し、kiro の小さな直しの候補は、`docs/web-requests.md` にある。
+
 - [ ] quality-check-speed -- 品質検査を速くする。要件は先に書き、設計は verification-record の設計のあとに書く。Dependencies: kiro-plugin-repo-split, verification-record
 - [ ] quality-settings-screen -- カバレッジとミューテーションテストの設定を、プロジェクトの設定の画面で選べるようにする。Dependencies: kiro-plugin-repo-split
 - [ ] 質問の道具(AskUserQuestion)を作業者に渡さない -- kiro のエージェントの定義を変える。スペックの名前はまだ決めていない。
