@@ -5,7 +5,7 @@
 - .kiro/steering/roadmap.md:11 -> commit 093623c
 - 093623c:.kiro/steering/roadmap.md:14 -> commit a755dce
 - 093623c:.kiro/steering/roadmap.md:16 -> commit 357e61e
-- lean/Models/SpecAttention/Defs.lean:5-6 -> internal: モデルの説明に、件数とスペックの一覧の並びを足した。定義は変えていない
+- lean/Models/SpecAttention/Defs.lean:5-6 -> internal: モデルの説明に、件数とスペックの一覧の並びを足した。6 行目の実装の場所は、main のコミット c3f2bdd が、移したあとの場所に直した。定義は変えていない
 - lean/Models/SpecAttention/Defs.lean:34 -> internal: 型の説明の言い換え。型は変えていない
 - lean/Models/SpecAttention/Defs.lean:76 -> internal: 操作の説明の言い換え。定義は変えていない
 - lean/Models/SpecAttention/Defs.lean:80 -> internal: 操作の説明の言い換え。定義は変えていない
@@ -22,5 +22,40 @@
 - plugins/kiro/README.md:245-246 -> D-1
 - plugins/kiro/README.md:279 -> D-1
 - plugins/kiro/backend/kiro_spec/attention.py:1-2 -> internal: ファイルの説明に、件数とスペックの一覧の並びを足した
-- plugins/kiro/backend/kiro_spec/screens.py:157 -> internal: 一覧の行を、返す前に並べ替えるため、変数に入れる形にした。行の中身は変えていない
+- plugins/kiro/backend/kiro_spec/screens.py:157 -> 2.4
 - plugins/kiro/backend/routes.py:184 -> internal: 件数を渡す関数も同じ ScreenService を使えるように、変数に分けた。画面の API がつなぐ物は変えていない
+- .kiro/steering/roadmap.md:7 -> commit 5e630b1
+- host.json:1 -> commit 884ad8a
+- lean/Models/BaselineReflect/Defs.lean:7 -> commit c3f2bdd
+- lean/Models/BaselineReflect/Oracle.lean:7 -> commit c3f2bdd
+- lean/Models/BaselineReflect/README.md:3 -> commit c3f2bdd
+- lean/Models/BehaviorKeep/Defs.lean:7 -> commit c3f2bdd
+- lean/Models/BehaviorKeep/Oracle.lean:7 -> commit c3f2bdd
+- lean/Models/BehaviorKeep/README.md:3 -> commit c3f2bdd
+- lean/Models/MutationScope/Defs.lean:6 -> commit c3f2bdd
+- lean/Models/MutationScope/Oracle.lean:7 -> commit c3f2bdd
+- lean/Models/MutationScope/README.md:3 -> commit c3f2bdd
+- lean/Models/OrchestrationGuard/Defs.lean:7 -> commit c3f2bdd
+- lean/Models/OrchestrationGuard/Oracle.lean:7 -> commit c3f2bdd
+- lean/Models/OrchestrationGuard/README.md:5 -> commit c3f2bdd
+- lean/Models/QaAnswer/Defs.lean:5 -> commit c3f2bdd
+- lean/Models/QaAnswer/Oracle.lean:7 -> commit c3f2bdd
+- lean/Models/QaAnswer/README.md:3 -> commit c3f2bdd
+- lean/Models/QaAnswer/README.md:24 -> commit c3f2bdd
+- lean/Models/QualityGate/Defs.lean:6 -> commit c3f2bdd
+- lean/Models/QualityGate/Oracle.lean:7 -> commit c3f2bdd
+- lean/Models/QualityGate/README.md:3 -> commit c3f2bdd
+- lean/Models/SpecAttention/Oracle.lean:7 -> commit c3f2bdd
+- lean/Models/SpecAttention/README.md:5 -> commit c3f2bdd
+- lean/Models/SpecHolders/Defs.lean:6-7 -> commit c3f2bdd
+- lean/Models/SpecHolders/Oracle.lean:7 -> commit c3f2bdd
+- lean/Models/SpecHolders/README.md:3 -> commit c3f2bdd
+- 5e630b1:docs/web-requests.md:39 -> internal: web の開発への依頼の文書の書き換え。左上のボタンに出す物を、利用者が web の Q-11 で選んだ、合計の数字に合わせた。kiro の画面と動きは変えていない
+- 5e630b1:docs/web-requests.md:45 -> internal: web の開発への依頼の文書で、読む取り決めのコミットを、直したあとの物に改めた
+- 5e630b1:docs/web-requests.md:52 -> internal: web の開発への依頼の文書で、web が決める物の並びから、もう決まった左上のボタンの形を外した。決まった形は、同じ文書の (b) にある
+- 5e630b1:docs/web-requests.md:86 -> internal: web の開発への依頼の文書で、取り決めを「まだ直していない」という状態の文を、反映したという文に改めた
+- 5e630b1:docs/web-requests.md:88-89 -> internal: web の開発への依頼の文書で、これから直す点として書いた (a) と (b) を、直した結果の文に改めた。どちらの決まりも、同じ文書の (a) と (b) に残っている
+- 38b3693:docs/web-requests.md:45 -> internal: このスペックの途中で書いた、読む取り決めのコミットを、点検のあとの物に改めた
+- 38b3693:docs/web-requests.md:86 -> internal: このスペックの途中で書いた、取り決めに反映したコミットを、点検のあとの物に改めた
+- 38b3693:docs/web-requests.md:94 -> docs/web-requests.md「アプリの外でフォルダが消えることもあるので」
+- 38b3693:docs/web-requests.md:99 -> docs/web-requests.md「(a)、(b)、無効にしたときの項目を足した」
