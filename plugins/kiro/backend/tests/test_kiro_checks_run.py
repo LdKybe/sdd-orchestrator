@@ -681,7 +681,8 @@ def test_the_launches_of_a_spec_are_noted(project):
     project.run("--spec", "s", "--", "tool", "b", role="点検役")
     project.spawn.result = Stopped(signal.SIGTERM)
     project.run("--spec", "s", "--", "tool", "c")
-    record = [path.stem for path in files.walk(project.common) if path.suffix == ".json"][-1]
+    # フォルダの名前は鍵のハッシュなので、並びは決まらない。新しい記録は、名前の時刻で選ぶ
+    record = max(path.stem for path in files.walk(project.common) if path.suffix == ".json")
     first, second = project.usage("s")
     assert first == {
         "version": 1,
